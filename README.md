@@ -10,12 +10,12 @@ Logbook and figures: [qonfluens.github.io/expo-impregnation-jepa](https://qonflu
 
 ## Repository structure
 
-- `generate.py` generates synthetic landscape blocks, nightly trajectories, external exposure series, PBK internal and hair concentrations (left-censored at the LOD), 1 m raster patches around each nest, and fixed-radius buffer summaries.
+- `generate.py` generates synthetic landscape blocks, nightly trajectories, external exposure series, PBK internal and hair concentrations (left-censored at the LOD), raster patches around each nest (128 m at 1 m, and 512 m at 8 m), and fixed-radius buffer summaries.
 - `impregnation/` holds the simulation modules: `landscape.py`, `movement.py`, `twilight.py`, `engine.py`, `pbk.py`, `substances.py`, `features.py`, `mulot_io.py`, `backends.py`.
-- `config/default.json` sets the default simulation and feature-extraction parameters.
-- `learn/` contains the training and evaluation pipeline: `train_jepa.py`, `jepa/`, `stan/glm_censored.stan`, `fit_stan_glm.R`, with results in `RESULTS.md`.
+- `config/default.json` sets the default simulation and feature-extraction parameters; `config/design_oat.json` defines the simulation design.
+- `learn/` contains the training and evaluation pipeline: `run_cv.py` and `train_jepa.py`, `jepa/`, `stan/glm_censored.stan`, `fit_stan_cv.R` and `fit_stan_glm.R`, with results in `RESULTS.md`.
 - `R/` provides optional bridges: `pbk_rpbk.R` cross-checks the PBK against rPBK, `export_spacemodR_layers.R` exports real landscape layers.
-- `tools/` gathers helpers: `check_outputs.py` compares movement with published wood mouse data, `mulot_site_to_block.py` converts a MULOT/GAMA site, `make_site_figures.py` builds the logbook figures.
+- `tools/` gathers helpers: `check_outputs.py` compares movement with published wood mouse data, `mulot_site_to_block.py` converts a MULOT/GAMA site, `run_design.py` runs the simulation design, `make_site_figures.py` builds the logbook figures.
 
 ## Quick start
 
@@ -38,11 +38,21 @@ python3 generate.py --no-r       # without R (identical outputs)
 ### 2. Train JEPA and baselines, then fit the censored GLM
 
 ```bash
-.venv/bin/python learn/train_jepa.py
-Rscript learn/fit_stan_glm.R
+.venv/bin/python learn/run_cv.py     # leave-one-block-out CV: JEPA variants + CNN at equal label budgets
+Rscript learn/fit_stan_cv.R          # censored Bayesian GLMs on every fold and budget
 ```
 
-[`learn/RESULTS.md`](learn/RESULTS.md) reports the benchmark metrics, the ablation on privileged target channels, collapse diagnostics (effective rank), the spatial-extent caveat and next steps.
+A single split is quicker: `learn/train_jepa.py`, then `Rscript learn/fit_stan_glm.R out=learn/outputs`. The JEPA target view leaves out internal concentrations by default (`--privileged-targets` restores them as a positive control).
+
+### 3. Simulation design
+
+```bash
+.venv/bin/python tools/run_design.py   # one-at-a-time scenarios (TK, noise, censoring, deposit map), metadata only
+```
+
+Any config value can be changed from the command line: `generate.py --set pbk.iiv_sd=0.5 measurement.censor_target=0.5`.
+
+[`learn/RESULTS.md`](learn/RESULTS.md) reports the cross-validated results, label-budget curves, controls, the simulation design and a critique of the prototype.
 
 ## Connecting external tools
 

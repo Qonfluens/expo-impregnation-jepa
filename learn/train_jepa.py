@@ -4,12 +4,21 @@ the same capacity, split strictly by spatial block.
 
     .venv/bin/python learn/train_jepa.py                    # 3 seeds, test block 7, val block 6
     .venv/bin/python learn/train_jepa.py --seeds 0 --epochs 10   # quick run
+    .venv/bin/python learn/train_jepa.py --privileged-targets   # positive control (leaky)
+    .venv/bin/python learn/train_jepa.py --multiscale           # + 512 m coarse patch
+
+Block-wise cross-validation and label-budget curves: learn/run_cv.py.
 
 Views
-- context x (available at test time): 1 m patch [6, 128, 128] + chemistry and
-  sex (logKow, logKoa, log DT50, sex; species one-hot, constant here);
-- target y (privileged, training only): hourly trajectory [8, T] (position,
-  habitat, activity, external deposit, internal concentrations).
+- context x (available at test time): 1 m patch [6, 128, 128] (+ optionally the
+  512 m patch at 8 m [6, 64, 64]) + chemistry and sex (logKow, logKoa, log DT50,
+  sex; species one-hot, constant here);
+- target y (training only): hourly trajectory [C, T]. By default it holds
+  position, habitat, hedge, activity and external deposit (C = 6). The internal
+  concentrations c_central and c_hair are LEFT OUT: the final c_hair is the
+  label, so a target view that contains them leaks the labels of every training
+  individual into the "self-supervised" pre-training. --privileged-targets puts
+  them back, as a positive control only.
 
 JEPA objective (latent dimension d = 8)
     s_x = E_theta(x)        s_hat = P_phi(s_x)
@@ -29,7 +38,9 @@ individual to outputs/jepa_embeddings.csv, for the Bayesian GLM (Part B).
 
 Supervised baseline: the same E_theta + a linear head, trained directly on
 log_conc_obs with a censored (Tobit) likelihood, and, as a control, on
-log_conc_true with an MSE (one seed).
+log_conc_true with an MSE (one seed). Here it uses every training label and
+early-stops on the validation block; run_cv.py trains it on a label budget
+instead, with early stopping on a part of that budget only.
 """
 from __future__ import annotations
 
@@ -48,7 +59,7 @@ import torch.nn.functional as F
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
-from jepa.data import Prepared                                      # noqa: E402
+from jepa.data import PRIVILEGED_CHANNELS, Prepared                 # noqa: E402
 from jepa.losses import (censored_metrics, collapse_diag, point_metrics,  # noqa: E402
                          tobit_nll, vicreg_cov, vicreg_var)
 from jepa.nets import ContextEncoder, Predictor, Supervised, TargetEncoder  # noqa: E402
@@ -70,8 +81,14 @@ def parse():
     p.add_argument("--threads", type=int, default=4, help="CPU threads (max 4 on this machine)")
     p.add_argument("--no-control", action="store_true", help="skip the supervised control on log_conc_true")
     p.add_argument("--skip-supervised", action="store_true", help="JEPA only")
+    p.add_argument("--privileged-targets", action="store_true",
+                   help="keep c_central and c_hair in the target view (positive control: leaks the labels)")
     p.add_argument("--drop-target-channels", nargs="*", default=[],
-                   help="trajectory channels removed from the target view (ablation, e.g. c_central c_hair)")
+                   help="further trajectory channels removed from the target view (ablation)")
+    p.add_argument("--multiscale", action="store_true",
+                   help="add the 512 m coarse patch (patches_coarse.npy) to the context encoder")
+    p.add_argument("--sup-steps", type=int, default=600,
+                   help="gradient steps of the supervised CNN when trained on a label budget (run_cv.py)")
     p.add_argument("--var-weight", type=float, default=25.0, help="VICReg variance weight")
     p.add_argument("--cov-weight", type=float, default=10.0,
                    help="VICReg covariance weight (10: largest val effective rank with min var >= 0.3 among 1, 10, 25)")
@@ -102,7 +119,7 @@ def train_jepa(D, a, seed, log):
     torch.manual_seed(seed)
     rng = np.random.default_rng(seed)
     n_tab = D.tab.shape[1]
-    enc, pred = ContextEncoder(n_tab, a.d), Predictor(a.d)
+    enc, pred = ContextEncoder(n_tab, a.d, coarse=D.use_coarse), Predictor(a.d)
     tgt = TargetEncoder(D.traj.shape[1], a.d)
     ema = copy.deepcopy(tgt)
     for q in ema.parameters():
@@ -155,11 +172,17 @@ def linear_probe(Xtr, ytr, Xte, lam=1.0):
     return np.column_stack([np.ones(len(Xte)), (Xte - mu) / sd]) @ beta
 
 
-def train_supervised(D, a, seed, target, log):
+def train_supervised(D, a, seed, target, log, train_idx=None, val_idx=None, steps=None):
+    """Same E_theta + linear head. Default: all training blocks, `sup_epochs` epochs,
+    early stopping on the validation block. With train_idx / val_idx / steps (label
+    budget, run_cv.py): `steps` gradient steps on train_idx, the model is evaluated
+    25 times and the best one on val_idx is kept."""
     torch.manual_seed(seed)
     rng = np.random.default_rng(seed)
+    tr_idx = D.split.train if train_idx is None else np.asarray(train_idx)
+    va_idx = D.split.val if val_idx is None else np.asarray(val_idx)
     yv = D.y_obs if target == "obs" else D.y_true
-    model = Supervised(D.tab.shape[1], a.d, yv[D.split.train].mean(), yv[D.split.train].std())
+    model = Supervised(D.tab.shape[1], a.d, yv[tr_idx].mean(), yv[tr_idx].std(), coarse=D.use_coarse)
     opt = torch.optim.AdamW(model.parameters(), lr=a.lr, weight_decay=1e-4)
     y = torch.from_numpy(yv)
     cens = torch.from_numpy(D.cens)
@@ -170,21 +193,30 @@ def train_supervised(D, a, seed, target, log):
             return tobit_nll(pr, y[b], cens[b], lod[b], model.log_sigma)
         return F.mse_loss(pr, y[b])
 
+    def epochs():                                       # endless stream of shuffled batches
+        while True:
+            yield from batches(tr_idx, a.batch, rng)
+
+    n_steps = steps if steps is not None else a.sup_epochs * max(1, len(list(batches(tr_idx, a.batch, rng))))
+    every = max(1, n_steps // 25)
     best, best_state = np.inf, None
-    for ep in range(a.sup_epochs):
-        model.train()
-        for b in batches(D.split.train, a.batch, rng):
-            p, t, _ = D.batch(b)
-            loss = loss_fn(model(p, t), torch.from_numpy(b))
-            opt.zero_grad()
-            loss.backward()
-            opt.step()
-        model.eval()
-        with torch.no_grad():
-            vl = np.mean([loss_fn(model(*D.batch(b)[:2]), torch.from_numpy(b)).item()
-                          for b in batches(D.split.val, 256, None, shuffle=False)])
-        if vl < best:                                   # early stopping on the val block
-            best, best_state = vl, copy.deepcopy(model.state_dict())
+    stream = epochs()
+    model.train()
+    for step in range(1, n_steps + 1):
+        b = next(stream)
+        p, t, _ = D.batch(b)
+        loss = loss_fn(model(p, t), torch.from_numpy(b))
+        opt.zero_grad()
+        loss.backward()
+        opt.step()
+        if step % every == 0 or step == n_steps:
+            model.eval()
+            with torch.no_grad():
+                vl = np.mean([loss_fn(model(*D.batch(b)[:2]), torch.from_numpy(b)).item()
+                              for b in batches(va_idx, 256, None, shuffle=False)])
+            if vl < best:                               # early stopping (val block or label split)
+                best, best_state = vl, copy.deepcopy(model.state_dict())
+            model.train()
     model.load_state_dict(best_state)
     model.eval()
     with torch.no_grad():
@@ -208,11 +240,15 @@ def main():
         lines.append(s)
 
     log("Part A — JEPA + supervised CNN (CPU, %d threads)" % a.threads)
-    D = Prepared(a.data, (a.test_blocks, a.val_blocks), log)
-    if a.drop_target_channels:
-        keep = [k for k, c in enumerate(D.traj_channels) if c not in a.drop_target_channels]
-        D.traj = np.ascontiguousarray(D.traj[:, keep, :])
-        log(f"  ablation: target view without {a.drop_target_channels} -> {D.traj.shape}")
+    D = Prepared(a.data, (a.test_blocks, a.val_blocks), log, coarse=a.multiscale)
+    D.use_coarse = a.multiscale
+    drop = list(a.drop_target_channels) + ([] if a.privileged_targets else PRIVILEGED_CHANNELS)
+    D.set_target_view(drop)
+    log(f"  target view: {D.target_channels}"
+        + ("  [PRIVILEGED: contains the label channel c_hair, positive control only]"
+           if a.privileged_targets else ""))
+    if a.multiscale:
+        log(f"  multi-scale context: + coarse patch {D.coarse.shape}")
     te, tr = D.split.test, D.split.train
     split_lab = D.split.label(D.n)
     res = {"args": vars(a), "tabular": D.tab_names, "jepa": {}, "supervised": {}}

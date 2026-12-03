@@ -13,8 +13,12 @@ analytical censoring (LOD).
         --mulot-trajectories $MULOT/04_gama/results/v3_trajectoires_v1_dev.csv \\
         --out data/replay_v1_dev              # real MULOT tracks on their landscape
 
+    python3 generate.py --set pbk.iiv_sd=0.5 measurement.censor_target=0.5 \
+        --metadata-only --out data/design/x     # simulation-design scenario (see tools/run_design.py)
+
 Outputs (in --out, default data/): patches.npy [N,6,128,128] (1 m pixels),
-trajectories.npy [N,24*nights,8], metadata.csv, plus JSON/CSV sidecars.
+patches_coarse.npy [N,6,64,64] (8 m pixels, 512 m: same extent as the 500 m
+buffers), trajectories.npy [N,24*nights,8], metadata.csv, plus JSON/CSV sidecars.
 """
 from __future__ import annotations
 
@@ -66,7 +70,32 @@ def parse_args():
                         "folder of the same site, in Lambert-93")
     p.add_argument("--mulot-nests", help="optional CSV id,x_l93,y_l93 of the nests of the replayed mice")
     p.add_argument("--no-r", action="store_true", help="do not look for R / rPBK / spacemodR")
+    p.add_argument("--set", nargs="+", default=[], metavar="KEY=VALUE",
+                   help="override config values, dotted keys, JSON values (e.g. pbk.iiv_sd=0.5)")
+    p.add_argument("--metadata-only", action="store_true",
+                   help="skip the patches and trajectories (metadata.csv only: fast, small; simulation design)")
+    p.add_argument("--no-coarse", action="store_true", help="do not write the coarse 512 m patch")
     return p.parse_args()
+
+
+def set_config(cfg, assignments):
+    """Apply KEY=VALUE overrides (dotted keys into nested dicts; JSON values, else strings)."""
+    for kv in assignments:
+        key, _, val = kv.partition("=")
+        if not _:
+            sys.exit(f"--set expects KEY=VALUE, got {kv!r}")
+        node = cfg
+        parts = key.split(".")
+        for k in parts[:-1]:
+            if k not in node or not isinstance(node[k], dict):
+                sys.exit(f"--set: unknown config section {key!r}")
+            node = node[k]
+        if parts[-1] not in node:
+            sys.exit(f"--set: unknown config key {key!r}")
+        try:
+            node[parts[-1]] = json.loads(val)
+        except json.JSONDecodeError:
+            node[parts[-1]] = val
 
 
 def load_config(a):
@@ -81,6 +110,7 @@ def load_config(a):
         cfg["pbk_check"]["n_individuals"] = a.pbk_check
     if a.external_blocks:
         cfg["n_blocks"] = len(a.external_blocks)
+    set_config(cfg, a.set)
     return cfg
 
 
@@ -257,7 +287,12 @@ def main():
     n = len(block)
     sub_idx = r_nest.integers(0, subst.n, n)
     mid = cfg["nights"] // 2
-    patches = extract_patches(land, nest_xy, block, P["size_px"], P["res_m"], mid, P.get("dtype", "float32"))
+    patches = coarse = None
+    if not a.metadata_only:
+        patches = extract_patches(land, nest_xy, block, P["size_px"], P["res_m"], mid, P.get("dtype", "float32"))
+        C = P.get("coarse")
+        if C and not a.no_coarse:
+            coarse = extract_patches(land, nest_xy, block, C["size_px"], C["res_m"], mid, P.get("dtype", "float32"))
     buffers = mind_buffers(land, nest_xy, block, P["buffers_m"], P.get("buffer_res_m", {}))
     tick("nests_patches_buffers")
 
@@ -316,8 +351,11 @@ def main():
     log_obs = np.where(cens, np.log(lod), log_meas)
 
     # ---------------------------------------------------------------- write
-    np.save(out / "patches.npy", patches)
-    np.save(out / "trajectories.npy", traj)
+    if patches is not None:
+        np.save(out / "patches.npy", patches)
+        np.save(out / "trajectories.npy", traj)
+    if coarse is not None:
+        np.save(out / "patches_coarse.npy", coarse)
     rows = []
     for i in range(n):
         s = sub_idx[i]
@@ -343,21 +381,25 @@ def main():
     write_csv(out / "metadata.csv", rows)
     write_csv(out / "substances.csv", subst.table())
     write_csv(out / "blocks.csv", land.blocks)
-    s1 = np.zeros(patches.shape[1])
-    s2 = np.zeros(patches.shape[1])
-    for c0 in range(0, n, 200):                     # chunked: no float32 copy of the whole tensor
-        pc = patches[c0:c0 + 200].astype(np.float64)
-        s1 += pc.sum(axis=(0, 2, 3))
-        s2 += (pc ** 2).sum(axis=(0, 2, 3))
-    npx = n * patches.shape[2] * patches.shape[3]
-    mu = s1 / npx
-    sd = np.sqrt(np.maximum(s2 / npx - mu ** 2, 0))
-    (out / "patch_channels.json").write_text(json.dumps(
-        {"shape": list(patches.shape), "dtype": str(patches.dtype), "channels": CHANNELS,
-         "pixel_m": P["res_m"], "extent_m": P["size_px"] * P["res_m"],
-         "mean": mu.round(6).tolist(), "std": sd.round(6).tolist(),
-         "note": "physical units; standardise with mean/std (computed on all individuals: "
-                 "recompute on the training blocks only for a clean CV); zero outside the tile"}, indent=2))
+    for arr, name, res in ((patches, "patch_channels.json", P["res_m"]),
+                           (coarse, "patch_coarse_channels.json", (P.get("coarse") or {}).get("res_m"))):
+        if arr is None:
+            continue
+        s1 = np.zeros(arr.shape[1])
+        s2 = np.zeros(arr.shape[1])
+        for c0 in range(0, n, 200):                 # chunked: no float32 copy of the whole tensor
+            pc = arr[c0:c0 + 200].astype(np.float64)
+            s1 += pc.sum(axis=(0, 2, 3))
+            s2 += (pc ** 2).sum(axis=(0, 2, 3))
+        npx = n * arr.shape[2] * arr.shape[3]
+        mu = s1 / npx
+        sd = np.sqrt(np.maximum(s2 / npx - mu ** 2, 0))
+        (out / name).write_text(json.dumps(
+            {"shape": list(arr.shape), "dtype": str(arr.dtype), "channels": CHANNELS,
+             "pixel_m": res, "extent_m": arr.shape[2] * res,
+             "mean": mu.round(6).tolist(), "std": sd.round(6).tolist(),
+             "note": "physical units; standardise with mean/std (computed on all individuals: "
+                     "recompute on the training blocks only for a clean CV); zero outside the tile"}, indent=2))
     (out / "trajectories_channels.json").write_text(json.dumps(
         {"shape": list(traj.shape), "channels": TRAJ_CHANNELS, "time_step_h": 1,
          "t0": "noon of the start day (local time); bins = clock hours; night bins average the 10-min "
@@ -379,7 +421,8 @@ def main():
 
     print(f"{n} individuals, {len(land.blocks)} blocks, {cfg['nights']} nights "
           f"({'replay of MULOT tracks' if replay else 'simplified MULOT'}) -> {out}")
-    print(f"  patches {patches.shape} {patches.dtype}, trajectories {traj.shape}, censored {cens.mean():.1%}")
+    print(f"  patches {None if patches is None else patches.shape}, coarse "
+          f"{None if coarse is None else coarse.shape}, trajectories {traj.shape}, censored {cens.mean():.1%}")
     print(f"  backends: rPBK={back['rPBK']['r_version']} spacemodR={back['spacemodR']['r_version']} "
           f"MULOT={'found' if back['MULOT']['source_dir'] else 'absent'}")
     if check["done"]:

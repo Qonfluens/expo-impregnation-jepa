@@ -1,0 +1,22 @@
+{
+  "description": "One-at-a-time simulation design around config/default.json. Each scenario changes one factor (key = dotted config key, as for generate.py --set). Run with tools/run_design.py.",
+  "replicate_seeds": [20261203, 20261204],
+  "label_budget": 200,
+  "factors": {
+    "pbk.iiv_sd":                     {"label": "TK inter-individual variability (SD of log ke, log khair)", "base": 0.25, "levels": [0.10, 0.50]},
+    "pbk.ke_ref_per_h":               {"label": "central elimination rate (1/h, at logKow 3)",               "base": 0.08, "levels": [0.02, 0.32]},
+    "pbk.hair_turnover_days":         {"label": "hair turnover half-life (days)",                            "base": 30,   "levels": [15, 60]},
+    "measurement.analytic_sd_log":    {"label": "analytical noise (SD, log scale)",                          "base": 0.25, "levels": [0.10, 0.50]},
+    "measurement.censor_target":      {"label": "share censored (LOD quantile per substance)",               "base": 0.25, "levels": [0.10, 0.50]},
+    "landscape.ppp_obs_bias_sd":      {"label": "bias of the observed deposit map (SD, log scale)",          "base": 0.30, "levels": [0.0, 1.0]}
+  },
+  "external": [
+    {"name": "spacemodr_demo", "enabled": false,
+     "note": "real landscape layers exported by R/export_spacemodR_layers.R; needs >= 2 block folders for the block-wise CV",
+     "prepare": ["Rscript", "R/export_spacemodR_layers.R", "--demo", "data/design/_ext_demo"],
+     "args": ["--external-blocks", "data/design/_ext_demo"]},
+    {"name": "mulot_replay", "enabled": false,
+     "note": "real MULOT/GAMA tracks on their site (see README); set the paths before enabling",
+     "args": ["--external-blocks", "data/site_v1_dev", "--mulot-trajectories", "PATH/TO/v3_trajectoires_v1_dev.csv"]}
+  ]
+}

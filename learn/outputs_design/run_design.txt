@@ -1,0 +1,53 @@
+/home/virgile/Documents/_QONFLUENS_GIT/model/expo-impregnation-jepa/generate.py --no-r --metadata-only --seed 20261203 --out /home/virgile/Documents/_QONFLUENS_GIT/model/expo-impregnation-jepa/data/design/base_s20261203
+  base_s20261203: within-substance Spearman  MIND 0.455 | oracle exposure 0.922 | oracle exposure + TK 0.996
+/home/virgile/Documents/_QONFLUENS_GIT/model/expo-impregnation-jepa/generate.py --no-r --metadata-only --seed 20261203 --out /home/virgile/Documents/_QONFLUENS_GIT/model/expo-impregnation-jepa/data/design/pbk.iiv_sd=0.1_s20261203 --set pbk.iiv_sd=0.1
+  pbk.iiv_sd=0.1_s20261203: within-substance Spearman  MIND 0.453 | oracle exposure 0.950 | oracle exposure + TK 0.994
+/home/virgile/Documents/_QONFLUENS_GIT/model/expo-impregnation-jepa/generate.py --no-r --metadata-only --seed 20261203 --out /home/virgile/Documents/_QONFLUENS_GIT/model/expo-impregnation-jepa/data/design/pbk.iiv_sd=0.5_s20261203 --set pbk.iiv_sd=0.5
+  pbk.iiv_sd=0.5_s20261203: within-substance Spearman  MIND 0.453 | oracle exposure 0.881 | oracle exposure + TK 0.996
+/home/virgile/Documents/_QONFLUENS_GIT/model/expo-impregnation-jepa/generate.py --no-r --metadata-only --seed 20261203 --out /home/virgile/Documents/_QONFLUENS_GIT/model/expo-impregnation-jepa/data/design/pbk.ke_ref_per_h=0.02_s20261203 --set pbk.ke_ref_per_h=0.02
+  pbk.ke_ref_per_h=0.02_s20261203: within-substance Spearman  MIND 0.448 | oracle exposure 0.926 | oracle exposure + TK 0.991
+/home/virgile/Documents/_QONFLUENS_GIT/model/expo-impregnation-jepa/generate.py --no-r --metadata-only --seed 20261203 --out /home/virgile/Documents/_QONFLUENS_GIT/model/expo-impregnation-jepa/data/design/pbk.ke_ref_per_h=0.32_s20261203 --set pbk.ke_ref_per_h=0.32
+  pbk.ke_ref_per_h=0.32_s20261203: within-substance Spearman  MIND 0.454 | oracle exposure 0.920 | oracle exposure + TK 0.997
+/home/virgile/Documents/_QONFLUENS_GIT/model/expo-impregnation-jepa/generate.py --no-r --metadata-only --seed 20261203 --out /home/virgile/Documents/_QONFLUENS_GIT/model/expo-impregnation-jepa/data/design/pbk.hair_turnover_days=15_s20261203 --set pbk.hair_turnover_days=15
+  pbk.hair_turnover_days=15_s20261203: within-substance Spearman  MIND 0.458 | oracle exposure 0.920 | oracle exposure + TK 0.995
+/home/virgile/Documents/_QONFLUENS_GIT/model/expo-impregnation-jepa/generate.py --no-r --metadata-only --seed 20261203 --out /home/virgile/Documents/_QONFLUENS_GIT/model/expo-impregnation-jepa/data/design/pbk.hair_turnover_days=60_s20261203 --set pbk.hair_turnover_days=60
+  pbk.hair_turnover_days=60_s20261203: within-substance Spearman  MIND 0.451 | oracle exposure 0.922 | oracle exposure + TK 0.996
+/home/virgile/Documents/_QONFLUENS_GIT/model/expo-impregnation-jepa/generate.py --no-r --metadata-only --seed 20261203 --out /home/virgile/Documents/_QONFLUENS_GIT/model/expo-impregnation-jepa/data/design/measurement.analytic_sd_log=0.1_s20261203 --set measurement.analytic_sd_log=0.1
+  measurement.analytic_sd_log=0.1_s20261203: within-substance Spearman  MIND 0.458 | oracle exposure 0.921 | oracle exposure + TK 0.997
+/home/virgile/Documents/_QONFLUENS_GIT/model/expo-impregnation-jepa/generate.py --no-r --metadata-only --seed 20261203 --out /home/virgile/Documents/_QONFLUENS_GIT/model/expo-impregnation-jepa/data/design/measurement.analytic_sd_log=0.5_s20261203 --set measurement.analytic_sd_log=0.5
+  measurement.analytic_sd_log=0.5_s20261203: within-substance Spearman  MIND 0.459 | oracle exposure 0.922 | oracle exposure + TK 0.994
+/home/virgile/Documents/_QONFLUENS_GIT/model/expo-impregnation-jepa/generate.py --no-r --metadata-only --seed 20261203 --out /home/virgile/Documents/_QONFLUENS_GIT/model/expo-impregnation-jepa/data/design/measurement.censor_target=0.1_s20261203 --set measurement.censor_target=0.1
+  measurement.censor_target=0.1_s20261203: within-substance Spearman  MIND 0.456 | oracle exposure 0.921 | oracle exposure + TK 0.996
+/home/virgile/Documents/_QONFLUENS_GIT/model/expo-impregnation-jepa/generate.py --no-r --metadata-only --seed 20261203 --out /home/virgile/Documents/_QONFLUENS_GIT/model/expo-impregnation-jepa/data/design/measurement.censor_target=0.5_s20261203 --set measurement.censor_target=0.5
+  measurement.censor_target=0.5_s20261203: within-substance Spearman  MIND 0.480 | oracle exposure 0.921 | oracle exposure + TK 0.996
+/home/virgile/Documents/_QONFLUENS_GIT/model/expo-impregnation-jepa/generate.py --no-r --metadata-only --seed 20261203 --out /home/virgile/Documents/_QONFLUENS_GIT/model/expo-impregnation-jepa/data/design/landscape.ppp_obs_bias_sd=0.0_s20261203 --set landscape.ppp_obs_bias_sd=0.0
+  landscape.ppp_obs_bias_sd=0.0_s20261203: within-substance Spearman  MIND 0.509 | oracle exposure 0.922 | oracle exposure + TK 0.996
+/home/virgile/Documents/_QONFLUENS_GIT/model/expo-impregnation-jepa/generate.py --no-r --metadata-only --seed 20261203 --out /home/virgile/Documents/_QONFLUENS_GIT/model/expo-impregnation-jepa/data/design/landscape.ppp_obs_bias_sd=1.0_s20261203 --set landscape.ppp_obs_bias_sd=1.0
+  landscape.ppp_obs_bias_sd=1.0_s20261203: within-substance Spearman  MIND 0.362 | oracle exposure 0.922 | oracle exposure + TK 0.996
+/home/virgile/Documents/_QONFLUENS_GIT/model/expo-impregnation-jepa/generate.py --no-r --metadata-only --seed 20261204 --out /home/virgile/Documents/_QONFLUENS_GIT/model/expo-impregnation-jepa/data/design/base_s20261204
+  base_s20261204: within-substance Spearman  MIND 0.611 | oracle exposure 0.895 | oracle exposure + TK 0.997
+/home/virgile/Documents/_QONFLUENS_GIT/model/expo-impregnation-jepa/generate.py --no-r --metadata-only --seed 20261204 --out /home/virgile/Documents/_QONFLUENS_GIT/model/expo-impregnation-jepa/data/design/pbk.iiv_sd=0.1_s20261204 --set pbk.iiv_sd=0.1
+  pbk.iiv_sd=0.1_s20261204: within-substance Spearman  MIND 0.621 | oracle exposure 0.927 | oracle exposure + TK 0.996
+/home/virgile/Documents/_QONFLUENS_GIT/model/expo-impregnation-jepa/generate.py --no-r --metadata-only --seed 20261204 --out /home/virgile/Documents/_QONFLUENS_GIT/model/expo-impregnation-jepa/data/design/pbk.iiv_sd=0.5_s20261204 --set pbk.iiv_sd=0.5
+  pbk.iiv_sd=0.5_s20261204: within-substance Spearman  MIND 0.585 | oracle exposure 0.846 | oracle exposure + TK 0.996
+/home/virgile/Documents/_QONFLUENS_GIT/model/expo-impregnation-jepa/generate.py --no-r --metadata-only --seed 20261204 --out /home/virgile/Documents/_QONFLUENS_GIT/model/expo-impregnation-jepa/data/design/pbk.ke_ref_per_h=0.02_s20261204 --set pbk.ke_ref_per_h=0.02
+  pbk.ke_ref_per_h=0.02_s20261204: within-substance Spearman  MIND 0.609 | oracle exposure 0.901 | oracle exposure + TK 0.992
+/home/virgile/Documents/_QONFLUENS_GIT/model/expo-impregnation-jepa/generate.py --no-r --metadata-only --seed 20261204 --out /home/virgile/Documents/_QONFLUENS_GIT/model/expo-impregnation-jepa/data/design/pbk.ke_ref_per_h=0.32_s20261204 --set pbk.ke_ref_per_h=0.32
+  pbk.ke_ref_per_h=0.32_s20261204: within-substance Spearman  MIND 0.610 | oracle exposure 0.891 | oracle exposure + TK 0.998
+/home/virgile/Documents/_QONFLUENS_GIT/model/expo-impregnation-jepa/generate.py --no-r --metadata-only --seed 20261204 --out /home/virgile/Documents/_QONFLUENS_GIT/model/expo-impregnation-jepa/data/design/pbk.hair_turnover_days=15_s20261204 --set pbk.hair_turnover_days=15
+  pbk.hair_turnover_days=15_s20261204: within-substance Spearman  MIND 0.613 | oracle exposure 0.894 | oracle exposure + TK 0.996
+/home/virgile/Documents/_QONFLUENS_GIT/model/expo-impregnation-jepa/generate.py --no-r --metadata-only --seed 20261204 --out /home/virgile/Documents/_QONFLUENS_GIT/model/expo-impregnation-jepa/data/design/pbk.hair_turnover_days=60_s20261204 --set pbk.hair_turnover_days=60
+  pbk.hair_turnover_days=60_s20261204: within-substance Spearman  MIND 0.609 | oracle exposure 0.897 | oracle exposure + TK 0.996
+/home/virgile/Documents/_QONFLUENS_GIT/model/expo-impregnation-jepa/generate.py --no-r --metadata-only --seed 20261204 --out /home/virgile/Documents/_QONFLUENS_GIT/model/expo-impregnation-jepa/data/design/measurement.analytic_sd_log=0.1_s20261204 --set measurement.analytic_sd_log=0.1
+  measurement.analytic_sd_log=0.1_s20261204: within-substance Spearman  MIND 0.611 | oracle exposure 0.896 | oracle exposure + TK 0.997
+/home/virgile/Documents/_QONFLUENS_GIT/model/expo-impregnation-jepa/generate.py --no-r --metadata-only --seed 20261204 --out /home/virgile/Documents/_QONFLUENS_GIT/model/expo-impregnation-jepa/data/design/measurement.analytic_sd_log=0.5_s20261204 --set measurement.analytic_sd_log=0.5
+  measurement.analytic_sd_log=0.5_s20261204: within-substance Spearman  MIND 0.610 | oracle exposure 0.893 | oracle exposure + TK 0.995
+/home/virgile/Documents/_QONFLUENS_GIT/model/expo-impregnation-jepa/generate.py --no-r --metadata-only --seed 20261204 --out /home/virgile/Documents/_QONFLUENS_GIT/model/expo-impregnation-jepa/data/design/measurement.censor_target=0.1_s20261204 --set measurement.censor_target=0.1
+  measurement.censor_target=0.1_s20261204: within-substance Spearman  MIND 0.606 | oracle exposure 0.897 | oracle exposure + TK 0.997
+/home/virgile/Documents/_QONFLUENS_GIT/model/expo-impregnation-jepa/generate.py --no-r --metadata-only --seed 20261204 --out /home/virgile/Documents/_QONFLUENS_GIT/model/expo-impregnation-jepa/data/design/measurement.censor_target=0.5_s20261204 --set measurement.censor_target=0.5
+  measurement.censor_target=0.5_s20261204: within-substance Spearman  MIND 0.608 | oracle exposure 0.897 | oracle exposure + TK 0.996
+/home/virgile/Documents/_QONFLUENS_GIT/model/expo-impregnation-jepa/generate.py --no-r --metadata-only --seed 20261204 --out /home/virgile/Documents/_QONFLUENS_GIT/model/expo-impregnation-jepa/data/design/landscape.ppp_obs_bias_sd=0.0_s20261204 --set landscape.ppp_obs_bias_sd=0.0
+  landscape.ppp_obs_bias_sd=0.0_s20261204: within-substance Spearman  MIND 0.661 | oracle exposure 0.895 | oracle exposure + TK 0.997
+/home/virgile/Documents/_QONFLUENS_GIT/model/expo-impregnation-jepa/generate.py --no-r --metadata-only --seed 20261204 --out /home/virgile/Documents/_QONFLUENS_GIT/model/expo-impregnation-jepa/data/design/landscape.ppp_obs_bias_sd=1.0_s20261204 --set landscape.ppp_obs_bias_sd=1.0
+  landscape.ppp_obs_bias_sd=1.0_s20261204: within-substance Spearman  MIND 0.472 | oracle exposure 0.895 | oracle exposure + TK 0.997
+-> /home/virgile/Documents/_QONFLUENS_GIT/model/expo-impregnation-jepa/learn/outputs_design/design_results.csv, design_summary.csv

@@ -100,7 +100,8 @@
     "res_m": 1.0,
     "dtype": "float16",
     "buffers_m": [20, 100, 500],
-    "buffer_res_m": {"20": 1.0, "100": 1.0, "500": 5.0}
+    "buffer_res_m": {"20": 1.0, "100": 1.0, "500": 5.0},
+    "coarse": {"size_px": 64, "res_m": 8.0}
   },
 
   "pbk_check": {

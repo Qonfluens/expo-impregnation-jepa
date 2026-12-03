@@ -1,85 +1,127 @@
-# Results — JEPA → censored GLM (Stan), compared with MIND and the supervised CNN
+# Results — critique and cross-validated evaluation of the prototype
 
-Synthetic data v0.2 (2,000 individuals, 8 spatial blocks). Block split: train = blocks 0–5 (1,500), validation = block 6, **test = block 7 (250 individuals, 15 % censored)**.
-The Stan GLM is fitted on **200 individuals** drawn from the training blocks (24 % censored). Backend: rstan 2.32.7, with the same `glm_censored.stan` as for cmdstanr.
-Convention checked: `lod` is on the natural scale (0.49–725); on censored rows, `log_conc_obs = log(lod)` (max difference 7.7e-09).
+Synthetic data v0.2: 2,000 individuals in 8 spatial blocks, 30 nights from 1 May, 6 synthetic substances, 25 % censored. All results below are on held-out spatial blocks, against the true (uncensored) log hair concentration.
 
-Commands:
+This file replaces the first single-split report (test block 7, 3 seeds), whose outputs are kept in `outputs_single_privileged/` (full target view) and `outputs_single_honest/` (target view without internal concentrations). Section 6 explains which of its conclusions survive.
 
 ```bash
-.venv/bin/python learn/train_jepa.py                    # 446 s (3 seeds, 4 threads)
-Rscript learn/fit_stan_glm.R                            # 1.6 min, compilation included
-# ablation: target view without internal concentrations
-.venv/bin/python learn/train_jepa.py --out learn/outputs_ablation --skip-supervised --no-control \
-    --drop-target-channels c_central c_hair             # 215 s
-Rscript learn/fit_stan_glm.R out=learn/outputs_ablation
+.venv/bin/python generate.py --no-r        # adds patches_coarse.npy; other outputs unchanged byte for byte
+.venv/bin/python learn/run_cv.py           # 8 folds, 78 min (4 threads)
+Rscript learn/fit_stan_cv.R                # 248 Stan fits, 26 min
+.venv/bin/python tools/run_design.py       # 26 scenarios, 12 min
 ```
 
-## 1. MCMC diagnostics
+## 1. What changed in the protocol
 
-They are good for every fit, in both series: max R̂ ≤ 1.01, min bulk ESS ≥ 880, min tail ESS ≥ 980, **0 divergences**, 4 to 6 s per fit (4 chains × 500 post-warmup iterations).
+| Problem in the first report | Change |
+|---|---|
+| The JEPA target view contained `c_hair(t)`, whose final value is the label: the "self-supervised" pre-training saw the labels of all 1,500 training individuals. | The target view leaves out `c_central` and `c_hair` by default ("honest" view: movement, habitat, hedge, activity, external deposit). `--privileged-targets` restores them, as a positive control only. |
+| One test block, three seeds: differences of 0.05 were within seed noise. | Leave-one-block-out CV: 8 folds of 250 test individuals; JEPA pre-trained on the 6 training blocks of each fold. |
+| The CNN used 1,500 labels and early-stopped on the labelled validation block; Stan used 200 labels. | Equal label budget. In each fold, one permutation of the training pool defines nested subsets N = 50, 100, 200, 400, 800, 1,500. Stan and the CNN use the same N individuals; the CNN early-stops on 20 % of them and never sees other labels. |
+| The 128 m patch and the 500 m buffers do not cover the same extent. | Two comparisons at equal extent: MIND 20/100 m against the 128 m patch, and a multi-scale JEPA (128 m at 1 m + 512 m at 8 m) against MIND 20/100/500 m. |
+| The pooled Spearman mixes differences between substances (which chemistry captures) with differences between individuals. | Added a **within-substance Spearman** (computed within each substance, weighted mean): the share of the ranking that comes from the landscape. Also added the width of the 90 % predictive interval. |
+| No reference for what is achievable. | Two **oracles** using simulated quantities that are never observable in the field: the true mean external exposure, then the true TK rates. They are ceilings, not models. |
 
-## 2. Main series (full target view, `--cov-weight 10`)
+MCMC diagnostics over the 248 fits: max R̂ 1.013, min bulk ESS 570, min tail ESS 730, no divergence.
 
-Metrics are computed on the test block against `log_conc_true`, unless stated otherwise.
+## 2. Main results at N = 200 labels (mean ± SD over 8 folds)
 
-| Model | RMSE | Spearman | 90 % cov. (obs., censored) | 90 % cov. (true) | mean lpd |
-|---|---|---|---|---|---|
-| Stan: chemistry + sex only | 3.16 | 0.439 | 1.000 | 1.000 | −2.39 |
-| Stan: MIND (12 buffers) + chemistry | 2.36 | 0.698 | 0.964 | 0.936 | −2.14 |
-| Stan: JEPA ŝ (seed 0) + chemistry | 2.20 | 0.786 | 0.960 | 0.956 | −2.06 |
-| Stan: JEPA ŝ (seed 1) + chemistry | 2.32 | 0.725 | 0.952 | 0.932 | −2.10 |
-| Stan: JEPA ŝ (seed 2) + chemistry | 2.28 | 0.790 | 0.956 | 0.944 | −2.07 |
-| Supervised CNN, Tobit (seed 0), 1,500 individuals | 1.90 | 0.755 | 0.964 | 0.944 | −1.90 |
-| Supervised CNN, Tobit (seed 1) | 2.13 | 0.776 | 0.972 | 0.944 | −2.05 |
-| Supervised CNN, Tobit (seed 2) | 1.80 | 0.814 | 0.964 | 0.956 | −1.90 |
-| Control: CNN on `log_conc_true` (MSE) | 1.89 | 0.790 | — | — | — |
+| Model (+ chemistry and sex) | RMSE | Spearman | Within-substance Spearman | 90 % coverage | 90 % width | mean lpd |
+|---|---|---|---|---|---|---|
+| Chemistry + sex | 3.24 | 0.28 | 0.02 ± 0.08 | 0.98 | 12.0 | −2.29 |
+| Substance identity + sex | 3.12 | 0.38 | 0.02 ± 0.08 | 0.95 | 11.0 | −2.24 |
+| MIND 20/100 m | 2.84 | 0.55 | 0.48 ± 0.08 | 0.93 | 10.4 | −2.15 |
+| MIND 20/100/500 m | 2.94 | 0.55 | 0.49 ± 0.07 | 0.93 | 10.7 | −2.16 |
+| JEPA ŝ, honest, seed 0 | 2.59 | 0.67 | 0.51 ± 0.11 | 0.91 | 8.8 | −2.07 |
+| JEPA ŝ, honest, seed 1 | 3.18 | 0.31 | 0.10 ± 0.15 | 0.97 | 11.9 | −2.27 |
+| JEPA ŝ, multi-scale, seed 0 | 2.71 | 0.62 | 0.47 ± 0.12 | 0.86 | 7.9 | −2.15 |
+| MIND + JEPA ŝ (seed 0) | 2.68 | 0.66 | 0.50 ± 0.09 | 0.91 | 9.2 | −2.08 |
+| Supervised CNN, Tobit, same 200 labels | 3.17 | 0.46 | 0.43 ± 0.11 | 0.88 | 9.9 | −2.26 |
+| *Control:* JEPA ŝ, leaky target view, seed 0 | 2.63 | 0.64 | 0.49 ± 0.11 | 0.92 | 9.0 | −2.10 |
+| *Ceiling:* true mean external exposure | 0.35 | 0.98 | 0.92 ± 0.03 | 0.95 | 1.4 | −0.51 |
+| *Ceiling:* true exposure + true TK rates | 0.15 | 1.00 | 1.00 ± 0.00 | 0.99 | 1.0 | −0.20 |
 
-Averaged over seeds, JEPA-Stan reaches an RMSE of 2.27, a Spearman of 0.767 and an lpd of −2.08. It beats MIND for **each** of the three seeds.
+Paired differences of the within-substance Spearman over the 8 folds (mean ± standard error, folds won):
+- JEPA seed 0 − MIND: +0.02 ± 0.03 (5/8);
+- MIND + JEPA − MIND: +0.01 ± 0.02 (5/8);
+- multi-scale JEPA − JEPA (seed 0): −0.03 ± 0.02 (3/8);
+- MIND 500 m − MIND 20/100 m: +0.01 ± 0.01 (5/8);
+- CNN − MIND: −0.06 ± 0.02 (1/8).
 
-JEPA diagnostics on the test block:
-- effective rank of ŝ: 4.39, 4.92 and 4.63 out of 8;
-- linear probe ŝ + chemistry: Spearman 0.763, 0.695 and 0.771;
-- probe on s_y, the privileged trajectory encoding: about 0.93–0.95.
+## 3. Label-budget curves
 
-Predictive intervals are **conservative**: coverage ranges from 0.95 to 1.0 for a nominal level of 0.90.
+| N | MIND within / RMSE | JEPA seed 0 within / RMSE | JEPA seed 1 within / RMSE | CNN within / RMSE |
+|---|---|---|---|---|
+| 50 | 0.38 / 3.62 | 0.47 / 2.95 | 0.08 / 3.66 | 0.35 / 3.13 |
+| 200 | 0.49 / 2.94 | 0.51 / 2.59 | 0.10 / 3.18 | 0.43 / 3.17 |
+| 1,500 | 0.50 / 2.75 | 0.50 / 2.53 | 0.19 / 3.09 | 0.65 / 2.15 |
 
-## 3. Ablation: target view without `c_central` and `c_hair`
+The full curves (50 to 1,500) are in `outputs_cv/cv_summary.csv` and on the logbook site. The GLM heads (MIND, JEPA) saturate from N ≈ 200: more labels narrow their intervals slightly but do not improve the ranking. The CNN keeps improving and overtakes everything from N ≈ 800. The CNN's intervals are too narrow at small N (coverage 0.85–0.89 for a nominal 0.90), whereas the Stan GLMs stay at or above nominal.
 
-| Model | RMSE | Spearman | 90 % cov. (obs.) | 90 % cov. (true) | mean lpd |
-|---|---|---|---|---|---|
-| Stan: JEPA ŝ (seed 0) + chemistry | 2.27 | 0.747 | 0.912 | 0.912 | −2.04 |
-| Stan: JEPA ŝ (seed 1) + chemistry | 3.08 | 0.495 | 1.000 | 1.000 | −2.38 |
-| Stan: JEPA ŝ (seed 2) + chemistry | 2.38 | 0.726 | 0.956 | 0.940 | −2.12 |
+## 4. Simulation design (one factor at a time, N = 200, block CV, 2 replicate seeds)
 
-References are unchanged: chemistry only 3.16 / 0.439; MIND 2.36 / 0.698.
-In the ablation:
-- effective rank: 4.36, 3.43 and 4.35;
-- probes (Spearman): 0.738, 0.429 and 0.702.
+Within-substance Spearman, mean over 8 folds × 2 landscape replicates (`outputs_design/design_summary.csv`). The fit is the posterior mode of the same censored model as Stan.
 
-## 4. Interpretation
+| Factor (default) | Level | MIND | Oracle exposure | Oracle exposure + TK |
+|---|---|---|---|---|
+| — | default | 0.53 | 0.91 | 1.00 |
+| TK inter-individual variability (0.25) | 0.10 / 0.50 | 0.54 / 0.52 | **0.94 / 0.86** | 1.00 / 1.00 |
+| Central elimination rate, 1/h (0.08) | 0.02 / 0.32 | 0.53 / 0.53 | 0.91 / 0.91 | 0.99 / 1.00 |
+| Hair turnover half-life, days (30) | 15 / 60 | 0.54 / 0.53 | 0.91 / 0.91 | 1.00 / 1.00 |
+| Analytical noise, SD log (0.25) | 0.10 / 0.50 | 0.53 / 0.53 | 0.91 / 0.91 | 1.00 / 0.99 |
+| Censored share (0.25) | 0.10 / 0.50 | 0.53 / 0.54 | 0.91 / 0.91 | 1.00 / 1.00 |
+| Bias of the observed deposit map, SD log (0.30) | 0.0 / 1.0 | **0.59 / 0.42** | 0.91 / 0.91 | 1.00 / 1.00 |
 
-1. **The chain works end to end.** The ŝ of the frozen encoder are computed from the context alone (patch and chemistry), so they are available at test time. They enter a censored Bayesian GLM that converges cleanly, and censoring is handled consistently in the likelihood, the coverage and the lpd.
-2. **A large part of the JEPA gain comes from privileged channels.** In the main series the target view contains `c_hair(t)`, whose final value *is* the uncensored label. The "self-supervised" pre-training has therefore indirectly seen the labels of the 1,500 training individuals. Without these channels, JEPA-Stan falls back on average to the level of MIND (mean Spearman ≈ 0.66 versus 0.70) and becomes seed-dependent: seed 1 drops almost to the level of the chemistry-only model.
-   **Honest conclusion: in this prototype, nothing shows that JEPA learns exposure from movement alone better than MIND buffers.**
-3. **The supervised CNN stays ahead**, but it used 1,500 labelled individuals, against 200 for Stan. The fair comparison at equal label budget (Tobit CNN on the same 200 individuals) remains to be done.
-4. **Partial collapse.** With a covariance weight of 1, the effective rank was 2.4–2.7 out of 8. We chose 10 with a label-free rule: the highest validation rank such that the minimum variance stays ≥ 0.3. **Transparency**: the test probe was also looked at during this tuning (on seed 0, weights 1, 10 and 25). The JEPA figure of the main series is therefore slightly optimistic.
-5. **Statistical uncertainty.** There is a single test block of 250 individuals and three seeds. Spearman differences of 0.05 between MIND and JEPA are of the same order as the seed-to-seed variability. Block-wise cross-validation (8 folds) is needed before drawing conclusions.
+Only two factors matter: the quality of the observed deposit map for MIND, and TK variability for the exposure oracle. Analytical noise, censoring (10–50 %), elimination rate and hair turnover leave the rankings unchanged. The landscape replicate matters more than any TK or measurement factor: at default, MIND scores 0.46 with one replicate seed and 0.61 with the other.
 
-## 5. Extent limitation: 128 m patch versus 500 m buffers
+The reason is the dynamic range. Within a substance, the true log concentration has an SD of about 3 (ln scale); the 5–95 % range spans 3.2 to 3.8 orders of magnitude. Almost all of it comes from external exposure (SD of log exposure within a substance ≈ 2.9). Analytical noise with an SD of 0.5 is small next to it, and so is a 50 % censored share.
 
-The patch (128 × 128 px at 1 m) covers ±64 m around the nest. MIND buffers reach **500 m**. The two representations therefore do not see the same landscape:
-- JEPA does not see the distant context (treated fields at 100–500 m, organic/conventional ratio of the neighbourhood);
-- MIND does not see the fine structure (2–4 m hedges, field edges, exact position of the nest relative to field boundaries).
+## 5. What works, what does not
 
-A performance gap thus mixes the effect of the *method* and that of the *spatial extent*. Ways to separate them:
-- add a second, multi-scale patch, for example 512 m at 4 m/px;
-- or restrict MIND to the 20 and 100 m buffers to compare at equal extent.
+**Works**
+- The full chain runs end to end under block CV: frozen JEPA embeddings, censored Bayesian GLM, consistent censoring in likelihood, coverage and lpd, clean MCMC diagnostics on every fit.
+- The Stan GLMs are well calibrated: 90 % coverage of 0.91–0.98 at every budget (above nominal for the weakest models).
+- **With a good seed, JEPA is label-efficient.** At N = 50, JEPA seed 0 ranks individuals better than MIND (within-substance 0.47 against 0.38) with lower RMSE (2.95 against 3.62) and narrower intervals (9.5 against 13.2).
+- At equal ranking from N = 200, JEPA seed 0 gives lower RMSE, narrower intervals and a better lpd than MIND. Its pooled Spearman is higher (0.67 against 0.55), but its within-substance Spearman is not. The gain therefore comes from the level of each substance and individual, not from the ranking within a substance. A plausible source, not verified, is that the encoder mixes chemistry and landscape non-linearly. MIND enters the GLM additively.
 
-## 6. Suggested next steps
+**Does not work, or brings no gain**
+- **JEPA does not rank individuals better than MIND** (+0.02 ± 0.03 at N = 200, +0.00 at N = 1,500), and adding JEPA to MIND brings nothing (+0.01 ± 0.02).
+- **JEPA is unstable across seeds.** Seed 1 fails in every fold (within-substance 0.10 at N = 200). Its embedding is less used: effective rank on the validation block 2.4–3.7 against 2.9–5.0 for seed 0. A label-free rule, keeping the seed with the highest validation effective rank, would have picked seed 0 in all 8 folds. That rule was found *after* seeing the results and rests on two seeds: it has to be fixed in advance and tested on more seeds.
+- **The multi-scale patch does not help** (−0.03 ± 0.02), and MIND gains nothing from its 500 m buffers (+0.01 ± 0.01). In this simulator exposure is local: home ranges ≤ 1 ha, drift footprint decaying over 12 m. The extent mismatch flagged in the first report is not what limits the models.
+- **The supervised CNN is worse than MIND at equal budget up to N = 400** (−0.06 ± 0.02 at N = 200) and under-covers at small N. It only overtakes from N ≈ 800 (0.65 at N = 1,500). Its lead in the first report came from its label budget.
+- **The headroom is large and untouched.** The true exposure reaches 0.92; the best landscape representation, 0.51. No representation recovers half of the recoverable within-substance ranking.
 
-- Block-wise cross-validation (leave-one-block-out) for MIND, JEPA (with and without privileged channels) and the CNN.
-- An "honest" target view by default: movement, habitat and external deposit only. Internal concentrations serve as a positive control.
-- Supervised CNN at equal label budget (200 individuals).
-- Multi-scale patch (§ 5).
-- Switch to cmdstanr/CmdStan when disk space allows (no code change).
+## 6. What remains of the first report
+
+- The leak was real: the target view contained the label channel. It is now removed by default.
+- But **the conclusion "the JEPA gain comes from the privileged channels" does not hold under CV.** With the same seed, the leaky view does no better than the honest view (0.49 against 0.51 within-substance at N = 200). In the single split, the honest seeds gave 0.75, 0.50 and 0.73 (pooled Spearman), against 0.79, 0.73 and 0.79 for the leaky view. That difference was mostly seed variability, which the single split could not separate.
+- "The supervised CNN stays ahead": only with 1,500 labels.
+- "Predictive intervals are conservative": still true for the weak models (chemistry only: 0.98–1.00), no longer for MIND and JEPA (0.91–0.93).
+
+## 7. Critique of the prototype, in view of calibration
+
+**Simulator**
+1. **Implausible dynamic range.** Within a substance, hair concentrations span 3.5 orders of magnitude, driven by the external exposure. This makes analytical noise and censoring negligible and lets a perfect exposure covariate explain 92 % of the ranking. The spread of external exposure (drift footprint, contact rate, deposit amounts) is the first quantity to calibrate on field data. Until then, the design's conclusions on noise and censoring are not transferable.
+2. **The landscape representations miss the substance-specific treatment.** The observed deposit layer `ppp_obs` aggregates every substance (a treatment-intensity map), whereas exposure to a substance depends on the crops treated *with that substance* and on the application dates. Neither the patch nor the buffers carry this. This is the most likely reason for the gap between 0.5 and 0.92 (hypothesis, to be tested with substance-specific deposit channels built from the crop × substance calendar).
+3. **The observed deposit map is generated from the true footprint** (multiplicative bias + noise). Its quality is a free parameter that moves MIND from 0.42 to 0.59. Field inputs (crop maps, treatment-frequency indicators) will be coarser; this parameter must be set from what a real map can deliver.
+4. **TK is weakly identifiable from hair alone.** With a 30-night window and a per-substance LOD quantile, the elimination rate and hair turnover leave the rankings unchanged; only the inter-individual variability matters. Calibrating ke, khair and turnover will need kinetic data (blood or serial hair, through rPBK), not endpoint hair concentrations.
+5. **Censoring is defined relative to the data** (LOD = 25 % quantile per substance, then sample-level variability). Every substance is therefore censored at the same rate by construction. A fixed analytical LOD, with censoring rates that vary between substances (possibly close to 100 %), is more realistic and more demanding.
+6. **Six substances only.** The three chemistry covariates act as a six-level factor, and every test block contains the same substances. Nothing here tells whether the model generalises to a new substance; that needs a leave-one-substance-out evaluation with more substances.
+7. **Landscape realisations dominate the variability** (fold-to-fold SD of 0.07–0.11 for MIND, 0.46 against 0.61 between two replicate landscapes). Eight blocks give wide standard errors; conclusions on differences below 0.05 need more blocks.
+8. **Movement** is a simplified MULOT (Qonfluens, manuscript in preparation) without nest changes, refuges or mortality; two indicators are slightly outside the literature ranges (males). The replay of real MULOT/GAMA tracks exists (`--mulot-trajectories`) but has not yet been evaluated with the learning chain.
+
+**Learning**
+1. Seed instability makes any single JEPA run unreliable: several seeds and an a-priori label-free selection rule (or an ensemble) are needed.
+2. The JEPA head is linear in 8 dimensions. Its gain in level (RMSE, lpd) without a gain in ranking deserves a dedicated check: GLM with chemistry interactions, a non-linear head, or a JEPA without the tabular branch.
+3. The VICReg weights (variance 25, covariance 10) were tuned on the single split while looking at the test probe; they were not re-tuned here, but they were not chosen blind either.
+4. The CNN baseline is small and trained with a fixed step budget; a stronger baseline (augmentation, pretrained weights) could move its curve to the left.
+
+## 8. Next steps
+
+1. Substance-specific context: deposit channels per substance (crop × substance × date) in the patch and in the buffers; check whether the 0.5 → 0.92 gap closes.
+2. Calibrate the exposure spread and the deposit-map quality on field data before any further design study on noise or censoring.
+3. JEPA: 5+ seeds per fold, selection by validation effective rank fixed in advance, or an ensemble; then a non-linear head.
+4. Fixed analytical LOD; more substances and a leave-one-substance-out evaluation.
+5. Replay real MULOT/GAMA tracks and spacemodR landscapes through the same CV (the design runner supports external scenarios; they need at least two blocks).
+6. Move to cmdstanr/CmdStan when disk space allows (no code change).
+7. Two-encoder model without a mechanistic TK step. An input encoder on the landscape context (crop parcels, substance, species) and an output encoder on measured hair concentrations, trained to agree in a shared latent space, then decoded to hair with the censored likelihood. What already exists: `learn/` never calls a PBK model (the PBK lives only in the simulator), and the supervised CNN maps landscape to hair directly (Tobit). What is new: (a) substance and species as input tokens rather than chemistry covariates added afterwards in the GLM; (b) an encoder of the hair measurements themselves (censored values, multi-substance panels per individual), so that individuals with similar hair profiles are close in latent space; (c) a decoder that predicts hair for a substance never seen in training. Needs: several substances measured per individual and more than one species in the generator, a censoring-aware target encoder, and the oracles of section 2 as reference. Compare with JEPA + GLM and the CNN at equal label budget, under the same block CV.

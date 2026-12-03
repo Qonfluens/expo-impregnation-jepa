@@ -1,0 +1,327 @@
+Part B (CV) — backend: rstan 2.32.7 
+fold 0  chem                         N=  50  RMSE 4.10  Spearman -0.011  within 0.030  cov90 0.74  lpd -2.56  (4 s, Rhat 1.005, div 0)
+fold 0  mind                         N=  50  RMSE 3.50  Spearman 0.317  within 0.327  cov90 0.80  lpd -2.21  (4 s, Rhat 1.008, div 0)
+fold 0  jepa_honest_s0               N=  50  RMSE 3.03  Spearman 0.549  within 0.422  cov90 0.83  lpd -2.15  (4 s, Rhat 1.005, div 0)
+fold 0  jepa_honest_s1               N=  50  RMSE 3.73  Spearman 0.227  within 0.220  cov90 0.77  lpd -2.40  (4 s, Rhat 1.009, div 0)
+fold 0  chem                         N= 100  RMSE 3.67  Spearman 0.039  within -0.030  cov90 0.84  lpd -2.30  (4 s, Rhat 1.003, div 0)
+fold 0  mind                         N= 100  RMSE 2.91  Spearman 0.468  within 0.452  cov90 0.90  lpd -1.97  (4 s, Rhat 1.009, div 0)
+fold 0  jepa_honest_s0               N= 100  RMSE 2.72  Spearman 0.620  within 0.435  cov90 0.87  lpd -1.98  (4 s, Rhat 1.005, div 0)
+fold 0  jepa_honest_s1               N= 100  RMSE 3.50  Spearman 0.281  within 0.190  cov90 0.83  lpd -2.28  (4 s, Rhat 1.006, div 0)
+fold 0  chem                         N= 200  RMSE 3.51  Spearman 0.194  within -0.030  cov90 0.92  lpd -2.23  (4 s, Rhat 1.006, div 0)
+fold 0  mind                         N= 200  RMSE 2.70  Spearman 0.559  within 0.498  cov90 0.94  lpd -1.92  (4 s, Rhat 1.004, div 0)
+fold 0  jepa_honest_s0               N= 200  RMSE 2.60  Spearman 0.630  within 0.478  cov90 0.89  lpd -1.92  (5 s, Rhat 1.006, div 0)
+fold 0  jepa_honest_s1               N= 200  RMSE 3.34  Spearman 0.330  within 0.196  cov90 0.88  lpd -2.19  (5 s, Rhat 1.005, div 0)
+fold 0  substance                    N= 200  RMSE 3.35  Spearman 0.373  within -0.030  cov90 0.89  lpd -2.16  (4 s, Rhat 1.006, div 0)
+fold 0  mind_local                   N= 200  RMSE 2.69  Spearman 0.565  within 0.510  cov90 0.93  lpd -1.93  (4 s, Rhat 1.003, div 0)
+fold 0  mind_plus_jepa_honest        N= 200  RMSE 2.60  Spearman 0.602  within 0.447  cov90 0.91  lpd -1.90  (5 s, Rhat 1.007, div 0)
+fold 0  oracle_exposure              N= 200  RMSE 0.36  Spearman 0.980  within 0.886  cov90 0.96  lpd -0.45  (4 s, Rhat 1.005, div 0)
+fold 0  oracle_exposure_tk           N= 200  RMSE 0.16  Spearman 0.998  within 0.995  cov90 0.97  lpd -0.22  (4 s, Rhat 1.006, div 0)
+fold 0  jepa_privileged              N= 200  RMSE 2.86  Spearman 0.558  within 0.412  cov90 0.86  lpd -2.05  (5 s, Rhat 1.006, div 0)
+fold 0  jepa_multiscale              N= 200  RMSE 2.95  Spearman 0.499  within 0.360  cov90 0.88  lpd -2.07  (5 s, Rhat 1.005, div 0)
+fold 0  chem                         N= 400  RMSE 3.50  Spearman 0.093  within -0.030  cov90 0.93  lpd -2.20  (4 s, Rhat 1.006, div 0)
+fold 0  mind                         N= 400  RMSE 2.67  Spearman 0.579  within 0.513  cov90 0.92  lpd -1.89  (4 s, Rhat 1.005, div 0)
+fold 0  jepa_honest_s0               N= 400  RMSE 2.62  Spearman 0.606  within 0.467  cov90 0.89  lpd -1.90  (6 s, Rhat 1.005, div 0)
+fold 0  jepa_honest_s1               N= 400  RMSE 3.32  Spearman 0.310  within 0.175  cov90 0.92  lpd -2.16  (8 s, Rhat 1.005, div 0)
+fold 0  chem                         N= 800  RMSE 3.45  Spearman 0.188  within -0.030  cov90 0.94  lpd -2.19  (4 s, Rhat 1.002, div 0)
+fold 0  mind                         N= 800  RMSE 2.64  Spearman 0.596  within 0.528  cov90 0.92  lpd -1.88  (5 s, Rhat 1.010, div 0)
+fold 0  jepa_honest_s0               N= 800  RMSE 2.63  Spearman 0.605  within 0.467  cov90 0.88  lpd -1.90  (12 s, Rhat 1.004, div 0)
+fold 0  jepa_honest_s1               N= 800  RMSE 3.25  Spearman 0.343  within 0.229  cov90 0.91  lpd -2.13  (13 s, Rhat 1.005, div 0)
+fold 0  chem                         N=1500  RMSE 3.42  Spearman 0.201  within -0.030  cov90 0.97  lpd -2.17  (5 s, Rhat 1.005, div 0)
+fold 0  mind                         N=1500  RMSE 2.66  Spearman 0.601  within 0.518  cov90 0.91  lpd -1.88  (6 s, Rhat 1.005, div 0)
+fold 0  jepa_honest_s0               N=1500  RMSE 2.63  Spearman 0.609  within 0.468  cov90 0.88  lpd -1.90  (16 s, Rhat 1.006, div 0)
+fold 0  jepa_honest_s1               N=1500  RMSE 3.22  Spearman 0.379  within 0.249  cov90 0.90  lpd -2.12  (25 s, Rhat 1.004, div 0)
+fold 1  chem                         N=  50  RMSE 3.40  Spearman 0.006  within 0.034  cov90 1.00  lpd -2.32  (4 s, Rhat 1.005, div 0)
+fold 1  mind                         N=  50  RMSE 3.36  Spearman 0.501  within 0.462  cov90 0.94  lpd -2.19  (4 s, Rhat 1.004, div 0)
+fold 1  jepa_honest_s0               N=  50  RMSE 2.84  Spearman 0.662  within 0.479  cov90 0.98  lpd -2.10  (4 s, Rhat 1.004, div 0)
+fold 1  jepa_honest_s1               N=  50  RMSE 3.85  Spearman 0.008  within -0.009  cov90 0.96  lpd -2.40  (4 s, Rhat 1.007, div 0)
+fold 1  chem                         N= 100  RMSE 3.35  Spearman 0.053  within 0.034  cov90 1.00  lpd -2.31  (3 s, Rhat 1.003, div 0)
+fold 1  mind                         N= 100  RMSE 3.29  Spearman 0.488  within 0.459  cov90 0.88  lpd -2.25  (4 s, Rhat 1.004, div 0)
+fold 1  jepa_honest_s0               N= 100  RMSE 2.52  Spearman 0.727  within 0.512  cov90 0.96  lpd -2.02  (6 s, Rhat 1.006, div 0)
+fold 1  jepa_honest_s1               N= 100  RMSE 3.54  Spearman 0.063  within 0.015  cov90 0.95  lpd -2.35  (5 s, Rhat 1.005, div 0)
+fold 1  chem                         N= 200  RMSE 3.36  Spearman 0.071  within 0.034  cov90 1.00  lpd -2.31  (4 s, Rhat 1.005, div 0)
+fold 1  mind                         N= 200  RMSE 3.04  Spearman 0.517  within 0.476  cov90 0.91  lpd -2.18  (4 s, Rhat 1.009, div 0)
+fold 1  jepa_honest_s0               N= 200  RMSE 2.48  Spearman 0.729  within 0.489  cov90 0.97  lpd -2.02  (6 s, Rhat 1.006, div 0)
+fold 1  jepa_honest_s1               N= 200  RMSE 3.42  Spearman 0.133  within 0.056  cov90 0.98  lpd -2.32  (5 s, Rhat 1.008, div 0)
+fold 1  substance                    N= 200  RMSE 3.02  Spearman 0.432  within 0.034  cov90 1.00  lpd -2.22  (4 s, Rhat 1.006, div 0)
+fold 1  mind_local                   N= 200  RMSE 3.07  Spearman 0.505  within 0.470  cov90 0.90  lpd -2.18  (4 s, Rhat 1.006, div 0)
+fold 1  mind_plus_jepa_honest        N= 200  RMSE 2.83  Spearman 0.660  within 0.477  cov90 0.92  lpd -2.11  (6 s, Rhat 1.008, div 0)
+fold 1  oracle_exposure              N= 200  RMSE 0.35  Spearman 0.986  within 0.925  cov90 0.92  lpd -0.51  (4 s, Rhat 1.003, div 0)
+fold 1  oracle_exposure_tk           N= 200  RMSE 0.16  Spearman 0.998  within 0.997  cov90 0.99  lpd -0.20  (4 s, Rhat 1.004, div 0)
+fold 1  jepa_privileged              N= 200  RMSE 2.71  Spearman 0.642  within 0.518  cov90 0.92  lpd -2.11  (5 s, Rhat 1.008, div 0)
+fold 1  jepa_multiscale              N= 200  RMSE 2.83  Spearman 0.610  within 0.451  cov90 0.87  lpd -2.15  (5 s, Rhat 1.005, div 0)
+fold 1  chem                         N= 400  RMSE 3.37  Spearman 0.157  within 0.034  cov90 1.00  lpd -2.30  (4 s, Rhat 1.006, div 0)
+fold 1  mind                         N= 400  RMSE 2.92  Spearman 0.550  within 0.493  cov90 0.93  lpd -2.14  (4 s, Rhat 1.005, div 0)
+fold 1  jepa_honest_s0               N= 400  RMSE 2.46  Spearman 0.744  within 0.534  cov90 0.96  lpd -2.00  (8 s, Rhat 1.008, div 0)
+fold 1  jepa_honest_s1               N= 400  RMSE 3.37  Spearman 0.200  within 0.052  cov90 1.00  lpd -2.30  (8 s, Rhat 1.006, div 0)
+fold 1  chem                         N= 800  RMSE 3.35  Spearman 0.134  within 0.034  cov90 1.00  lpd -2.30  (4 s, Rhat 1.005, div 0)
+fold 1  mind                         N= 800  RMSE 2.81  Spearman 0.578  within 0.512  cov90 0.94  lpd -2.11  (5 s, Rhat 1.006, div 0)
+fold 1  jepa_honest_s0               N= 800  RMSE 2.45  Spearman 0.739  within 0.516  cov90 0.95  lpd -2.00  (12 s, Rhat 1.010, div 0)
+fold 1  jepa_honest_s1               N= 800  RMSE 3.33  Spearman 0.207  within 0.089  cov90 0.98  lpd -2.30  (14 s, Rhat 1.005, div 0)
+fold 1  chem                         N=1500  RMSE 3.32  Spearman 0.134  within 0.034  cov90 1.00  lpd -2.30  (5 s, Rhat 1.003, div 0)
+fold 1  mind                         N=1500  RMSE 2.83  Spearman 0.571  within 0.499  cov90 0.92  lpd -2.12  (7 s, Rhat 1.004, div 0)
+fold 1  jepa_honest_s0               N=1500  RMSE 2.46  Spearman 0.735  within 0.500  cov90 0.93  lpd -2.01  (23 s, Rhat 1.008, div 0)
+fold 1  jepa_honest_s1               N=1500  RMSE 3.29  Spearman 0.231  within 0.106  cov90 0.97  lpd -2.29  (29 s, Rhat 1.005, div 0)
+fold 2  chem                         N=  50  RMSE 3.19  Spearman 0.429  within 0.089  cov90 0.91  lpd -2.27  (6 s, Rhat 1.005, div 0)
+fold 2  mind                         N=  50  RMSE 3.46  Spearman 0.513  within 0.397  cov90 0.94  lpd -2.24  (5 s, Rhat 1.007, div 0)
+fold 2  jepa_honest_s0               N=  50  RMSE 2.58  Spearman 0.656  within 0.513  cov90 0.88  lpd -2.06  (4 s, Rhat 1.004, div 0)
+fold 2  jepa_honest_s1               N=  50  RMSE 3.12  Spearman 0.436  within 0.126  cov90 0.93  lpd -2.25  (4 s, Rhat 1.002, div 0)
+fold 2  chem                         N= 100  RMSE 3.12  Spearman 0.446  within 0.089  cov90 0.93  lpd -2.24  (4 s, Rhat 1.004, div 0)
+fold 2  mind                         N= 100  RMSE 3.98  Spearman 0.533  within 0.369  cov90 0.87  lpd -2.33  (4 s, Rhat 1.005, div 0)
+fold 2  jepa_honest_s0               N= 100  RMSE 2.59  Spearman 0.635  within 0.498  cov90 0.92  lpd -2.05  (6 s, Rhat 1.003, div 0)
+fold 2  jepa_honest_s1               N= 100  RMSE 3.12  Spearman 0.431  within 0.121  cov90 0.93  lpd -2.24  (5 s, Rhat 1.004, div 0)
+fold 2  chem                         N= 200  RMSE 3.03  Spearman 0.443  within 0.089  cov90 1.00  lpd -2.23  (4 s, Rhat 1.003, div 0)
+fold 2  mind                         N= 200  RMSE 3.57  Spearman 0.554  within 0.425  cov90 0.92  lpd -2.25  (5 s, Rhat 1.004, div 0)
+fold 2  jepa_honest_s0               N= 200  RMSE 2.58  Spearman 0.669  within 0.565  cov90 0.95  lpd -2.04  (7 s, Rhat 1.004, div 0)
+fold 2  jepa_honest_s1               N= 200  RMSE 3.03  Spearman 0.406  within 0.117  cov90 0.99  lpd -2.23  (6 s, Rhat 1.003, div 0)
+fold 2  substance                    N= 200  RMSE 2.85  Spearman 0.452  within 0.089  cov90 0.95  lpd -2.17  (4 s, Rhat 1.007, div 0)
+fold 2  mind_local                   N= 200  RMSE 2.97  Spearman 0.561  within 0.433  cov90 0.96  lpd -2.14  (4 s, Rhat 1.003, div 0)
+fold 2  mind_plus_jepa_honest        N= 200  RMSE 3.15  Spearman 0.657  within 0.501  cov90 0.92  lpd -2.15  (7 s, Rhat 1.004, div 0)
+fold 2  oracle_exposure              N= 200  RMSE 0.34  Spearman 0.990  within 0.954  cov90 0.97  lpd -0.52  (4 s, Rhat 1.004, div 0)
+fold 2  oracle_exposure_tk           N= 200  RMSE 0.18  Spearman 0.998  within 0.997  cov90 1.00  lpd -0.28  (4 s, Rhat 1.004, div 0)
+fold 2  jepa_privileged              N= 200  RMSE 2.58  Spearman 0.647  within 0.496  cov90 0.95  lpd -2.06  (6 s, Rhat 1.004, div 0)
+fold 2  jepa_multiscale              N= 200  RMSE 2.66  Spearman 0.663  within 0.526  cov90 0.88  lpd -2.07  (6 s, Rhat 1.008, div 0)
+fold 2  chem                         N= 400  RMSE 3.01  Spearman 0.434  within 0.089  cov90 1.00  lpd -2.22  (4 s, Rhat 1.005, div 0)
+fold 2  mind                         N= 400  RMSE 3.01  Spearman 0.582  within 0.460  cov90 0.95  lpd -2.14  (5 s, Rhat 1.008, div 0)
+fold 2  jepa_honest_s0               N= 400  RMSE 2.55  Spearman 0.683  within 0.573  cov90 0.95  lpd -2.02  (10 s, Rhat 1.006, div 0)
+fold 2  jepa_honest_s1               N= 400  RMSE 3.02  Spearman 0.419  within 0.138  cov90 0.99  lpd -2.22  (11 s, Rhat 1.005, div 0)
+fold 2  chem                         N= 800  RMSE 3.03  Spearman 0.361  within 0.089  cov90 1.00  lpd -2.23  (5 s, Rhat 1.005, div 0)
+fold 2  mind                         N= 800  RMSE 3.13  Spearman 0.573  within 0.437  cov90 0.93  lpd -2.15  (6 s, Rhat 1.011, div 0)
+fold 2  jepa_honest_s0               N= 800  RMSE 2.60  Spearman 0.664  within 0.566  cov90 0.93  lpd -2.04  (15 s, Rhat 1.006, div 0)
+fold 2  jepa_honest_s1               N= 800  RMSE 3.04  Spearman 0.406  within 0.150  cov90 0.99  lpd -2.22  (15 s, Rhat 1.008, div 0)
+fold 2  chem                         N=1500  RMSE 3.01  Spearman 0.361  within 0.089  cov90 1.00  lpd -2.23  (5 s, Rhat 1.004, div 0)
+fold 2  mind                         N=1500  RMSE 2.84  Spearman 0.576  within 0.429  cov90 0.95  lpd -2.10  (8 s, Rhat 1.005, div 0)
+fold 2  jepa_honest_s0               N=1500  RMSE 2.53  Spearman 0.667  within 0.571  cov90 0.93  lpd -2.02  (26 s, Rhat 1.006, div 0)
+fold 2  jepa_honest_s1               N=1500  RMSE 3.00  Spearman 0.415  within 0.145  cov90 1.00  lpd -2.21  (29 s, Rhat 1.007, div 0)
+fold 3  chem                         N=  50  RMSE 3.51  Spearman 0.363  within 0.141  cov90 1.00  lpd -2.36  (4 s, Rhat 1.007, div 0)
+fold 3  mind                         N=  50  RMSE 3.55  Spearman 0.499  within 0.498  cov90 1.00  lpd -2.39  (4 s, Rhat 1.005, div 0)
+fold 3  jepa_honest_s0               N=  50  RMSE 3.80  Spearman 0.638  within 0.680  cov90 0.90  lpd -2.31  (4 s, Rhat 1.006, div 0)
+fold 3  jepa_honest_s1               N=  50  RMSE 3.66  Spearman 0.330  within 0.163  cov90 1.00  lpd -2.39  (5 s, Rhat 1.005, div 0)
+fold 3  chem                         N= 100  RMSE 3.21  Spearman 0.393  within 0.141  cov90 1.00  lpd -2.30  (4 s, Rhat 1.007, div 0)
+fold 3  mind                         N= 100  RMSE 3.11  Spearman 0.532  within 0.513  cov90 0.96  lpd -2.20  (4 s, Rhat 1.008, div 0)
+fold 3  jepa_honest_s0               N= 100  RMSE 2.71  Spearman 0.678  within 0.674  cov90 0.93  lpd -2.09  (4 s, Rhat 1.009, div 0)
+fold 3  jepa_honest_s1               N= 100  RMSE 3.17  Spearman 0.403  within 0.171  cov90 1.00  lpd -2.30  (4 s, Rhat 1.005, div 0)
+fold 3  chem                         N= 200  RMSE 3.16  Spearman 0.264  within -0.141  cov90 1.00  lpd -2.28  (4 s, Rhat 1.003, div 0)
+fold 3  mind                         N= 200  RMSE 2.85  Spearman 0.548  within 0.537  cov90 0.95  lpd -2.15  (4 s, Rhat 1.003, div 0)
+fold 3  jepa_honest_s0               N= 200  RMSE 2.54  Spearman 0.677  within 0.657  cov90 0.93  lpd -2.06  (5 s, Rhat 1.004, div 0)
+fold 3  jepa_honest_s1               N= 200  RMSE 3.11  Spearman 0.343  within -0.020  cov90 1.00  lpd -2.27  (5 s, Rhat 1.004, div 0)
+fold 3  substance                    N= 200  RMSE 3.39  Spearman 0.233  within -0.141  cov90 0.94  lpd -2.33  (3 s, Rhat 1.004, div 0)
+fold 3  mind_local                   N= 200  RMSE 2.70  Spearman 0.566  within 0.537  cov90 0.95  lpd -2.12  (4 s, Rhat 1.006, div 0)
+fold 3  mind_plus_jepa_honest        N= 200  RMSE 2.57  Spearman 0.675  within 0.622  cov90 0.90  lpd -2.06  (6 s, Rhat 1.009, div 0)
+fold 3  oracle_exposure              N= 200  RMSE 0.34  Spearman 0.990  within 0.961  cov90 0.96  lpd -0.47  (4 s, Rhat 1.003, div 0)
+fold 3  oracle_exposure_tk           N= 200  RMSE 0.13  Spearman 0.999  within 0.998  cov90 1.00  lpd -0.13  (4 s, Rhat 1.004, div 0)
+fold 3  jepa_privileged              N= 200  RMSE 2.47  Spearman 0.706  within 0.639  cov90 0.92  lpd -2.04  (5 s, Rhat 1.008, div 0)
+fold 3  jepa_multiscale              N= 200  RMSE 2.47  Spearman 0.719  within 0.662  cov90 0.86  lpd -2.07  (5 s, Rhat 1.008, div 0)
+fold 3  chem                         N= 400  RMSE 3.06  Spearman 0.369  within 0.141  cov90 1.00  lpd -2.25  (4 s, Rhat 1.009, div 0)
+fold 3  mind                         N= 400  RMSE 2.68  Spearman 0.584  within 0.552  cov90 0.94  lpd -2.10  (4 s, Rhat 1.005, div 0)
+fold 3  jepa_honest_s0               N= 400  RMSE 2.41  Spearman 0.705  within 0.685  cov90 0.95  lpd -2.02  (7 s, Rhat 1.004, div 0)
+fold 3  jepa_honest_s1               N= 400  RMSE 3.03  Spearman 0.373  within 0.151  cov90 1.00  lpd -2.24  (8 s, Rhat 1.005, div 0)
+fold 3  chem                         N= 800  RMSE 3.04  Spearman 0.373  within 0.141  cov90 1.00  lpd -2.24  (4 s, Rhat 1.010, div 0)
+fold 3  mind                         N= 800  RMSE 2.71  Spearman 0.600  within 0.562  cov90 0.94  lpd -2.09  (6 s, Rhat 1.004, div 0)
+fold 3  jepa_honest_s0               N= 800  RMSE 2.38  Spearman 0.706  within 0.681  cov90 0.96  lpd -2.01  (11 s, Rhat 1.004, div 0)
+fold 3  jepa_honest_s1               N= 800  RMSE 2.99  Spearman 0.399  within 0.232  cov90 1.00  lpd -2.24  (14 s, Rhat 1.005, div 0)
+fold 3  chem                         N=1500  RMSE 3.00  Spearman 0.413  within 0.141  cov90 1.00  lpd -2.24  (4 s, Rhat 1.004, div 0)
+fold 3  mind                         N=1500  RMSE 2.67  Spearman 0.626  within 0.582  cov90 0.94  lpd -2.09  (7 s, Rhat 1.005, div 0)
+fold 3  jepa_honest_s0               N=1500  RMSE 2.32  Spearman 0.720  within 0.688  cov90 0.97  lpd -1.99  (21 s, Rhat 1.008, div 0)
+fold 3  jepa_honest_s1               N=1500  RMSE 2.95  Spearman 0.439  within 0.212  cov90 0.98  lpd -2.23  (29 s, Rhat 1.005, div 0)
+fold 4  chem                         N=  50  RMSE 3.64  Spearman 0.202  within -0.111  cov90 0.89  lpd -2.30  (4 s, Rhat 1.005, div 0)
+fold 4  mind                         N=  50  RMSE 3.07  Spearman 0.523  within 0.456  cov90 0.97  lpd -2.14  (4 s, Rhat 1.007, div 0)
+fold 4  jepa_honest_s0               N=  50  RMSE 2.50  Spearman 0.718  within 0.587  cov90 0.93  lpd -1.93  (4 s, Rhat 1.003, div 0)
+fold 4  jepa_honest_s1               N=  50  RMSE 3.50  Spearman 0.339  within 0.251  cov90 0.92  lpd -2.26  (4 s, Rhat 1.004, div 0)
+fold 4  chem                         N= 100  RMSE 3.33  Spearman 0.355  within 0.111  cov90 0.95  lpd -2.21  (3 s, Rhat 1.006, div 0)
+fold 4  mind                         N= 100  RMSE 2.55  Spearman 0.642  within 0.598  cov90 0.98  lpd -1.98  (4 s, Rhat 1.009, div 0)
+fold 4  jepa_honest_s0               N= 100  RMSE 2.47  Spearman 0.706  within 0.610  cov90 0.92  lpd -1.92  (4 s, Rhat 1.006, div 0)
+fold 4  jepa_honest_s1               N= 100  RMSE 3.17  Spearman 0.402  within 0.266  cov90 0.96  lpd -2.17  (4 s, Rhat 1.006, div 0)
+fold 4  chem                         N= 200  RMSE 3.22  Spearman 0.230  within 0.111  cov90 1.00  lpd -2.17  (4 s, Rhat 1.003, div 0)
+fold 4  mind                         N= 200  RMSE 2.47  Spearman 0.668  within 0.613  cov90 0.96  lpd -1.94  (4 s, Rhat 1.013, div 0)
+fold 4  jepa_honest_s0               N= 200  RMSE 2.41  Spearman 0.729  within 0.637  cov90 0.91  lpd -1.88  (5 s, Rhat 1.005, div 0)
+fold 4  jepa_honest_s1               N= 200  RMSE 3.07  Spearman 0.370  within 0.289  cov90 0.99  lpd -2.13  (6 s, Rhat 1.004, div 0)
+fold 4  substance                    N= 200  RMSE 3.09  Spearman 0.370  within 0.111  cov90 0.96  lpd -2.12  (4 s, Rhat 1.003, div 0)
+fold 4  mind_local                   N= 200  RMSE 2.45  Spearman 0.670  within 0.614  cov90 0.96  lpd -1.95  (4 s, Rhat 1.004, div 0)
+fold 4  mind_plus_jepa_honest        N= 200  RMSE 2.25  Spearman 0.772  within 0.635  cov90 0.94  lpd -1.82  (5 s, Rhat 1.009, div 0)
+fold 4  oracle_exposure              N= 200  RMSE 0.36  Spearman 0.986  within 0.933  cov90 0.95  lpd -0.46  (4 s, Rhat 1.003, div 0)
+fold 4  oracle_exposure_tk           N= 200  RMSE 0.17  Spearman 0.997  within 0.996  cov90 0.99  lpd -0.23  (4 s, Rhat 1.004, div 0)
+fold 4  jepa_privileged              N= 200  RMSE 2.31  Spearman 0.698  within 0.638  cov90 0.97  lpd -1.89  (5 s, Rhat 1.005, div 0)
+fold 4  jepa_multiscale              N= 200  RMSE 2.40  Spearman 0.708  within 0.595  cov90 0.90  lpd -1.92  (5 s, Rhat 1.007, div 0)
+fold 4  chem                         N= 400  RMSE 3.20  Spearman 0.263  within 0.111  cov90 0.99  lpd -2.18  (4 s, Rhat 1.010, div 0)
+fold 4  mind                         N= 400  RMSE 2.41  Spearman 0.669  within 0.610  cov90 0.96  lpd -1.93  (4 s, Rhat 1.006, div 0)
+fold 4  jepa_honest_s0               N= 400  RMSE 2.33  Spearman 0.730  within 0.626  cov90 0.94  lpd -1.87  (6 s, Rhat 1.006, div 0)
+fold 4  jepa_honest_s1               N= 400  RMSE 3.03  Spearman 0.404  within 0.280  cov90 0.96  lpd -2.13  (8 s, Rhat 1.006, div 0)
+fold 4  chem                         N= 800  RMSE 3.22  Spearman 0.274  within 0.111  cov90 0.99  lpd -2.18  (4 s, Rhat 1.004, div 0)
+fold 4  mind                         N= 800  RMSE 2.40  Spearman 0.672  within 0.618  cov90 0.95  lpd -1.92  (5 s, Rhat 1.003, div 0)
+fold 4  jepa_honest_s0               N= 800  RMSE 2.33  Spearman 0.719  within 0.599  cov90 0.94  lpd -1.88  (9 s, Rhat 1.009, div 0)
+fold 4  jepa_honest_s1               N= 800  RMSE 3.05  Spearman 0.401  within 0.289  cov90 0.96  lpd -2.14  (13 s, Rhat 1.004, div 0)
+fold 4  chem                         N=1500  RMSE 3.18  Spearman 0.257  within 0.111  cov90 1.00  lpd -2.17  (5 s, Rhat 1.005, div 0)
+fold 4  mind                         N=1500  RMSE 2.43  Spearman 0.673  within 0.621  cov90 0.95  lpd -1.92  (6 s, Rhat 1.006, div 0)
+fold 4  jepa_honest_s0               N=1500  RMSE 2.33  Spearman 0.714  within 0.588  cov90 0.94  lpd -1.87  (15 s, Rhat 1.009, div 0)
+fold 4  jepa_honest_s1               N=1500  RMSE 3.01  Spearman 0.404  within 0.286  cov90 0.99  lpd -2.12  (27 s, Rhat 1.012, div 0)
+fold 5  chem                         N=  50  RMSE 3.27  Spearman 0.344  within 0.015  cov90 0.91  lpd -2.42  (3 s, Rhat 1.004, div 0)
+fold 5  mind                         N=  50  RMSE 4.10  Spearman 0.272  within 0.141  cov90 0.78  lpd -2.74  (4 s, Rhat 1.007, div 0)
+fold 5  jepa_honest_s0               N=  50  RMSE 2.87  Spearman 0.637  within 0.364  cov90 0.88  lpd -2.31  (4 s, Rhat 1.005, div 0)
+fold 5  jepa_honest_s1               N=  50  RMSE 3.50  Spearman 0.255  within -0.028  cov90 0.87  lpd -2.48  (4 s, Rhat 1.008, div 0)
+fold 5  chem                         N= 100  RMSE 3.17  Spearman 0.288  within 0.015  cov90 0.91  lpd -2.38  (3 s, Rhat 1.009, div 0)
+fold 5  mind                         N= 100  RMSE 3.29  Spearman 0.439  within 0.327  cov90 0.83  lpd -2.47  (4 s, Rhat 1.006, div 0)
+fold 5  jepa_honest_s0               N= 100  RMSE 2.83  Spearman 0.649  within 0.379  cov90 0.88  lpd -2.34  (4 s, Rhat 1.003, div 0)
+fold 5  jepa_honest_s1               N= 100  RMSE 3.22  Spearman 0.308  within 0.038  cov90 0.89  lpd -2.39  (4 s, Rhat 1.006, div 0)
+fold 5  chem                         N= 200  RMSE 3.16  Spearman 0.293  within 0.015  cov90 0.92  lpd -2.37  (4 s, Rhat 1.004, div 0)
+fold 5  mind                         N= 200  RMSE 3.13  Spearman 0.474  within 0.396  cov90 0.82  lpd -2.44  (4 s, Rhat 1.006, div 0)
+fold 5  jepa_honest_s0               N= 200  RMSE 2.68  Spearman 0.660  within 0.429  cov90 0.86  lpd -2.30  (5 s, Rhat 1.004, div 0)
+fold 5  jepa_honest_s1               N= 200  RMSE 3.21  Spearman 0.281  within -0.011  cov90 0.90  lpd -2.38  (5 s, Rhat 1.005, div 0)
+fold 5  substance                    N= 200  RMSE 2.95  Spearman 0.442  within 0.015  cov90 0.94  lpd -2.31  (4 s, Rhat 1.004, div 0)
+fold 5  mind_local                   N= 200  RMSE 3.11  Spearman 0.462  within 0.357  cov90 0.82  lpd -2.45  (4 s, Rhat 1.006, div 0)
+fold 5  mind_plus_jepa_honest        N= 200  RMSE 2.75  Spearman 0.663  within 0.478  cov90 0.85  lpd -2.33  (6 s, Rhat 1.003, div 0)
+fold 5  oracle_exposure              N= 200  RMSE 0.37  Spearman 0.981  within 0.899  cov90 0.93  lpd -0.59  (4 s, Rhat 1.002, div 0)
+fold 5  oracle_exposure_tk           N= 200  RMSE 0.15  Spearman 0.996  within 0.994  cov90 0.98  lpd -0.18  (4 s, Rhat 1.004, div 0)
+fold 5  jepa_privileged              N= 200  RMSE 2.79  Spearman 0.625  within 0.358  cov90 0.87  lpd -2.34  (5 s, Rhat 1.008, div 0)
+fold 5  jepa_multiscale              N= 200  RMSE 2.89  Spearman 0.576  within 0.330  cov90 0.80  lpd -2.47  (5 s, Rhat 1.004, div 0)
+fold 5  chem                         N= 400  RMSE 3.17  Spearman 0.288  within 0.015  cov90 0.96  lpd -2.37  (4 s, Rhat 1.006, div 0)
+fold 5  mind                         N= 400  RMSE 3.03  Spearman 0.505  within 0.401  cov90 0.82  lpd -2.42  (4 s, Rhat 1.004, div 0)
+fold 5  jepa_honest_s0               N= 400  RMSE 2.66  Spearman 0.661  within 0.422  cov90 0.89  lpd -2.27  (8 s, Rhat 1.005, div 0)
+fold 5  jepa_honest_s1               N= 400  RMSE 3.23  Spearman 0.291  within 0.034  cov90 0.93  lpd -2.39  (8 s, Rhat 1.005, div 0)
+fold 5  chem                         N= 800  RMSE 3.14  Spearman 0.302  within 0.015  cov90 0.99  lpd -2.36  (4 s, Rhat 1.004, div 0)
+fold 5  mind                         N= 800  RMSE 3.17  Spearman 0.437  within 0.354  cov90 0.82  lpd -2.46  (5 s, Rhat 1.004, div 0)
+fold 5  jepa_honest_s0               N= 800  RMSE 2.66  Spearman 0.658  within 0.444  cov90 0.86  lpd -2.27  (13 s, Rhat 1.003, div 0)
+fold 5  jepa_honest_s1               N= 800  RMSE 3.12  Spearman 0.341  within 0.092  cov90 0.96  lpd -2.35  (13 s, Rhat 1.004, div 0)
+fold 5  chem                         N=1500  RMSE 3.16  Spearman 0.309  within 0.015  cov90 1.00  lpd -2.36  (5 s, Rhat 1.005, div 0)
+fold 5  mind                         N=1500  RMSE 3.02  Spearman 0.468  within 0.383  cov90 0.85  lpd -2.37  (7 s, Rhat 1.007, div 0)
+fold 5  jepa_honest_s0               N=1500  RMSE 2.65  Spearman 0.664  within 0.452  cov90 0.88  lpd -2.25  (24 s, Rhat 1.005, div 0)
+fold 5  jepa_honest_s1               N=1500  RMSE 3.17  Spearman 0.306  within 0.064  cov90 0.98  lpd -2.36  (28 s, Rhat 1.007, div 0)
+fold 6  chem                         N=  50  RMSE 3.59  Spearman 0.246  within -0.057  cov90 0.99  lpd -2.36  (4 s, Rhat 1.004, div 0)
+fold 6  mind                         N=  50  RMSE 4.38  Spearman 0.309  within 0.282  cov90 0.91  lpd -2.45  (4 s, Rhat 1.007, div 0)
+fold 6  jepa_honest_s0               N=  50  RMSE 3.37  Spearman 0.412  within 0.270  cov90 0.82  lpd -2.30  (4 s, Rhat 1.004, div 0)
+fold 6  jepa_honest_s1               N=  50  RMSE 4.30  Spearman -0.011  within -0.218  cov90 0.90  lpd -2.50  (4 s, Rhat 1.007, div 0)
+fold 6  chem                         N= 100  RMSE 3.29  Spearman 0.210  within 0.057  cov90 1.00  lpd -2.31  (4 s, Rhat 1.005, div 0)
+fold 6  mind                         N= 100  RMSE 3.85  Spearman 0.371  within 0.398  cov90 0.89  lpd -2.36  (4 s, Rhat 1.005, div 0)
+fold 6  jepa_honest_s0               N= 100  RMSE 3.10  Spearman 0.546  within 0.340  cov90 0.87  lpd -2.21  (5 s, Rhat 1.005, div 0)
+fold 6  jepa_honest_s1               N= 100  RMSE 3.52  Spearman 0.128  within -0.132  cov90 1.00  lpd -2.35  (4 s, Rhat 1.006, div 0)
+fold 6  chem                         N= 200  RMSE 3.27  Spearman 0.270  within 0.057  cov90 1.00  lpd -2.29  (4 s, Rhat 1.005, div 0)
+fold 6  mind                         N= 200  RMSE 3.34  Spearman 0.438  within 0.443  cov90 0.94  lpd -2.25  (4 s, Rhat 1.006, div 0)
+fold 6  jepa_honest_s0               N= 200  RMSE 2.93  Spearman 0.543  within 0.344  cov90 0.86  lpd -2.18  (5 s, Rhat 1.009, div 0)
+fold 6  jepa_honest_s1               N= 200  RMSE 3.39  Spearman 0.185  within -0.119  cov90 1.00  lpd -2.32  (5 s, Rhat 1.005, div 0)
+fold 6  substance                    N= 200  RMSE 3.16  Spearman 0.359  within 0.057  cov90 0.97  lpd -2.25  (4 s, Rhat 1.002, div 0)
+fold 6  mind_local                   N= 200  RMSE 3.26  Spearman 0.441  within 0.442  cov90 0.95  lpd -2.24  (4 s, Rhat 1.006, div 0)
+fold 6  mind_plus_jepa_honest        N= 200  RMSE 2.93  Spearman 0.552  within 0.363  cov90 0.88  lpd -2.16  (6 s, Rhat 1.005, div 0)
+fold 6  oracle_exposure              N= 200  RMSE 0.37  Spearman 0.983  within 0.917  cov90 0.94  lpd -0.50  (4 s, Rhat 1.005, div 0)
+fold 6  oracle_exposure_tk           N= 200  RMSE 0.15  Spearman 0.998  within 0.996  cov90 0.98  lpd -0.20  (4 s, Rhat 1.005, div 0)
+fold 6  jepa_privileged              N= 200  RMSE 2.93  Spearman 0.506  within 0.363  cov90 0.94  lpd -2.19  (5 s, Rhat 1.003, div 0)
+fold 6  jepa_multiscale              N= 200  RMSE 2.89  Spearman 0.524  within 0.373  cov90 0.81  lpd -2.24  (5 s, Rhat 1.006, div 0)
+fold 6  chem                         N= 400  RMSE 3.25  Spearman 0.242  within 0.057  cov90 0.99  lpd -2.29  (4 s, Rhat 1.006, div 0)
+fold 6  mind                         N= 400  RMSE 3.15  Spearman 0.454  within 0.461  cov90 0.90  lpd -2.21  (4 s, Rhat 1.006, div 0)
+fold 6  jepa_honest_s0               N= 400  RMSE 2.85  Spearman 0.554  within 0.346  cov90 0.79  lpd -2.22  (7 s, Rhat 1.003, div 0)
+fold 6  jepa_honest_s1               N= 400  RMSE 3.28  Spearman 0.252  within 0.067  cov90 1.00  lpd -2.29  (7 s, Rhat 1.005, div 0)
+fold 6  chem                         N= 800  RMSE 3.22  Spearman 0.228  within 0.057  cov90 1.00  lpd -2.29  (4 s, Rhat 1.003, div 0)
+fold 6  mind                         N= 800  RMSE 3.07  Spearman 0.472  within 0.494  cov90 0.92  lpd -2.19  (5 s, Rhat 1.004, div 0)
+fold 6  jepa_honest_s0               N= 800  RMSE 2.82  Spearman 0.546  within 0.354  cov90 0.83  lpd -2.19  (11 s, Rhat 1.006, div 0)
+fold 6  jepa_honest_s1               N= 800  RMSE 3.25  Spearman 0.234  within 0.080  cov90 1.00  lpd -2.29  (13 s, Rhat 1.006, div 0)
+fold 6  chem                         N=1500  RMSE 3.23  Spearman 0.220  within 0.057  cov90 1.00  lpd -2.29  (6 s, Rhat 1.003, div 0)
+fold 6  mind                         N=1500  RMSE 3.00  Spearman 0.489  within 0.510  cov90 0.93  lpd -2.18  (8 s, Rhat 1.005, div 0)
+fold 6  jepa_honest_s0               N=1500  RMSE 2.82  Spearman 0.550  within 0.344  cov90 0.82  lpd -2.19  (21 s, Rhat 1.007, div 0)
+fold 6  jepa_honest_s1               N=1500  RMSE 3.27  Spearman 0.254  within 0.118  cov90 1.00  lpd -2.29  (26 s, Rhat 1.004, div 0)
+fold 7  chem                         N=  50  RMSE 3.81  Spearman -0.149  within 0.007  cov90 0.91  lpd -2.54  (4 s, Rhat 1.006, div 0)
+fold 7  mind                         N=  50  RMSE 3.54  Spearman 0.270  within 0.515  cov90 0.90  lpd -2.43  (4 s, Rhat 1.005, div 0)
+fold 7  jepa_honest_s0               N=  50  RMSE 2.61  Spearman 0.588  within 0.424  cov90 0.94  lpd -2.19  (4 s, Rhat 1.005, div 0)
+fold 7  jepa_honest_s1               N=  50  RMSE 3.64  Spearman -0.012  within 0.096  cov90 0.94  lpd -2.50  (4 s, Rhat 1.004, div 0)
+fold 7  chem                         N= 100  RMSE 3.05  Spearman 0.394  within -0.007  cov90 1.00  lpd -2.38  (4 s, Rhat 1.003, div 0)
+fold 7  mind                         N= 100  RMSE 2.67  Spearman 0.544  within 0.493  cov90 0.94  lpd -2.26  (4 s, Rhat 1.007, div 0)
+fold 7  jepa_honest_s0               N= 100  RMSE 2.45  Spearman 0.695  within 0.485  cov90 0.96  lpd -2.16  (4 s, Rhat 1.006, div 0)
+fold 7  jepa_honest_s1               N= 100  RMSE 2.73  Spearman 0.454  within 0.241  cov90 0.97  lpd -2.30  (4 s, Rhat 1.005, div 0)
+fold 7  chem                         N= 200  RMSE 3.18  Spearman 0.435  within -0.007  cov90 1.00  lpd -2.40  (4 s, Rhat 1.002, div 0)
+fold 7  mind                         N= 200  RMSE 2.38  Spearman 0.652  within 0.514  cov90 0.95  lpd -2.17  (4 s, Rhat 1.005, div 0)
+fold 7  jepa_honest_s0               N= 200  RMSE 2.46  Spearman 0.688  within 0.445  cov90 0.93  lpd -2.15  (6 s, Rhat 1.006, div 0)
+fold 7  jepa_honest_s1               N= 200  RMSE 2.83  Spearman 0.449  within 0.270  cov90 0.99  lpd -2.30  (6 s, Rhat 1.006, div 0)
+fold 7  substance                    N= 200  RMSE 3.10  Spearman 0.420  within -0.007  cov90 0.95  lpd -2.36  (3 s, Rhat 1.006, div 0)
+fold 7  mind_local                   N= 200  RMSE 2.45  Spearman 0.629  within 0.494  cov90 0.97  lpd -2.19  (5 s, Rhat 1.005, div 0)
+fold 7  mind_plus_jepa_honest        N= 200  RMSE 2.36  Spearman 0.707  within 0.493  cov90 0.95  lpd -2.11  (6 s, Rhat 1.006, div 0)
+fold 7  oracle_exposure              N= 200  RMSE 0.34  Spearman 0.983  within 0.900  cov90 0.96  lpd -0.56  (4 s, Rhat 1.004, div 0)
+fold 7  oracle_exposure_tk           N= 200  RMSE 0.11  Spearman 0.998  within 0.994  cov90 1.00  lpd -0.20  (4 s, Rhat 1.004, div 0)
+fold 7  jepa_privileged              N= 200  RMSE 2.42  Spearman 0.718  within 0.478  cov90 0.95  lpd -2.15  (6 s, Rhat 1.006, div 0)
+fold 7  jepa_multiscale              N= 200  RMSE 2.60  Spearman 0.628  within 0.469  cov90 0.92  lpd -2.19  (5 s, Rhat 1.005, div 0)
+fold 7  chem                         N= 400  RMSE 3.13  Spearman 0.439  within -0.007  cov90 1.00  lpd -2.39  (4 s, Rhat 1.004, div 0)
+fold 7  mind                         N= 400  RMSE 2.48  Spearman 0.664  within 0.509  cov90 0.96  lpd -2.17  (4 s, Rhat 1.007, div 0)
+fold 7  jepa_honest_s0               N= 400  RMSE 2.45  Spearman 0.683  within 0.421  cov90 0.94  lpd -2.14  (7 s, Rhat 1.008, div 0)
+fold 7  jepa_honest_s1               N= 400  RMSE 2.82  Spearman 0.500  within 0.264  cov90 1.00  lpd -2.30  (8 s, Rhat 1.010, div 0)
+fold 7  chem                         N= 800  RMSE 3.06  Spearman 0.440  within -0.007  cov90 1.00  lpd -2.37  (4 s, Rhat 1.007, div 0)
+fold 7  mind                         N= 800  RMSE 2.55  Spearman 0.664  within 0.490  cov90 0.97  lpd -2.18  (5 s, Rhat 1.009, div 0)
+fold 7  jepa_honest_s0               N= 800  RMSE 2.45  Spearman 0.676  within 0.430  cov90 0.94  lpd -2.14  (11 s, Rhat 1.006, div 0)
+fold 7  jepa_honest_s1               N= 800  RMSE 2.79  Spearman 0.506  within 0.270  cov90 0.99  lpd -2.30  (14 s, Rhat 1.004, div 0)
+fold 7  chem                         N=1500  RMSE 3.13  Spearman 0.442  within -0.007  cov90 1.00  lpd -2.38  (5 s, Rhat 1.009, div 0)
+fold 7  mind                         N=1500  RMSE 2.54  Spearman 0.669  within 0.472  cov90 0.96  lpd -2.18  (7 s, Rhat 1.006, div 0)
+fold 7  jepa_honest_s0               N=1500  RMSE 2.48  Spearman 0.673  within 0.424  cov90 0.92  lpd -2.15  (18 s, Rhat 1.005, div 0)
+fold 7  jepa_honest_s1               N=1500  RMSE 2.81  Spearman 0.525  within 0.315  cov90 0.99  lpd -2.30  (25 s, Rhat 1.004, div 0)
+
+MCMC: max Rhat 1.013, min bulk ESS 570, min tail ESS 730, divergences 0 over 248 fits
+                      model n_labels n_folds rmse_true_mean spearman_true_mean
+                  cnn_tobit       50       8          3.130              0.330
+                  cnn_tobit      100       8          3.286              0.394
+                  cnn_tobit      200       8          3.170              0.463
+                  cnn_tobit      400       8          2.931              0.528
+                  cnn_tobit      800       8          2.337              0.723
+                  cnn_tobit     1500       8          2.147              0.768
+                  stan_chem       50       8          3.563              0.179
+                  stan_chem      100       8          3.273              0.272
+                  stan_chem      200       8          3.238              0.275
+                  stan_chem      400       8          3.210              0.286
+                  stan_chem      800       8          3.187              0.287
+                  stan_chem     1500       8          3.181              0.292
+        stan_jepa_honest_s0       50       8          2.952              0.607
+        stan_jepa_honest_s0      100       8          2.675              0.657
+        stan_jepa_honest_s0      200       8          2.586              0.666
+        stan_jepa_honest_s0      400       8          2.541              0.671
+        stan_jepa_honest_s0      800       8          2.539              0.664
+        stan_jepa_honest_s0     1500       8          2.528              0.667
+        stan_jepa_honest_s1       50       8          3.663              0.197
+        stan_jepa_honest_s1      100       8          3.247              0.309
+        stan_jepa_honest_s1      200       8          3.175              0.312
+        stan_jepa_honest_s1      400       8          3.138              0.344
+        stan_jepa_honest_s1      800       8          3.102              0.355
+        stan_jepa_honest_s1     1500       8          3.090              0.369
+       stan_jepa_multiscale      200       8          2.711              0.616
+       stan_jepa_privileged      200       8          2.635              0.638
+                  stan_mind       50       8          3.619              0.401
+                  stan_mind      100       8          3.207              0.502
+                  stan_mind      200       8          2.936              0.551
+                  stan_mind      400       8          2.792              0.573
+                  stan_mind      800       8          2.810              0.574
+                  stan_mind     1500       8          2.749              0.584
+            stan_mind_local      200       8          2.839              0.550
+ stan_mind_plus_jepa_honest      200       8          2.681              0.661
+       stan_oracle_exposure      200       8          0.352              0.985
+    stan_oracle_exposure_tk      200       8          0.150              0.998
+             stan_substance      200       8          3.115              0.385
+ spearman_within_substance_mean coverage90_true_mean lpd_mean_mean
+                         0.3484                0.876        -2.287
+                         0.3925                0.854        -2.333
+                         0.4320                0.881        -2.258
+                         0.4356                0.893        -2.182
+                         0.6008                0.873        -1.992
+                         0.6497                0.887        -1.906
+                         0.0186                0.919        -2.392
+                         0.0511                0.953        -2.304
+                         0.0159                0.980        -2.285
+                         0.0511                0.984        -2.275
+                         0.0511                0.989        -2.270
+                         0.0511                0.996        -2.267
+                         0.4672                0.894        -2.169
+                         0.4916                0.914        -2.095
+                         0.5053                0.913        -2.069
+                         0.5093                0.915        -2.055
+                         0.5071                0.912        -2.054
+                         0.5044                0.908        -2.047
+                         0.0750                0.911        -2.397
+                         0.1138                0.941        -2.297
+                         0.0971                0.966        -2.268
+                         0.1450                0.974        -2.253
+                         0.1789                0.974        -2.245
+                         0.1870                0.977        -2.240
+                         0.4709                0.865        -2.148
+                         0.4877                0.922        -2.103
+                         0.3848                0.905        -2.347
+                         0.4511                0.906        -2.230
+                         0.4877                0.925        -2.162
+                         0.4998                0.923        -2.125
+                         0.4994                0.923        -2.125
+                         0.5018                0.926        -2.104
+                         0.4820                0.930        -2.151
+                         0.5021                0.910        -2.080
+                         0.9218                0.949        -0.506
+                         0.9958                0.987        -0.204
+                         0.0159                0.951        -2.240

@@ -52,10 +52,69 @@
 <section id="logbook">
   <h2>Logbook</h2>
   <ul class="toc">
+    <li><a href="#e-2026-12-03-cv">2026-12-03 — Critique: honest target view, block cross-validation, equal label budgets</a></li>
     <li><a href="#e-2026-12-03">2026-12-03 — Prototype v0.2: generator and first JEPA → Stan results</a></li>
   </ul>
 
   <!-- New entries go here, newest first. Copy an <article class="entry"> block. -->
+
+  <article class="entry" id="e-2026-12-03-cv">
+    <p class="date">2026-12-03 (later)</p>
+    <h2>Critique: honest target view, block cross-validation, equal label budgets</h2>
+    <p><span class="tag">critique</span><span class="tag">cross-validation</span><span class="tag">simulation design</span></p>
+
+    <p>A second pass on the prototype, aiming at a calibration-grade protocol. Full numbers in <a href="https://github.com/Qonfluens/expo-impregnation-jepa/blob/main/learn/RESULTS.md"><code>learn/RESULTS.md</code></a>.</p>
+
+    <h3>What changed</h3>
+    <ul>
+      <li><strong>No leak by default.</strong> The JEPA target view no longer contains the internal concentrations (<code>c_hair</code> at day 30 is the label). They come back only with <code>--privileged-targets</code>, as a positive control.</li>
+      <li><strong>Leave-one-block-out cross-validation</strong>: 8 folds of 250 held-out individuals instead of one test block.</li>
+      <li><strong>Equal label budget</strong>: Stan and the supervised CNN use the same N labelled individuals (N = 50 to 1,500); the CNN early-stops on part of them only.</li>
+      <li><strong>Equal extent</strong>: MIND restricted to 20/100 m, and a multi-scale JEPA with a second 512 m patch.</li>
+      <li><strong>New metrics and references</strong>: Spearman <em>within</em> each substance (the pooled one mostly reflects chemistry), interval width, and two oracles built from simulated quantities (true external exposure, true TK rates) as ceilings.</li>
+      <li><strong>Simulation design</strong>: one factor at a time on TK variability, elimination, hair turnover, analytical noise, censoring and the quality of the observed deposit map.</li>
+    </ul>
+
+    <h3>Results</h3>
+    <figure>
+      <img src="figures/cv_controls.svg" alt="Within-substance Spearman on held-out blocks for each model at 200 labels, one dot per fold">
+      <figcaption>Within-substance rank correlation at N = 200 labels, one dot per held-out block. The oracles use quantities that cannot be observed in the field.</figcaption>
+    </figure>
+    <figure>
+      <img src="figures/cv_budget.svg" alt="Within-substance Spearman, RMSE and interval width as a function of the number of labelled individuals">
+      <figcaption>Label-budget curves (mean ± SD over 8 folds). The two JEPA seeds are shown separately.</figcaption>
+    </figure>
+    <figure>
+      <img src="figures/design.svg" alt="Simulation design: within-substance Spearman of MIND and of the exposure oracle for each factor level">
+      <figcaption>Simulation design, one factor at a time (teal: MIND buffers; dark: true exposure).</figcaption>
+    </figure>
+
+    <h3>What we learned</h3>
+    <div class="takeaway">
+      <p><strong>JEPA does not rank individuals better than MIND buffers</strong> (within-substance Spearman 0.51 against 0.49 at 200 labels, 5 folds out of 8), and adding it to MIND brings nothing. It is label-efficient with a good seed (0.47 against 0.38 at 50 labels, with lower RMSE and narrower intervals), but <strong>unstable across seeds</strong>: one of the two seeds fails in every fold.</p>
+      <p><strong>The headroom is large.</strong> The true external exposure explains 0.92 of the within-substance ranking; the best representation, about 0.5. The 500 m extent and the multi-scale patch add nothing: exposure is local here.</p>
+      <p><strong>The earlier conclusion on the leak does not survive cross-validation</strong>: with the same seed, the leaky target view does no better than the honest one. The gap seen on a single block was mostly seed variability.</p>
+    </div>
+    <p>The supervised CNN is behind MIND up to 400 labels and only overtakes everything from about 800. In the design, only the quality of the observed deposit map (for MIND) and TK variability (for the oracle) move the results. Noise and censoring barely matter, because concentrations within a substance span 3.5 orders of magnitude.</p>
+
+    <h3>Critique, in view of calibration</h3>
+    <ul>
+      <li>The simulated spread of external exposure is probably too wide: it is the first quantity to calibrate on field data.</li>
+      <li>The deposit layer aggregates all substances, whereas exposure depends on the crops treated with each substance and on application dates. This is the most likely reason for the gap to the oracle.</li>
+      <li>The quality of the observed deposit map is a free parameter that moves MIND from 0.42 to 0.59; it must match what real maps can deliver.</li>
+      <li>Endpoint hair concentrations barely inform the elimination rate or hair turnover: TK calibration needs kinetic data.</li>
+      <li>Censoring is defined relative to the data, and six substances cannot test generalisation to a new substance.</li>
+    </ul>
+
+    <h3>Next steps</h3>
+    <ul>
+      <li>Substance-specific deposit channels (crop × substance × date) in the patch and buffers.</li>
+      <li>Several JEPA seeds with a selection rule fixed in advance (validation effective rank), or an ensemble.</li>
+      <li>Fixed analytical LOD, more substances, leave-one-substance-out evaluation.</li>
+      <li>Real MULOT tracks and spacemodR landscapes through the same cross-validation.</li>
+    </ul>
+  </article>
+
 
   <article class="entry" id="e-2026-12-03">
     <p class="date">2026-12-03</p>
@@ -116,6 +175,7 @@
     <div class="takeaway">
       <p><strong>The chain works end to end</strong>, and censoring is handled consistently in the likelihood, coverage and predictive density.</p>
       <p><strong>But much of the JEPA gain comes from privileged channels.</strong> The target view contained the hair concentration time series, whose final value <em>is</em> the label. Without internal concentrations (ablation), JEPA falls back to the level of MIND buffers and becomes seed-dependent. In this prototype, nothing yet shows that JEPA learns exposure from movement alone better than buffers.</p>
+      <p><em>Update: block cross-validation does not confirm that the gain came from the leak; see <a href="#e-2026-12-03-cv">the next entry</a>.</em></p>
     </div>
     <p>Other caveats: the supervised CNN used 7.5 times more labels than Stan; there is a single test block and three seeds, so differences of 0.05 in Spearman are within seed-to-seed variability; and the 128 m patch and the 500 m buffers do not see the same extent of landscape.</p>
 

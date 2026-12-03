@@ -14,6 +14,7 @@ import numpy as np
 import torch
 
 TAB_COLS = ["logKow", "logKoa", "log_DT50", "sex_M"]   # + species one-hot (dropped when constant)
+PRIVILEGED_CHANNELS = ["c_central", "c_hair"]          # internal concentrations: c_hair(end) IS the label
 
 
 def read_meta(path):
@@ -51,27 +52,43 @@ def split_by_block(block, test_blocks, val_blocks):
     return Split(np.flatnonzero(tr), np.flatnonzero(va), np.flatnonzero(te))
 
 
-class Prepared:
-    """Everything the models need, as numpy arrays + train-fitted scalers."""
+def channel_stats(arr, rows):
+    """Per-channel mean and SD of arr[rows] (chunked, float64)."""
+    c = arr.shape[1]
+    s1, s2 = np.zeros(c), np.zeros(c)
+    for i in range(0, len(rows), 200):
+        p = arr[np.sort(rows[i:i + 200])].astype(np.float64)
+        s1 += p.sum(axis=(0, 2, 3))
+        s2 += (p ** 2).sum(axis=(0, 2, 3))
+    npx = len(rows) * arr.shape[2] * arr.shape[3]
+    return ((s1 / npx).astype(np.float32),
+            np.sqrt(np.maximum(s2 / npx - (s1 / npx) ** 2, 1e-12)).astype(np.float32))
 
-    def __init__(self, data_dir, split_args, log=print):
+
+class Prepared:
+    """Everything the models need, as numpy arrays + train-fitted scalers.
+
+    Patches are memory-mapped (float16 on disk, converted per batch). With
+    coarse=True the 512 m patch (patches_coarse.npy) is loaded too; it is fed
+    to the models only while `use_coarse` is True."""
+
+    def __init__(self, data_dir, split_args, log=print, coarse=False):
         d = Path(data_dir)
         self.meta = read_meta(d / "metadata.csv")
         self.n = len(self.meta["id"])
         self.split = split_by_block(self.meta["block"], *split_args)
         tr = self.split.train
-        # ---- patches: kept in float16 (376 MB), converted per batch
-        self.patches = np.load(d / "patches.npy")
+        # ---- patches: float16 memory map (376 MB), converted per batch
+        self.patches = np.load(d / "patches.npy", mmap_mode="r")
         assert self.patches.shape[0] == self.n and self.patches.shape[1] == 6
-        s1 = np.zeros(6)
-        s2 = np.zeros(6)
-        for i in range(0, len(tr), 200):
-            p = self.patches[tr[i:i + 200]].astype(np.float64)
-            s1 += p.sum(axis=(0, 2, 3))
-            s2 += (p ** 2).sum(axis=(0, 2, 3))
-        npx = len(tr) * self.patches.shape[2] * self.patches.shape[3]
-        self.p_mean = (s1 / npx).astype(np.float32)
-        self.p_std = np.sqrt(np.maximum(s2 / npx - (s1 / npx) ** 2, 1e-12)).astype(np.float32)
+        self.p_mean, self.p_std = channel_stats(self.patches, tr)
+        self.coarse, self.use_coarse = None, False
+        if coarse:
+            f = d / "patches_coarse.npy"
+            if not f.exists():
+                raise FileNotFoundError(f"{f}: regenerate the data with generate.py (coarse patch)")
+            self.coarse = np.load(f, mmap_mode="r")
+            self.c_mean, self.c_std = channel_stats(self.coarse, tr)
         # ---- tabular: chemistry + sex (+ species one-hot if several species)
         m = self.meta
         tab = [m["logKow"], m["logKoa"], np.log(m["DT50_days"]), (m["sex"] == "M").astype(float)]
@@ -85,7 +102,7 @@ class Prepared:
         keep = sd > 1e-12
         if not keep.all():
             log(f"  tabular: dropped constant columns {[n for n, k in zip(names, keep) if not k]} "
-                f"(one species only: the encoding is kept for the transfer, it carries no information here)")
+                f"(one species only: the encoding is kept for multi-species data, it carries no information here)")
         self.tab_names = [n for n, k in zip(names, keep) if k]
         tab = tab[:, keep]
         self.tab = ((tab - tab[tr].mean(0)) / tab[tr].std(0)).astype(np.float32)
@@ -101,8 +118,9 @@ class Prepared:
             tj[:, :, k] = np.log1p(np.maximum(tj[:, :, k], 0) / ref)
         mu = tj[tr].mean(axis=(0, 1))
         sdv = tj[tr].std(axis=(0, 1)) + 1e-6
-        self.traj = np.ascontiguousarray(((tj - mu) / sdv).transpose(0, 2, 1)).astype(np.float32)
+        self.traj_full = np.ascontiguousarray(((tj - mu) / sdv).transpose(0, 2, 1)).astype(np.float32)
         self.traj_channels = ch
+        self.set_target_view(drop=())
         # ---- targets
         self.y_obs = m["log_conc_obs"].astype(np.float32)
         self.y_true = m["log_conc_true"].astype(np.float32)
@@ -117,7 +135,24 @@ class Prepared:
             f"{sorted(set(m['block'][self.split.train].astype(int).tolist()))}), val {len(self.split.val)}, "
             f"test {len(self.split.test)} ; censored in train {self.cens[tr].mean():.0%}")
 
+    def set_target_view(self, drop=()):
+        """Target view = trajectory channels minus `drop` (e.g. PRIVILEGED_CHANNELS)."""
+        keep = [k for k, c in enumerate(self.traj_channels) if c not in drop]
+        self.target_channels = [self.traj_channels[k] for k in keep]
+        self.traj = np.ascontiguousarray(self.traj_full[:, keep, :])
+
+    @staticmethod
+    def _std(arr, idx, mean, sd):
+        order = np.argsort(idx)                     # memory map: read in increasing order
+        x = np.empty((len(idx),) + arr.shape[1:], np.float32)
+        x[order] = arr[np.asarray(idx)[order]]
+        x = torch.from_numpy(x)
+        return (x - torch.from_numpy(mean)[None, :, None, None]) / torch.from_numpy(sd)[None, :, None, None]
+
     def batch(self, idx):
-        p = torch.from_numpy(self.patches[idx].astype(np.float32))
-        p = (p - torch.from_numpy(self.p_mean)[None, :, None, None]) / torch.from_numpy(self.p_std)[None, :, None, None]
+        """(context patch, tabular, target trajectory); the patch is a tuple
+        (fine, coarse) when use_coarse is set."""
+        p = self._std(self.patches, idx, self.p_mean, self.p_std)
+        if self.use_coarse:
+            p = (p, self._std(self.coarse, idx, self.c_mean, self.c_std))
         return (p, torch.from_numpy(self.tab[idx]), torch.from_numpy(self.traj[idx]))
