@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>expo-impregnation-jepa — logbook</title>
+<meta name="description" content="Research logbook: simulated wood mice in a pesticide-exposed landscape, movement, PBK and hair biomarker, JEPA representation and censored Bayesian GLM.">
+<link rel="icon" href="assets/favicon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <a href="https://github.com/Qonfluens"><img src="assets/qonfluens-logo.png" alt="Qonfluens"></a>
+    <nav>
+      <a href="#about">About</a>
+      <a href="#logbook">Logbook</a>
+      <a href="https://github.com/Qonfluens/expo-impregnation-jepa">Code</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+
+<section class="intro">
+  <h1>Placing simulated individuals in an exposome to predict their impregnation</h1>
+  <p class="sub">First the wood mouse, then humans. A research logbook of the <code>expo-impregnation-jepa</code> prototype.</p>
+  <p class="notice">All data shown here are simulated: synthetic landscapes and synthetic substances. No human data.</p>
+</section>
+
+<section id="about">
+  <h2>About</h2>
+  <p>We are developing a method on the wood mouse (<em>Apodemus sylvaticus</em>) that places simulated individuals in a landscape exposed to plant protection products and infers their internal impregnation, as measured in hair.</p>
+  <ul class="pipeline">
+    <li>1 m landscape</li>
+    <li>nests</li>
+    <li>nightly movement</li>
+    <li>external exposure</li>
+    <li>PBK: gut → central → hair</li>
+    <li>censored hair concentration</li>
+  </ul>
+  <ul class="pipeline">
+    <li class="learn">landscape patch + chemistry</li>
+    <li class="learn">JEPA encoder (self-supervised)</li>
+    <li class="learn">censored Bayesian GLM (Stan)</li>
+  </ul>
+  <p>Movement follows a simplified, vectorised version of the MULOT individual-based model (Qonfluens, manuscript in preparation). The PBK model follows the conventions of <a href="https://github.com/Qonfluens/rPBK">rPBK</a>, with one-way incorporation into hair.</p>
+  <p><strong>Why the wood mouse?</strong> It lives in the same treated landscapes as local residents and carries the same kind of biomarker (hair). Its behaviour is simple enough to be simulated credibly, and the “truth” is under control. <strong>Where we are going:</strong> the same architecture with human agents, a human PBPK model with a hair compartment, and reverse dosing from biomonitoring, in a One Health perspective. This transposition is not part of this repository.</p>
+</section>
+
+<section id="logbook">
+  <h2>Logbook</h2>
+  <ul class="toc">
+    <li><a href="#e-2026-12-03">2026-12-03 — Prototype v0.2: generator and first JEPA → Stan results</a></li>
+  </ul>
+
+  <!-- New entries go here, newest first. Copy an <article class="entry"> block. -->
+
+  <article class="entry" id="e-2026-12-03">
+    <p class="date">2026-12-03</p>
+    <h2>Prototype v0.2: generator and first JEPA → Stan results</h2>
+    <p><span class="tag">generator</span><span class="tag">JEPA</span><span class="tag">Stan</span></p>
+
+    <h3>Synthetic data</h3>
+    <p>8 spatial blocks × 250 individuals, 30 nights from 1 May, 10-minute steps between civil dusk and dawn. For each individual the generator stores a 128 m × 128 m patch at 1 m around the nest (6 channels, including two pure-noise distractors), the hourly trajectory with internal concentrations, MIND-style buffers at 20, 100 and 500 m, and the final hair concentration, left-censored at a sample-specific limit of detection.</p>
+
+    <figure>
+      <img src="figures/individuals.svg" alt="Two simulated wood mice: habitat and observed deposit around the nest, with hourly positions during active hours">
+      <figcaption>Two simulated individuals. Left: habitat suitability around the nest (white circle); right: observed pesticide deposit. Dots are hourly mean positions during active hours over 30 nights.</figcaption>
+    </figure>
+
+    <figure>
+      <img src="figures/hair_kinetics.svg" alt="Hair concentration of the two individuals over 30 days, log scale">
+      <figcaption>Hair concentration over the month for the same two individuals (log scale). The final value is the label; the hourly series is part of the JEPA target view.</figcaption>
+    </figure>
+
+    <p>Movement indicators compared with ranges from the literature (default configuration):</p>
+    <table>
+      <thead><tr><th>Indicator</th><th class="n">Prototype F / M</th><th class="n">Literature</th></tr></thead>
+      <tbody>
+        <tr><td>Distance per night</td><td class="n">382 / 977 m</td><td class="n">300–500 / 820–1 370 m</td></tr>
+        <tr><td>Home range (convex polygon, last 7 nights)</td><td class="n">0.36 / 1.11 ha</td><td class="n">0.25–0.75 / 1.22–2.11 ha</td></tr>
+        <tr><td>10-min step (both sexes)</td><td class="n">14.5 m</td><td class="n">11.4–19 m</td></tr>
+        <tr><td>Share of 10-min intervals moving &gt; 5 m, males</td><td class="n">0.74</td><td class="n">0.774–0.827</td></tr>
+      </tbody>
+    </table>
+    <p>Male home range and male share of moving intervals fall slightly below the literature range. The most likely cause is an accepted simplification: no nest changes, which tightens home ranges.</p>
+
+    <h3>Learning: JEPA → censored GLM</h3>
+    <p>A JEPA encoder is pre-trained on 1 500 individuals (blocks 0–5): the context view (landscape patch + chemistry) predicts the embedding of the target view (the 30-day hourly trajectory). The frozen predictor output ŝ (8 dimensions, computed from the context only) then enters a censored Bayesian GLM fitted in Stan on 200 individuals. Evaluation on the held-out block 7 (250 individuals, 15 % censored), against the true log concentration.</p>
+
+    <figure>
+      <img src="figures/spearman.svg" alt="Spearman correlation on the test block for each model; one dot per seed, vertical bar for the mean">
+      <figcaption>Rank correlation on the test block. One dot per JEPA / CNN seed, vertical bar = mean.</figcaption>
+    </figure>
+
+    <table>
+      <thead><tr><th>Model (mean over seeds)</th><th class="n">RMSE</th><th class="n">Spearman</th><th class="n">90 % cov.</th><th class="n">mean lpd</th></tr></thead>
+      <tbody>
+        <tr><td>Stan: chemistry + sex only</td><td class="n">3.16</td><td class="n">0.44</td><td class="n">1.00</td><td class="n">−2.39</td></tr>
+        <tr><td>Stan: MIND buffers + chemistry</td><td class="n">2.36</td><td class="n">0.70</td><td class="n">0.94</td><td class="n">−2.14</td></tr>
+        <tr class="hl"><td>Stan: JEPA ŝ + chemistry</td><td class="n">2.27</td><td class="n">0.77</td><td class="n">0.94</td><td class="n">−2.08</td></tr>
+        <tr><td>Stan: JEPA ŝ, ablation (no internal concentrations)</td><td class="n">2.58</td><td class="n">0.66</td><td class="n">0.95</td><td class="n">−2.18</td></tr>
+        <tr><td>Supervised CNN, Tobit (1 500 labels)</td><td class="n">1.94</td><td class="n">0.78</td><td class="n">0.95</td><td class="n">−1.95</td></tr>
+      </tbody>
+    </table>
+    <p>MCMC diagnostics are clean for every fit: R̂ ≤ 1.01, bulk and tail ESS ≥ 880, no divergence. Predictive intervals are conservative (coverage 0.93–1.00 for a nominal 0.90).</p>
+
+    <figure>
+      <img src="figures/effective_rank.svg" alt="Effective rank of the JEPA embedding over training epochs for three seeds">
+      <figcaption>Effective rank of ŝ on the validation block during training. With a covariance weight of 1 the embedding partly collapsed (rank ≈ 2.5); a weight of 10 brings it to 4–5 out of 8.</figcaption>
+    </figure>
+
+    <h3>What we learned</h3>
+    <div class="takeaway">
+      <p><strong>The chain works end to end</strong>, and censoring is handled consistently in the likelihood, coverage and predictive density.</p>
+      <p><strong>But much of the JEPA gain comes from privileged channels.</strong> The target view contained the hair concentration time series, whose final value <em>is</em> the label. Without internal concentrations (ablation), JEPA falls back to the level of MIND buffers and becomes seed-dependent. In this prototype, nothing yet shows that JEPA learns exposure from movement alone better than buffers.</p>
+    </div>
+    <p>Other caveats: the supervised CNN used 7.5 times more labels than Stan; there is a single test block and three seeds, so differences of 0.05 in Spearman are within seed-to-seed variability; and the 128 m patch and the 500 m buffers do not see the same extent of landscape.</p>
+
+    <h3>Next steps</h3>
+    <ul>
+      <li>Leave-one-block-out cross-validation (8 folds) for MIND, JEPA (with and without privileged channels) and the CNN.</li>
+      <li>An “honest” target view by default: movement, habitat and external deposit only.</li>
+      <li>Supervised CNN with the same label budget (200 individuals).</li>
+      <li>Multi-scale patch (e.g. 512 m at 4 m/pixel), or MIND restricted to 20 and 100 m, to compare at equal extent.</li>
+    </ul>
+  </article>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <a href="https://github.com/Qonfluens/expo-impregnation-jepa">github.com/Qonfluens/expo-impregnation-jepa</a> · Research prototype by <a href="https://github.com/Qonfluens">Qonfluens</a> · Simulated data only.
+    Figures: <code>tools/make_site_figures.py</code>.
+  </div>
+</footer>
+
+</body>
+</html>

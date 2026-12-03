@@ -1,85 +1,85 @@
-# Résultats — JEPA → GLM censuré (Stan), comparé à MIND et au CNN supervisé
+# Results — JEPA → censored GLM (Stan), compared with MIND and the supervised CNN
 
-Données synthétiques v0.2 (2 000 individus, 8 blocs spatiaux). Découpage par bloc : train = blocs 0–5 (1 500), validation = bloc 6, **test = bloc 7 (250 individus, 15 % censurés)**.
-Le GLM Stan est ajusté sur **200 individus** tirés dans les blocs de train (24 % censurés). Backend : rstan 2.32.7, avec le même `glm_censored.stan` que pour cmdstanr.
-Convention vérifiée : `lod` est à l'échelle naturelle (0,49–725) ; sur les lignes censurées, `log_conc_obs = log(lod)` (écart max 7,7e-09).
+Synthetic data v0.2 (2,000 individuals, 8 spatial blocks). Block split: train = blocks 0–5 (1,500), validation = block 6, **test = block 7 (250 individuals, 15 % censored)**.
+The Stan GLM is fitted on **200 individuals** drawn from the training blocks (24 % censored). Backend: rstan 2.32.7, with the same `glm_censored.stan` as for cmdstanr.
+Convention checked: `lod` is on the natural scale (0.49–725); on censored rows, `log_conc_obs = log(lod)` (max difference 7.7e-09).
 
-Commandes :
+Commands:
 
 ```bash
-.venv/bin/python learn/train_jepa.py                    # 446 s (3 graines, 4 threads)
-Rscript learn/fit_stan_glm.R                            # 1,6 min, compilation comprise
-# ablation : vue cible sans les concentrations internes
+.venv/bin/python learn/train_jepa.py                    # 446 s (3 seeds, 4 threads)
+Rscript learn/fit_stan_glm.R                            # 1.6 min, compilation included
+# ablation: target view without internal concentrations
 .venv/bin/python learn/train_jepa.py --out learn/outputs_ablation --skip-supervised --no-control \
     --drop-target-channels c_central c_hair             # 215 s
 Rscript learn/fit_stan_glm.R out=learn/outputs_ablation
 ```
 
-## 1. Diagnostics MCMC
+## 1. MCMC diagnostics
 
-Ils sont bons pour tous les ajustements, dans les deux séries : R̂ max ≤ 1,01, ESS bulk min ≥ 880, ESS tail min ≥ 980, **0 divergence**, 4 à 6 s par ajustement (4 chaînes × 500 itérations après chauffe).
+They are good for every fit, in both series: max R̂ ≤ 1.01, min bulk ESS ≥ 880, min tail ESS ≥ 980, **0 divergences**, 4 to 6 s per fit (4 chains × 500 post-warmup iterations).
 
-## 2. Série principale (vue cible complète, `--cov-weight 10`)
+## 2. Main series (full target view, `--cov-weight 10`)
 
-Les métriques sont calculées sur le bloc test par rapport à `log_conc_true`, sauf mention contraire.
+Metrics are computed on the test block against `log_conc_true`, unless stated otherwise.
 
-| Modèle | RMSE | Spearman | couv. 90 % (obs., censure) | couv. 90 % (vraie) | lpd moyenne |
+| Model | RMSE | Spearman | 90 % cov. (obs., censored) | 90 % cov. (true) | mean lpd |
 |---|---|---|---|---|---|
-| Stan : chimie + sexe seuls | 3,16 | 0,439 | 1,000 | 1,000 | −2,39 |
-| Stan : MIND (12 buffers) + chimie | 2,36 | 0,698 | 0,964 | 0,936 | −2,14 |
-| Stan : JEPA ŝ (graine 0) + chimie | 2,20 | 0,786 | 0,960 | 0,956 | −2,06 |
-| Stan : JEPA ŝ (graine 1) + chimie | 2,32 | 0,725 | 0,952 | 0,932 | −2,10 |
-| Stan : JEPA ŝ (graine 2) + chimie | 2,28 | 0,790 | 0,956 | 0,944 | −2,07 |
-| CNN supervisé Tobit (graine 0), 1 500 individus | 1,90 | 0,755 | 0,964 | 0,944 | −1,90 |
-| CNN supervisé Tobit (graine 1) | 2,13 | 0,776 | 0,972 | 0,944 | −2,05 |
-| CNN supervisé Tobit (graine 2) | 1,80 | 0,814 | 0,964 | 0,956 | −1,90 |
-| Contrôle : CNN sur `log_conc_true` (MSE) | 1,89 | 0,790 | — | — | — |
+| Stan: chemistry + sex only | 3.16 | 0.439 | 1.000 | 1.000 | −2.39 |
+| Stan: MIND (12 buffers) + chemistry | 2.36 | 0.698 | 0.964 | 0.936 | −2.14 |
+| Stan: JEPA ŝ (seed 0) + chemistry | 2.20 | 0.786 | 0.960 | 0.956 | −2.06 |
+| Stan: JEPA ŝ (seed 1) + chemistry | 2.32 | 0.725 | 0.952 | 0.932 | −2.10 |
+| Stan: JEPA ŝ (seed 2) + chemistry | 2.28 | 0.790 | 0.956 | 0.944 | −2.07 |
+| Supervised CNN, Tobit (seed 0), 1,500 individuals | 1.90 | 0.755 | 0.964 | 0.944 | −1.90 |
+| Supervised CNN, Tobit (seed 1) | 2.13 | 0.776 | 0.972 | 0.944 | −2.05 |
+| Supervised CNN, Tobit (seed 2) | 1.80 | 0.814 | 0.964 | 0.956 | −1.90 |
+| Control: CNN on `log_conc_true` (MSE) | 1.89 | 0.790 | — | — | — |
 
-Sur la moyenne des graines, JEPA-Stan obtient un RMSE de 2,27, un Spearman de 0,767 et une lpd de −2,08. Il fait mieux que MIND pour **chacune** des trois graines.
+Averaged over seeds, JEPA-Stan reaches an RMSE of 2.27, a Spearman of 0.767 and an lpd of −2.08. It beats MIND for **each** of the three seeds.
 
-Diagnostics JEPA sur le test :
-- rang effectif de ŝ : 4,39, 4,92 et 4,63 sur 8 ;
-- sonde linéaire ŝ + chimie : Spearman 0,763, 0,695 et 0,771 ;
-- sonde sur s_y, l'encodage privilégié de la trajectoire : environ 0,93–0,95.
+JEPA diagnostics on the test block:
+- effective rank of ŝ: 4.39, 4.92 and 4.63 out of 8;
+- linear probe ŝ + chemistry: Spearman 0.763, 0.695 and 0.771;
+- probe on s_y, the privileged trajectory encoding: about 0.93–0.95.
 
-Les intervalles prédictifs sont **conservateurs** : la couverture va de 0,95 à 1,0 pour un niveau nominal de 0,90.
+Predictive intervals are **conservative**: coverage ranges from 0.95 to 1.0 for a nominal level of 0.90.
 
-## 3. Ablation : vue cible sans `c_central` ni `c_hair`
+## 3. Ablation: target view without `c_central` and `c_hair`
 
-| Modèle | RMSE | Spearman | couv. 90 % (obs.) | couv. 90 % (vraie) | lpd moyenne |
+| Model | RMSE | Spearman | 90 % cov. (obs.) | 90 % cov. (true) | mean lpd |
 |---|---|---|---|---|---|
-| Stan : JEPA ŝ (graine 0) + chimie | 2,27 | 0,747 | 0,912 | 0,912 | −2,04 |
-| Stan : JEPA ŝ (graine 1) + chimie | 3,08 | 0,495 | 1,000 | 1,000 | −2,38 |
-| Stan : JEPA ŝ (graine 2) + chimie | 2,38 | 0,726 | 0,956 | 0,940 | −2,12 |
+| Stan: JEPA ŝ (seed 0) + chemistry | 2.27 | 0.747 | 0.912 | 0.912 | −2.04 |
+| Stan: JEPA ŝ (seed 1) + chemistry | 3.08 | 0.495 | 1.000 | 1.000 | −2.38 |
+| Stan: JEPA ŝ (seed 2) + chemistry | 2.38 | 0.726 | 0.956 | 0.940 | −2.12 |
 
-Les références sont inchangées : chimie seule 3,16 / 0,439 ; MIND 2,36 / 0,698.
-Dans l'ablation :
-- rang effectif : 4,36, 3,43 et 4,35 ;
-- sondes (Spearman) : 0,738, 0,429 et 0,702.
+References are unchanged: chemistry only 3.16 / 0.439; MIND 2.36 / 0.698.
+In the ablation:
+- effective rank: 4.36, 3.43 and 4.35;
+- probes (Spearman): 0.738, 0.429 and 0.702.
 
-## 4. Interprétation
+## 4. Interpretation
 
-1. **La chaîne fonctionne de bout en bout.** Les ŝ de l'encodeur gelé sont calculés à partir du contexte seul (patch et chimie), donc disponibles au test. Ils entrent dans un GLM bayésien censuré qui converge proprement, et la censure est traitée de façon cohérente dans la vraisemblance, la couverture et la lpd.
-2. **Une bonne part du gain JEPA vient de canaux privilégiés.** Dans la série principale, la vue cible contient `c_hair(t)`, dont la valeur finale *est* le label non censuré. Le pré-entraînement « auto-supervisé » a donc vu indirectement les labels des 1 500 individus de train. Sans ces canaux, JEPA-Stan revient en moyenne au niveau de MIND (Spearman moyen ≈ 0,66 contre 0,70) et devient instable selon la graine : la graine 1 retombe presque au niveau du modèle chimie seule.
-   **Conclusion honnête : dans ce prototype, rien ne montre que JEPA apprenne de l'exposition à partir du seul mouvement mieux que les buffers MIND.**
-3. **Le CNN supervisé reste devant**, mais il a utilisé 1 500 individus étiquetés, contre 200 pour Stan. La comparaison équitable, à budget d'étiquettes égal, reste à faire (CNN Tobit sur les 200 mêmes individus).
-4. **Effondrement partiel.** Avec un poids de covariance de 1, le rang effectif était de 2,4–2,7 sur 8. On a retenu 10 par une règle sans label : le plus grand rang en validation tel que la variance minimale reste ≥ 0,3. **Transparence** : la sonde du test a aussi été regardée pendant ce réglage (sur la graine 0, poids 1, 10 et 25). Le chiffre JEPA de la série principale est donc légèrement optimiste.
-5. **Incertitude statistique.** Il n'y a qu'un bloc test de 250 individus et trois graines. Les écarts de 0,05 en Spearman entre MIND et JEPA sont du même ordre que la variabilité entre graines. Il faut une validation croisée bloc par bloc (8 plis) avant de conclure.
+1. **The chain works end to end.** The ŝ of the frozen encoder are computed from the context alone (patch and chemistry), so they are available at test time. They enter a censored Bayesian GLM that converges cleanly, and censoring is handled consistently in the likelihood, the coverage and the lpd.
+2. **A large part of the JEPA gain comes from privileged channels.** In the main series the target view contains `c_hair(t)`, whose final value *is* the uncensored label. The "self-supervised" pre-training has therefore indirectly seen the labels of the 1,500 training individuals. Without these channels, JEPA-Stan falls back on average to the level of MIND (mean Spearman ≈ 0.66 versus 0.70) and becomes seed-dependent: seed 1 drops almost to the level of the chemistry-only model.
+   **Honest conclusion: in this prototype, nothing shows that JEPA learns exposure from movement alone better than MIND buffers.**
+3. **The supervised CNN stays ahead**, but it used 1,500 labelled individuals, against 200 for Stan. The fair comparison at equal label budget (Tobit CNN on the same 200 individuals) remains to be done.
+4. **Partial collapse.** With a covariance weight of 1, the effective rank was 2.4–2.7 out of 8. We chose 10 with a label-free rule: the highest validation rank such that the minimum variance stays ≥ 0.3. **Transparency**: the test probe was also looked at during this tuning (on seed 0, weights 1, 10 and 25). The JEPA figure of the main series is therefore slightly optimistic.
+5. **Statistical uncertainty.** There is a single test block of 250 individuals and three seeds. Spearman differences of 0.05 between MIND and JEPA are of the same order as the seed-to-seed variability. Block-wise cross-validation (8 folds) is needed before drawing conclusions.
 
-## 5. Limite d'étendue : patch de 128 m contre buffers de 500 m
+## 5. Extent limitation: 128 m patch versus 500 m buffers
 
-Le patch (128 × 128 px à 1 m) couvre ±64 m autour du nid. Les buffers MIND vont jusqu'à **500 m**. Les deux représentations ne voient donc pas le même paysage :
-- JEPA ne voit pas le contexte lointain (parcelles traitées à 100–500 m, rapport bio/conventionnel du voisinage) ;
-- MIND ne voit pas la structure fine (haies de 2–4 m, lisières, position exacte du nid par rapport aux bords de parcelle).
+The patch (128 × 128 px at 1 m) covers ±64 m around the nest. MIND buffers reach **500 m**. The two representations therefore do not see the same landscape:
+- JEPA does not see the distant context (treated fields at 100–500 m, organic/conventional ratio of the neighbourhood);
+- MIND does not see the fine structure (2–4 m hedges, field edges, exact position of the nest relative to field boundaries).
 
-Un écart de performance mêle donc l'effet de la *méthode* et celui de l'*étendue spatiale*. Les pistes pour séparer les deux :
-- ajouter au patch un second canal multi-échelle, par exemple 512 m à 4 m/px ;
-- ou restreindre MIND aux buffers de 20 et 100 m pour comparer à étendue égale.
+A performance gap thus mixes the effect of the *method* and that of the *spatial extent*. Ways to separate them:
+- add a second, multi-scale patch, for example 512 m at 4 m/px;
+- or restrict MIND to the 20 and 100 m buffers to compare at equal extent.
 
-## 6. Prochaines étapes suggérées
+## 6. Suggested next steps
 
-- Validation croisée bloc par bloc (leave-one-block-out) pour MIND, JEPA (avec et sans canaux privilégiés) et le CNN.
-- Vue cible « honnête » par défaut : déplacement, habitat et dépôt externe seulement. Les concentrations internes servent en contrôle positif.
-- CNN supervisé à budget d'étiquettes égal (200 individus).
-- Patch multi-échelle (§ 5).
-- Passage à cmdstanr/CmdStan quand l'espace disque le permet (aucun changement de code).
+- Block-wise cross-validation (leave-one-block-out) for MIND, JEPA (with and without privileged channels) and the CNN.
+- An "honest" target view by default: movement, habitat and external deposit only. Internal concentrations serve as a positive control.
+- Supervised CNN at equal label budget (200 individuals).
+- Multi-scale patch (§ 5).
+- Switch to cmdstanr/CmdStan when disk space allows (no code change).
