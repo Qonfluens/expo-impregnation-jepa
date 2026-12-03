@@ -1,0 +1,48 @@
+Part B — censored Bayesian GLM
+  convention check: censored rows have log_conc_obs = log(lod) (max |diff| = 7.7e-09);  lod is on the natural scale (range 0.492-725)
+  train subset: 200 individuals drawn in blocks 0,1,2,3,4,5 (24% censored); test: 250 individuals of block(s) 7
+  backend: rstan 2.32.7 (cmdstanr not installed; same .stan file)
+  compiled in 1 s
+  fitting: chem only
+  fitting: MIND baseline
+  fitting: JEPA-Stan seed 0
+  fitting: JEPA-Stan seed 1
+  fitting: JEPA-Stan seed 2
+
+  MCMC diagnostics
+                            model  K max_rhat min_ess_bulk min_ess_tail
+            Stan: chem + sex only  4     1.00         1077         1198
+        Stan: MIND buffers + chem 16     1.00         1359          991
+ Stan: JEPA s_hat (seed 0) + chem 12     1.00         1207         1167
+ Stan: JEPA s_hat (seed 1) + chem 12     1.01          975         1111
+ Stan: JEPA s_hat (seed 2) + chem 12     1.01         1101         1041
+ divergences seconds
+           0     3.8
+           0     4.0
+           0     5.4
+           0     5.0
+           0     6.1
+
+  Test block(s) 7: 250 individuals, 15% censored (metrics vs log_conc_true unless noted)
+                                                   model rmse_true
+                                   Stan: chem + sex only      3.16
+                               Stan: MIND buffers + chem      2.36
+                        Stan: JEPA s_hat (seed 0) + chem      2.20
+                        Stan: JEPA s_hat (seed 1) + chem      2.32
+                        Stan: JEPA s_hat (seed 2) + chem      2.28
+ CNN supervised, Tobit on obs (seed 0), all train blocks      1.90
+ CNN supervised, Tobit on obs (seed 1), all train blocks      2.13
+ CNN supervised, Tobit on obs (seed 2), all train blocks      1.80
+       CNN supervised on log_conc_true (control, seed 0)      1.89
+ spearman_true coverage90_obs coverage90_true lpd_mean
+         0.439          1.000           1.000    -2.39
+         0.698          0.964           0.936    -2.14
+         0.786          0.960           0.956    -2.06
+         0.725          0.952           0.932    -2.10
+         0.790          0.956           0.944    -2.07
+         0.755          0.964           0.944    -1.90
+         0.776          0.972           0.944    -2.05
+         0.814          0.964           0.956    -1.90
+         0.790             NA              NA       NA
+
+  coverage90_obs: share of test samples whose observation (or, if censored, the region below the LOD) falls in the 90% predictive interval; lpd_mean: mean log predictive density, censoring included (higher is better).

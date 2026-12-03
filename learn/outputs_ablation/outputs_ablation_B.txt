@@ -1,0 +1,40 @@
+Part B — censored Bayesian GLM
+  convention check: censored rows have log_conc_obs = log(lod) (max |diff| = 7.7e-09);  lod is on the natural scale (range 0.492-725)
+  train subset: 200 individuals drawn in blocks 0,1,2,3,4,5 (24% censored); test: 250 individuals of block(s) 7
+  backend: rstan 2.32.7 (cmdstanr not installed; same .stan file)
+  compiled in 1 s
+  fitting: chem only
+  fitting: MIND baseline
+  fitting: JEPA-Stan seed 0
+  fitting: JEPA-Stan seed 1
+  fitting: JEPA-Stan seed 2
+
+  MCMC diagnostics
+                            model  K max_rhat min_ess_bulk min_ess_tail
+            Stan: chem + sex only  4     1.00         1077         1198
+        Stan: MIND buffers + chem 16     1.00         1359          991
+ Stan: JEPA s_hat (seed 0) + chem 12     1.00          880          986
+ Stan: JEPA s_hat (seed 1) + chem 12     1.01         1337         1105
+ Stan: JEPA s_hat (seed 2) + chem 12     1.01          900         1081
+ divergences seconds
+           0     3.9
+           0     4.0
+           0     4.8
+           0     4.7
+           0     4.9
+
+  Test block(s) 7: 250 individuals, 15% censored (metrics vs log_conc_true unless noted)
+                            model rmse_true spearman_true coverage90_obs
+            Stan: chem + sex only      3.16         0.439          1.000
+        Stan: MIND buffers + chem      2.36         0.698          0.964
+ Stan: JEPA s_hat (seed 0) + chem      2.27         0.747          0.912
+ Stan: JEPA s_hat (seed 1) + chem      3.08         0.495          1.000
+ Stan: JEPA s_hat (seed 2) + chem      2.38         0.726          0.956
+ coverage90_true lpd_mean
+           1.000    -2.39
+           0.936    -2.14
+           0.912    -2.04
+           1.000    -2.38
+           0.940    -2.12
+
+  coverage90_obs: share of test samples whose observation (or, if censored, the region below the LOD) falls in the 90% predictive interval; lpd_mean: mean log predictive density, censoring included (higher is better).

@@ -1,0 +1,35 @@
+Part A — JEPA + supervised CNN (CPU, 4 threads)
+  tabular: dropped constant columns ['species_Apodemus_sylvaticus'] (one species only: the encoding is kept for the transfer, it carries no information here)
+  data: N=2000, patches (2000, 6, 128, 128) float16, trajectories (2000, 8, 720) (as [N, C, T]), tabular ['logKow', 'logKoa', 'log_DT50', 'sex_M']
+  split by block: train 1500 (blocks [0, 1, 2, 3, 4, 5]), val 250, test 250 ; censored in train 27%
+  ablation: target view without ['c_central', 'c_hair'] -> (2000, 6, 720)
+  JEPA seed 0
+    seed 0 epoch   1: pred MSE train 0.032 val 0.199 | s_hat min var 0.007 eff.rank 1.95/8 | s_y min var 0.000 eff.rank 4.47/8
+    seed 0 epoch   5: pred MSE train 0.124 val 0.091 | s_hat min var 0.036 eff.rank 2.76/8 | s_y min var 0.028 eff.rank 3.30/8
+    seed 0 epoch  10: pred MSE train 0.103 val 0.086 | s_hat min var 0.091 eff.rank 3.11/8 | s_y min var 0.108 eff.rank 3.70/8
+    seed 0 epoch  15: pred MSE train 0.123 val 0.111 | s_hat min var 0.138 eff.rank 3.80/8 | s_y min var 0.145 eff.rank 4.02/8
+    seed 0 epoch  20: pred MSE train 0.118 val 0.135 | s_hat min var 0.163 eff.rank 4.05/8 | s_y min var 0.162 eff.rank 4.16/8
+    seed 0 epoch  25: pred MSE train 0.103 val 0.150 | s_hat min var 0.186 eff.rank 4.46/8 | s_y min var 0.183 eff.rank 4.55/8
+    frozen: test s_hat eff.rank 4.36, linear probe s_hat+chem -> log_conc_true: RMSE 2.170, Spearman 0.738 (privileged s_y+chem: Spearman 0.905)
+  JEPA seed 1
+    seed 1 epoch   1: pred MSE train 0.061 val 0.071 | s_hat min var 0.008 eff.rank 1.87/8 | s_y min var 0.000 eff.rank 5.81/8
+    seed 1 epoch   5: pred MSE train 0.113 val 0.247 | s_hat min var 0.149 eff.rank 2.51/8 | s_y min var 0.009 eff.rank 3.45/8
+    seed 1 epoch  10: pred MSE train 0.070 val 0.197 | s_hat min var 0.285 eff.rank 2.38/8 | s_y min var 0.062 eff.rank 3.13/8
+    seed 1 epoch  15: pred MSE train 0.046 val 0.063 | s_hat min var 0.343 eff.rank 2.57/8 | s_y min var 0.223 eff.rank 3.10/8
+    seed 1 epoch  20: pred MSE train 0.049 val 0.058 | s_hat min var 0.280 eff.rank 3.00/8 | s_y min var 0.254 eff.rank 3.32/8
+    seed 1 epoch  25: pred MSE train 0.067 val 0.080 | s_hat min var 0.382 eff.rank 3.28/8 | s_y min var 0.282 eff.rank 3.60/8
+    frozen: test s_hat eff.rank 3.43, linear probe s_hat+chem -> log_conc_true: RMSE 3.058, Spearman 0.429 (privileged s_y+chem: Spearman 0.488)
+  JEPA seed 2
+    seed 2 epoch   1: pred MSE train 0.043 val 0.298 | s_hat min var 0.035 eff.rank 2.09/8 | s_y min var 0.000 eff.rank 5.13/8
+    seed 2 epoch   5: pred MSE train 0.123 val 0.125 | s_hat min var 0.060 eff.rank 2.60/8 | s_y min var 0.007 eff.rank 3.62/8
+    seed 2 epoch  10: pred MSE train 0.094 val 0.129 | s_hat min var 0.153 eff.rank 3.08/8 | s_y min var 0.076 eff.rank 3.92/8
+    seed 2 epoch  15: pred MSE train 0.107 val 0.153 | s_hat min var 0.287 eff.rank 3.54/8 | s_y min var 0.177 eff.rank 4.17/8
+    seed 2 epoch  20: pred MSE train 0.099 val 0.171 | s_hat min var 0.352 eff.rank 3.68/8 | s_y min var 0.300 eff.rank 4.25/8
+    seed 2 epoch  25: pred MSE train 0.098 val 0.143 | s_hat min var 0.432 eff.rank 4.14/8 | s_y min var 0.399 eff.rank 4.34/8
+    frozen: test s_hat eff.rank 4.35, linear probe s_hat+chem -> log_conc_true: RMSE 2.308, Spearman 0.702 (privileged s_y+chem: Spearman 0.876)
+
+  Summary on the TEST block(s) [7]
+    JEPA seed 0: eff.rank s_hat 4.36, min var 0.309; probe RMSE 2.170 Spearman 0.738
+    JEPA seed 1: eff.rank s_hat 3.43, min var 0.388; probe RMSE 3.058 Spearman 0.429
+    JEPA seed 2: eff.rank s_hat 4.35, min var 0.426; probe RMSE 2.308 Spearman 0.702
+  total 215.0 s -> learn/outputs_ablation

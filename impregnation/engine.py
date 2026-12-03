@@ -1,0 +1,83 @@
+"""Exposure -> PBK -> hourly recording, shared by the simulated movement
+(movement.MulotLite) and the replay of real MULOT trajectories (mulot_io).
+
+Time is counted in integer MINUTES since noon of the start day; trajectory
+bins are clock hours from that noon (T = 24 x nights). A movement source
+calls `step(t, dt, ...)` for each 10-min step with the position reached;
+between steps (day, nest) the kinetics go on with no intake.
+"""
+from __future__ import annotations
+
+import numpy as np
+
+TRAJ_CHANNELS = ["x_rel_m", "y_rel_m", "hs", "hedge", "active",
+                 "ext_deposit", "c_central", "c_hair"]
+
+
+class Engine:
+    def __init__(self, n, n_bins, pbk, conc_scale, record_ids=()):
+        self.n, self.T = n, n_bins
+        self.pbk, self.scale = pbk, conc_scale
+        self.traj = np.zeros((n, n_bins, len(TRAJ_CHANNELS)), np.float32)
+        self.cnt = np.zeros(n_bins, np.int64)
+        self.t = 0
+        self.ext_tot = np.zeros(n)
+        self.profiles = {i: [] for i in record_ids}
+
+    def _advance(self, r, t1):
+        """Kinetics from self.t to t1 (minutes) with intake r, split at hours."""
+        while self.t < t1:
+            nxt = min(t1, (self.t // 60 + 1) * 60)
+            self.pbk.step(r, (nxt - self.t) / 60.0)
+            b = min((nxt - 1) // 60, self.T - 1)
+            self.traj[:, b, 6] = self.pbk.C[:, 1] * self.scale
+            self.traj[:, b, 7] = self.pbk.C[:, 2] * self.scale
+            self.t = nxt
+
+    def zero_until(self, t1):
+        if t1 > self.t:
+            for i, p in self.profiles.items():
+                if not p or p[-1][1] != 0.0:
+                    p.append((self.t / 60.0, 0.0))
+            self._advance(np.zeros(self.n), t1)
+
+    def step(self, t, dt, rel_xy, hs, hedge, moving, dep, contact=1.0):
+        """One step [t, t+dt) at the position reached; dep = external deposit."""
+        self.zero_until(t)
+        r = contact * dep
+        for i, p in self.profiles.items():
+            p.append((t / 60.0, float(r[i])))
+        b = min(t // 60, self.T - 1)
+        self.traj[:, b, 0:2] = rel_xy
+        self.traj[:, b, 2] += hs
+        self.traj[:, b, 3] += hedge
+        self.traj[:, b, 4] += moving
+        self.traj[:, b, 5] += dep
+        self.cnt[b] += 1
+        self.ext_tot += dep * dt / 60.0
+        self._advance(r, t + dt)
+
+    def finish(self, t_end, hs_nest, hedge_nest):
+        self.zero_until(t_end)
+        tr = self.traj
+        has = self.cnt > 0
+        tr[:, has, 2:6] /= self.cnt[has][None, :, None]
+        tr[:, ~has, 0:2] = 0.0
+        tr[:, ~has, 2] = hs_nest[:, None]
+        tr[:, ~has, 3] = hedge_nest[:, None]
+        tr[:, ~has, 4:6] = 0.0
+        return tr
+
+
+def deposit(land, block, x, y, load_gs, sub_idx, background):
+    """External deposit at (x, y): drift footprint of the nearest treated field
+    x load of its crop for the individual's substance, + regional background."""
+    B, H, W = land.shape
+    ix = np.clip((x / land.cell_m).astype(np.int64), 0, W - 1)
+    iy = np.clip((y / land.cell_m).astype(np.int64), 0, H - 1)
+    flat = (block * H + iy) * W + ix
+    g = land.near_crop.reshape(-1)[flat]
+    dr = land.drift.reshape(-1)[flat].astype(np.float64)
+    ld = np.where(g >= 0, load_gs[np.maximum(g, 0), sub_idx], 0.0)
+    inside = (x >= 0) & (x < W * land.cell_m) & (y >= 0) & (y < H * land.cell_m)
+    return np.where(inside, dr * ld, 0.0) + background

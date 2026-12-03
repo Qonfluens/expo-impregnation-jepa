@@ -1,0 +1,10 @@
+"model","rmse_true","spearman_true","coverage90_obs","coverage90_true","lpd_mean"
+"Stan: chem + sex only",3.15673216984141,0.439396746699768,1,1,-2.39287863502321
+"Stan: MIND buffers + chem",2.35986723294159,0.698363173810781,0.964,0.936,-2.14003217844851
+"Stan: JEPA s_hat (seed 0) + chem",2.19939532632846,0.786003360053761,0.96,0.956,-2.05500511274701
+"Stan: JEPA s_hat (seed 1) + chem",2.31600857665857,0.72533422934767,0.952,0.932,-2.10211535946596
+"Stan: JEPA s_hat (seed 2) + chem",2.279504022792,0.790197475159602,0.956,0.944,-2.07465371010949
+"CNN supervised, Tobit on obs (seed 0), all train blocks",1.89955285090145,0.754514088225412,0.964,0.944,-1.89817778642704
+"CNN supervised, Tobit on obs (seed 1), all train blocks",2.13292102151282,0.776257284116546,0.972,0.944,-2.05132411306727
+"CNN supervised, Tobit on obs (seed 2), all train blocks",1.80062911139074,0.813835357365718,0.964,0.956,-1.90423197654579
+"CNN supervised on log_conc_true (control, seed 0)",1.89321488955266,0.789916382662123,NA,NA,NA

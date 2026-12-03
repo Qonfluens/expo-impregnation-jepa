@@ -1,0 +1,3 @@
+numpy>=1.26
+scipy>=1.11
+# learn/ also needs: torch (CPU build: pip install torch --index-url https://download.pytorch.org/whl/cpu)

@@ -1,0 +1,109 @@
+{
+  "seed": 20261203,
+  "n_blocks": 8,
+  "n_per_block": 250,
+  "nights": 30,
+  "start_date": "2016-05-01",
+  "site": {"lat": 46.24, "lon": -0.37, "utc_offset_h": 2,
+           "note": "Zone Atelier Plaine & Val de Sevre (Niort); legal time of May 2016 = UTC+2"},
+
+  "landscape": {
+    "cell_m": 1.0,
+    "density_per_ha": 1.7,
+    "margin_m": 500.0,
+    "parcel_min_m": 120.0,
+    "parcel_max_m": 420.0,
+    "crops": ["ble", "mais", "colza", "tournesol"],
+    "crop_share": [0.40, 0.25, 0.20, 0.15],
+    "crop_height_m": {"ble": [0.60, 0.85], "mais": [0.05, 0.30],
+                      "colza": [1.00, 1.30], "tournesol": [0.05, 0.25]},
+    "p_grassland": 0.15,
+    "p_wood": 0.05,
+    "organic_share_range": [0.05, 0.45],
+    "hedge_edge_prob_range": [0.10, 0.55],
+    "hedge_width_m": [2, 4],
+    "road_width_m": 6,
+    "n_roads_range": [1, 3],
+    "drift_length_m": 12.0,
+    "hs": {"cover": 0.889, "bare": 0.30, "cover_height_m": 0.30,
+           "grassland": 0.889, "wood": 1.0, "hedge_floor": 0.95, "road": 0.111},
+    "resistance": {"road": 20.0, "default": 1.0},
+    "ppp_obs_noise_sd": 0.15,
+    "ppp_obs_bias_sd": 0.30,
+    "ppp_obs_bias_scale_m": 250.0,
+    "distractor_scale_m": [60.0, 8.0]
+  },
+
+  "movement": {
+    "step_min": 10,
+    "n_directions": 11,
+    "angle_max_deg": 90.0,
+    "w_persistence": 1.0,
+    "w_habitat": 2.0,
+    "gamma_F": -1.0,
+    "gamma_M": 0.5,
+    "social_radius_m": 15.0,
+    "social_cell_m": 5.0,
+    "w_nest": 45.0,
+    "k_radius": 0.85,
+    "w_resistance": 0.5,
+    "beta_softmax": 2.0,
+    "view_distance_m": 3.0,
+    "distance_night_F": 340.0,
+    "distance_night_M": 1000.0,
+    "cv_distance": 0.4,
+    "speed_min": 0.002,
+    "speed_max": 0.10,
+    "home_range_F_m2": 2000.0,
+    "home_range_M_m2": 11000.0,
+    "p_pause_F": 0.13,
+    "p_pause_M": 0.05,
+    "meal_erlang_shape": 4,
+    "pause_mean_steps": 8.0,
+    "excursion_mean_h": 30.0,
+    "nest_halt_mean_min": 31.0,
+    "homing_weight": 3.0,
+    "nest_exclusion_F_m": 20.0
+  },
+
+  "substances": {
+    "n": 6,
+    "logKow_range": [1.0, 6.0],
+    "logKoa_range": [6.0, 11.0],
+    "dt50_days_range": [3.0, 120.0],
+    "apps_per_crop_range": [1, 3],
+    "p_use_per_crop": 0.6,
+    "season_start_day": -60,
+    "background_ref": 0.002
+  },
+
+  "pbk": {
+    "ka_per_h": 0.5,
+    "ke_ref_per_h": 0.08,
+    "ke_slope_logKow": -0.25,
+    "khair_ref_per_h": 0.002,
+    "khair_slope_logKow": 0.20,
+    "hair_turnover_days": 30.0,
+    "iiv_sd": 0.25,
+    "contact_rate": 1.0,
+    "conc_scale": 1000.0
+  },
+
+  "measurement": {
+    "analytic_sd_log": 0.25,
+    "censor_target": 0.25,
+    "lod_iiv_sd_log": 0.20
+  },
+
+  "patch": {
+    "size_px": 128,
+    "res_m": 1.0,
+    "dtype": "float16",
+    "buffers_m": [20, 100, 500],
+    "buffer_res_m": {"20": 1.0, "100": 1.0, "500": 5.0}
+  },
+
+  "pbk_check": {
+    "n_individuals": 8
+  }
+}
