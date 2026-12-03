@@ -23,7 +23,7 @@ The Stan GLM is fitted on a subsample of 200 individuals drawn from the training
 | Object | Shape |
 |---|---|
 | Context view x: patch | `[B, 6, 128, 128]` (float16 on disk, float32 per batch, standardised) |
-| x: tabular | `[B, 4]`: logKow, logKoa, log DT50, sex. Species is one-hot encoded; it is constant here (a single species) and therefore dropped, but the code keeps it for transfer. |
+| x: tabular | `[B, 4]`: logKow, logKoa, log DT50, sex. Species is one-hot encoded; it is constant here (a single species) and therefore dropped, but the code keeps it for multi-species data. |
 | `E_theta` CNN | Conv2d 6→16 (5×5, stride 2) → 16→32 (3×3, stride 2) → 32→32 (3×3, stride 2), BatchNorm + ReLU, AdaptiveAvgPool → `[B, 32]` |
 | `E_theta` tabular MLP | `[B, 4]` → `[B, 16]`; concatenation `[B, 48]` → MLP → **s_x `[B, 8]`** |
 | `P_phi` | MLP 8 → 32 → 8: **ŝ_y `[B, 8]`** |

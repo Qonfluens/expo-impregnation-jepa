@@ -4,7 +4,7 @@ Prototype codebase linking spatial movement and toxicokinetic simulations to lat
 
 The repository is a reproducible methodological prototype. It combines a simplified wood mouse (*Apodemus sylvaticus*) movement model derived from MULOT (Qonfluens, manuscript in preparation), a linear toxicokinetic model with a one-way hair compartment following [rPBK](https://github.com/Qonfluens/rPBK) conventions, a JEPA linking landscape patches to trajectories, and a left-censored Bayesian regression in Stan. It is meant to test modelling choices, baselines and uncertainty quantification, not to serve as a production or regulatory tool.
 
-All data are simulated (synthetic landscapes and substances); the repository contains no human data.
+All data are simulated (synthetic landscapes and substances).
 
 Logbook and figures: [qonfluens.github.io/expo-impregnation-jepa](https://qonfluens.github.io/expo-impregnation-jepa/) (sources in `docs/`).
 
