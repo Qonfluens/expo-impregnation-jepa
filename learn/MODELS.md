@@ -175,7 +175,7 @@ flowchart LR
     EI -.->|"agreement"| RHO
 ```
 
-At test time only the input encoder, the substance token and the decoder are used. Ablation: the same input encoder and decoder trained on the prediction loss only ("multi-output CNN").
+At test time only the input encoder, the substance token and the decoder are used. Ablation: the same input encoder and decoder trained on the prediction loss only ("multi-output CNN"). With several species, the species is a one-hot input of the input encoder; `--no-species` hides it, and `--cross-species` trains on one species only (no species input) and predicts the other.
 
 ## 8. Evaluation protocol: leave-one-block-out CV
 

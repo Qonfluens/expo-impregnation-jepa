@@ -33,6 +33,11 @@ Per fold (test block k, the 6 other blocks except k+1 as pool, as run_cv.py),
 label budgets N (individuals with a measured panel, nested subsets, 20 % of
 them for early stopping). Option --loso: leave one substance out of the
 training panels and predict it on the test block (all budgets = whole pool).
+Option --cross-species (several species): train on the labelled pool of one
+species only, without species token, and score on every species of the test
+block; held_out = "species:<training species>". Per target species, the
+transfer score (trained on the other species) sits next to the within-species
+score (trained on the same species).
 Outputs: fold_k/results.csv (fold, model, N, held_out, substance, species,
 metrics; species "all" pools the test individuals, and with several species
 each species is also scored on its own), done.json.
@@ -70,6 +75,8 @@ def parse():
     p.add_argument("--w-var", type=float, default=1.0)
     p.add_argument("--mask", type=float, default=0.5, help="share of panel entries hidden from E_out")
     p.add_argument("--split-seed", type=int, default=20261203)
+    p.add_argument("--cross-species", action="store_true",
+                   help="also train on one species and predict the others (whole pool of that species)")
     p.add_argument("--no-species", action="store_true",
                    help="ablation: hide the species from every model (still scored per species)")
     p.add_argument("--threads", type=int, default=4)
@@ -336,6 +343,31 @@ def run_fold(a, D, k, nb, out, log):
                 r_all = next(r for r in reversed(rows) if r["species"] == "all")
                 log(f"  fold {k} LOSO {D.subs[j]} {name}: {time.perf_counter() - t0:.0f} s, "
                     f"Spearman {r_all['spearman_true']:.2f}")
+    if a.cross_species and len(D.species_names) > 1:
+        cov_full = D.cov
+        D.cov = cov_full[:, :1]                               # sex only: the training species is constant
+        Xs = np.column_stack([D.buf, D.cov])
+        try:
+            for src in D.species_names:
+                pool_s = perm[D.species[perm] == src]
+                nl = len(pool_s)
+                n_va = max(10, int(round(0.2 * nl)))
+                sh = np.random.default_rng([a.split_seed, k, nl, 1]).permutation(pool_s)
+                tr, va = sh[n_va:], sh[:n_va]
+                held = f"species:{src}"
+                for j in range(D.S):
+                    mu, sg = tobit_linear(Xs, D.y_obs[:, j], D.cens[:, j], D.llod[:, j], np.sort(pool_s))
+                    emit("mind_tobit", nl, held, j, mu[test], np.full(len(test), sg))
+                for two, name in ((True, "two_encoders"), (False, "multi_output_cnn")):
+                    t0 = time.perf_counter()
+                    preds = [predict(train(D, tr, va, 11 + sd + 100 * k, a, two=two), D, test) for sd in a.seeds]
+                    mu = np.mean([p[0] for p in preds], 0)
+                    sg = np.sqrt(np.mean([p[1] ** 2 for p in preds], 0))
+                    for j in range(D.S):
+                        emit(name, nl, held, j, mu[:, j], sg[:, j])
+                    log(f"  fold {k} trained on {src} ({nl}) {name}: {time.perf_counter() - t0:.0f} s")
+        finally:
+            D.cov = cov_full
     with open(out / "results.csv", "w", newline="") as fh:
         w = csv.DictWriter(fh, fieldnames=list(rows[0]))
         w.writeheader()
