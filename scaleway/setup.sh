@@ -29,7 +29,7 @@ def=$(scw jobs definition list project-id="$PROJECT_ID" -o json | python3 -I -c 
   'import json,sys;d=[x for x in json.load(sys.stdin) if x["name"]=="'"$NAME"'"];print(d[0]["id"] if d else "")')
 if [ -z "$def" ]; then
   def=$(scw jobs definition create name="$NAME" cpu-limit=4000 memory-limit=12288 local-storage-capacity=8192 \
-        image-uri="$IMAGE" project-id="$PROJECT_ID" job-timeout=4h \
+        image-uri="$IMAGE" project-id="$PROJECT_ID" job-timeout=8h \
         description="expo-impregnation-jepa: one block-CV fold (scaleway/entrypoint.sh)" -o json |
         python3 -I -c 'import json,sys;print(json.load(sys.stdin)["id"])')
   scw jobs secret create job-definition-id="$def" \
