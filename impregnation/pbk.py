@@ -73,6 +73,33 @@ class PBK:
         self.C = np.einsum("nij,nj->ni", Phi, self.C) + Gam * r[:, None]
         return self.C
 
+    @classmethod
+    def panel(cls, rng, cfg, logKow_s, n):
+        """n individuals x S substances, flattened as i * S + s. Individual
+        variability of ke and khair = shared individual effect (share
+        pbk.iiv_shared_share of the variance, same for every substance of an
+        individual) + substance-specific effect."""
+        S = len(logKow_s)
+        P = cfg["pbk"]
+        sd, rho = P["iiv_sd"], P.get("iiv_shared_share", 0.5)
+        self = cls(rng, cfg, np.tile(np.asarray(logKow_s, float), n))
+        lk = np.tile(np.asarray(logKow_s, float), n)
+
+        def eff():
+            u = np.repeat(rng.normal(0, 1, n), S)
+            e = rng.normal(0, 1, n * S)
+            return np.exp(sd * (np.sqrt(rho) * u + np.sqrt(1 - rho) * e))
+        self.ke = P["ke_ref_per_h"] * 10.0 ** (P["ke_slope_logKow"] * (lk - 3.0)) * eff()
+        self.khair = P["khair_ref_per_h"] * 10.0 ** (P["khair_slope_logKow"] * (lk - 3.0)) * eff()
+        self.E = self.matrix()
+        self._cache = {}
+        return self
+
+    def set_rates(self, ke, khair):
+        self.ke, self.khair = np.asarray(ke, float), np.asarray(khair, float)
+        self.E = self.matrix()
+        self._cache = {}
+
     def rates_table(self, idx):
         return [dict(ka=self.ka[i], ke=self.ke[i], khair=self.khair[i], kdil=self.kdil[i])
                 for i in idx]

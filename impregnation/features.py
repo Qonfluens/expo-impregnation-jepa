@@ -112,15 +112,18 @@ def _window(a, cy, cx, half):
     return out
 
 
-def extract_patches(land, nest_xy, block, size_px, res_m, night, dtype="float16", sub_maps=None, sub_idx=None):
-    """Patches [N, C, size_px, size_px]; C = 6, or 7 with sub_maps (SubstanceMaps)
-    and sub_idx (substance of each individual)."""
+def extract_patches(land, nest_xy, block, size_px, res_m, night, dtype="float16", sub_maps=None, sub_idx=None,
+                    crop_channels=False):
+    """Patches [N, C, size_px, size_px]; C = 6, + 1 with sub_maps (SubstanceMaps)
+    and sub_idx (substance of each individual), + G with crop_channels: drift
+    footprint of each conventional crop (drift x [nearest treated crop = g]),
+    substance-blind; the model has to learn which crop matters for which substance."""
     f = int(round(res_m / land.cell_m))
     if f < 1 or abs(f * land.cell_m - res_m) > 1e-6:
         raise ValueError("patch resolution must be a multiple of the cell size")
     half = size_px * f // 2
     n = len(block)
-    n_ch = len(CHANNELS) + (sub_maps is not None)
+    n_ch = len(CHANNELS) + (sub_maps is not None) + (land.G if crop_channels else 0)
     out = np.empty((n, n_ch, size_px, size_px), dtype)
     hs_tab = land.hs_codes(night)
     lres = np.log(np.maximum(1.0, land.res_table))
@@ -128,6 +131,11 @@ def extract_patches(land, nest_xy, block, size_px, res_m, night, dtype="float16"
     iy = (nest_xy[:, 1] / land.cell_m).astype(int)
     hedge = land.c_hedge
     B, H, W = land.shape
+    def crop_fp(b):
+        dr = _window(land.drift[b], iy[i], ix[i], half).astype(np.float32)
+        nc = _window(land.near_crop[b], iy[i], ix[i], half)
+        return [dr * (nc == g) for g in range(land.G)]
+
     # block, then substance: the substance map is computed once per (block, substance)
     order = np.lexsort((sub_idx, block)) if sub_maps is not None else range(n)
     for i in order:
@@ -151,6 +159,7 @@ def extract_patches(land, nest_xy, block, size_px, res_m, night, dtype="float16"
                           _window(land.distractors[b, 0], iy[i], ix[i], half),
                           _window(land.distractors[b, 1], iy[i], ix[i], half)]
                          + ([_window(sub_maps(b, sub_idx[i]), iy[i], ix[i], half)] if sub_maps is not None else [])
+                         + (crop_fp(b) if crop_channels else [])
                          ).astype(np.float32)
         if f > 1:
             stack = stack.reshape(n_ch, size_px, f, size_px, f).mean(axis=(2, 4))

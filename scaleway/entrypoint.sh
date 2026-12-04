@@ -3,7 +3,8 @@
 # Environment:
 #   FOLD      test block (0..7)
 #   GEN_SET   generate.py --set overrides (default: patch.substance_channel=true)
-#   CV_ARGS   extra arguments of learn/run_cv.py (e.g. "--seeds 0 1 2")
+#   RUNNER    cv (default: run_cv.py + fit_stan_cv.R) or twoenc (learn/two_encoders.py, no Stan)
+#   CV_ARGS   extra arguments of the runner (e.g. "--seeds 0 1 2")
 #   NCORES    torch threads and Stan chains in parallel (default: all cores)
 #   BUCKET, PREFIX  destination s3://BUCKET/PREFIX/ (if BUCKET is empty, nothing is copied)
 #   AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY  Object Storage keys (job secrets)
@@ -18,11 +19,18 @@ cd /opt/expo
   echo "== generate ($(date -u +%FT%TZ))"
   # shellcheck disable=SC2086
   /opt/venv/bin/python generate.py --no-r --set ${GEN_SET:-patch.substance_channel=true} --out /tmp/data &&
-  echo "== run_cv fold $FOLD ($(date -u +%FT%TZ))" &&
-  # shellcheck disable=SC2086
-  /opt/venv/bin/python learn/run_cv.py --data /tmp/data --out "$OUT/cv" --folds "$FOLD" --threads "$NC" ${CV_ARGS:-} &&
-  echo "== fit_stan_cv fold $FOLD ($(date -u +%FT%TZ))" &&
-  Rscript learn/fit_stan_cv.R meta=/tmp/data/metadata.csv cv="$OUT/cv" folds="$FOLD" chains=4
+  if [ "${RUNNER:-cv}" = "twoenc" ]; then
+    echo "== two_encoders fold $FOLD ($(date -u +%FT%TZ))" &&
+    # shellcheck disable=SC2086
+    /opt/venv/bin/python learn/two_encoders.py --data /tmp/data --out "$OUT/cv" --folds "$FOLD" --threads "$NC" ${CV_ARGS:-} &&
+    cp "$OUT/cv/args.json" "$OUT/cv/fold_$FOLD/"
+  else
+    echo "== run_cv fold $FOLD ($(date -u +%FT%TZ))" &&
+    # shellcheck disable=SC2086
+    /opt/venv/bin/python learn/run_cv.py --data /tmp/data --out "$OUT/cv" --folds "$FOLD" --threads "$NC" ${CV_ARGS:-} &&
+    echo "== fit_stan_cv fold $FOLD ($(date -u +%FT%TZ))" &&
+    Rscript learn/fit_stan_cv.R meta=/tmp/data/metadata.csv cv="$OUT/cv" folds="$FOLD" chains=4
+  fi
 } > "$LOG" 2>&1
 status=$?
 echo "== exit $status ($(date -u +%FT%TZ))" >> "$LOG"

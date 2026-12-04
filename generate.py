@@ -141,8 +141,14 @@ def run_simulated(cfg, land, subst, mov, eng, sub_idx, nights, obs_maps=None, lo
             out = state == NEST                                    # at the nest: not exposed
             dep = np.where(out, 0.0, deposit(land, mov.block, mov.x, mov.y, load, sub_idx, bg))
             dep_obs = np.where(out, 0.0, analyst_deposit(land, obs_maps, mov.block, mov.x, mov.y, sub_idx))
+            dep_panel = None
+            if eng.panel is not None:                              # every substance at the same positions
+                dep_panel = np.stack([np.where(out, 0.0, deposit(land, mov.block, mov.x, mov.y, load,
+                                                                 np.full(n, s), subst.background[s]))
+                                      for s in range(subst.n)], 1)
             eng.step(t, dtm, np.stack([mov.x - mov.nest[:, 0], mov.y - mov.nest[:, 1]], 1),
-                     mov.hs_at(mov.x, mov.y, night), mov.hedge_at(mov.x, mov.y), moved, dep, contact, dep_obs)
+                     mov.hs_at(mov.x, mov.y, night), mov.hedge_at(mov.x, mov.y), moved, dep, contact, dep_obs,
+                     dep_panel)
             st["pause"] += state == 1
         st["dist"] += mov.dist_night
         st["dmax"] = np.maximum(st["dmax"], mov.max_d_nest)
@@ -322,15 +328,17 @@ def main():
                 missing[b] = z > np.quantile(z, 1.0 - SM["missing_share"])
         sub_maps = SubstanceMaps(land, load_mean, subst.background, cfg["landscape"]["ppp_obs_noise_sd"], cfg["seed"],
                                  missing, index)
-    channels = CHANNELS + ([SUB_CHANNEL] if sub_maps is not None else [])
+    crop_ch = bool(P.get("crop_channels"))
+    channels = CHANNELS + ([SUB_CHANNEL] if sub_maps is not None else []) + \
+        ([f"crop_{c}" for c in cfg["landscape"]["crops"]] if crop_ch else [])
     patches = coarse = None
     if not a.metadata_only:
         patches = extract_patches(land, nest_xy, block, P["size_px"], P["res_m"], mid, P.get("dtype", "float32"),
-                                  sub_maps, sub_idx)
+                                  sub_maps, sub_idx, crop_ch)
         C = P.get("coarse")
         if C and not a.no_coarse:
             coarse = extract_patches(land, nest_xy, block, C["size_px"], C["res_m"], mid, P.get("dtype", "float32"),
-                                     sub_maps, sub_idx)
+                                     sub_maps, sub_idx, crop_ch)
     buffers = mind_buffers(land, nest_xy, block, P["buffers_m"], P.get("buffer_res_m", {}))
     if sub_maps is not None:
         buffers.update(substance_buffers(land, nest_xy, block, sub_idx, P["buffers_m"],
@@ -342,7 +350,16 @@ def main():
     # the profiles of the cross-check individuals are recorded in any case (cheap)
     rec = list(range(n)) if a.pbk_backend == "rpbk" else \
         sorted(r_chk.choice(n, n_chk, replace=False).tolist()) if (n_chk and not a.no_r) else []
-    eng = Engine(n, 24 * cfg["nights"], pbk, cfg["pbk"]["conc_scale"], rec)
+    panel = None
+    Mm = cfg["measurement"]
+    if Mm.get("panel"):
+        if replay:
+            sys.exit("measurement.panel is not implemented for replayed tracks")
+        # hair of EVERY substance per individual; the primary substance uses the panel's rates
+        panel = PBK.panel(np.random.default_rng([cfg["seed"], 10]), cfg, subst.logKow, n)
+        j = np.arange(n) * subst.n + sub_idx
+        pbk.set_rates(panel.ke[j], panel.khair[j])
+    eng = Engine(n, 24 * cfg["nights"], pbk, cfg["pbk"]["conc_scale"], rec, panel)
     obs_maps = sub_maps.stack(subst.n) if sub_maps is not None else None    # analyst world, along tracks
     if replay:
         stats = run_replay(cfg, land, subst, eng, sub_idx, times, xy, present, night_of, nest_xy, obs_maps,
@@ -382,7 +399,6 @@ def main():
             hair = h_r
         tick("rpbk")
 
-    Mm = cfg["measurement"]
     log_true = np.log(hair)
     log_meas = log_true + r_meas.normal(0, Mm["analytic_sd_log"], n)
     lod = np.empty(n)
@@ -393,6 +409,26 @@ def main():
     lod *= np.exp(r_meas.normal(0, Mm["lod_iiv_sd_log"], n))
     cens = log_meas < np.log(lod)
     log_obs = np.where(cens, np.log(lod), log_meas)
+    panel_rows = None
+    if panel is not None:
+        # panel measurement: own noise, one LOD per substance (censor_target quantile) x sample variability
+        r_pm = np.random.default_rng([cfg["seed"], 11])
+        S_ = subst.n
+        pt = np.log(panel.C[:, 2] * scale).reshape(n, S_)
+        pm = pt + r_pm.normal(0, Mm["analytic_sd_log"], (n, S_))
+        plod = np.exp(np.quantile(pm, Mm["censor_target"], axis=0))[None, :] * \
+            np.exp(r_pm.normal(0, Mm["lod_iiv_sd_log"], (n, S_)))
+        pc = pm < np.log(plod)
+        po = np.where(pc, np.log(plod), pm)
+        # the primary substance of metadata.csv is the panel value
+        ii = np.arange(n)
+        log_true, log_obs, cens, lod = pt[ii, sub_idx], po[ii, sub_idx], pc[ii, sub_idx], plod[ii, sub_idx]
+        pext = eng.ext_panel / cfg["nights"]
+        panel_rows = [dict(id=i, block=int(block[i]), substance=subst.names[s_], log_conc_true=pt[i, s_],
+                           log_conc_obs=po[i, s_], is_censored=int(pc[i, s_]), lod=plod[i, s_],
+                           ext_exposure_mean=pext[i, s_], ke_per_h=panel.ke[i * S_ + s_],
+                           khair_per_h=panel.khair[i * S_ + s_])
+                      for i in range(n) for s_ in range(S_)]
 
     # ---------------------------------------------------------------- write
     if patches is not None:
@@ -423,6 +459,8 @@ def main():
                    is_censored=int(cens[i]), lod=lod[i])
         rows.append(row)
     write_csv(out / "metadata.csv", rows)
+    if panel_rows:
+        write_csv(out / "hair_panel.csv", panel_rows)
     write_csv(out / "substances.csv", subst.table())
     write_csv(out / "blocks.csv", land.blocks)
     for arr, name, res in ((patches, "patch_channels.json", P["res_m"]),

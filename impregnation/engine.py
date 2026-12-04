@@ -18,9 +18,14 @@ TRAJ_CHANNELS = ["x_rel_m", "y_rel_m", "hs", "hedge", "active",
 
 
 class Engine:
-    def __init__(self, n, n_bins, pbk, conc_scale, record_ids=()):
+    def __init__(self, n, n_bins, pbk, conc_scale, record_ids=(), panel=None):
+        """panel: optional PBK of n x S (individual, substance) pairs, flattened
+        i * S + s, driven by the deposit of every substance at the same positions."""
         self.n, self.T = n, n_bins
         self.pbk, self.scale = pbk, conc_scale
+        self.panel = panel
+        self.r_panel = None
+        self.ext_panel = None
         self.traj = np.zeros((n, n_bins, len(TRAJ_CHANNELS)), np.float32)
         self.cnt = np.zeros(n_bins, np.int64)
         self.t = 0
@@ -32,6 +37,9 @@ class Engine:
         while self.t < t1:
             nxt = min(t1, (self.t // 60 + 1) * 60)
             self.pbk.step(r, (nxt - self.t) / 60.0)
+            if self.panel is not None:
+                rp = self.r_panel if self.r_panel is not None else np.zeros(self.panel.C.shape[0])
+                self.panel.step(rp, (nxt - self.t) / 60.0)
             b = min((nxt - 1) // 60, self.T - 1)
             self.traj[:, b, 6] = self.pbk.C[:, 1] * self.scale
             self.traj[:, b, 7] = self.pbk.C[:, 2] * self.scale
@@ -44,10 +52,16 @@ class Engine:
                     p.append((self.t / 60.0, 0.0))
             self._advance(np.zeros(self.n), t1)
 
-    def step(self, t, dt, rel_xy, hs, hedge, moving, dep, contact=1.0, dep_obs=None):
-        """One step [t, t+dt) at the position reached; dep = external deposit."""
+    def step(self, t, dt, rel_xy, hs, hedge, moving, dep, contact=1.0, dep_obs=None, dep_panel=None):
+        """One step [t, t+dt) at the position reached; dep = external deposit;
+        dep_panel (n, S) = deposit of every substance (panel only)."""
         self.zero_until(t)
         r = contact * dep
+        if self.panel is not None:
+            self.r_panel = (contact * dep_panel).reshape(-1)
+            if self.ext_panel is None:
+                self.ext_panel = np.zeros(dep_panel.shape)
+            self.ext_panel += dep_panel * dt / 60.0
         for i, p in self.profiles.items():
             p.append((t / 60.0, float(r[i])))
         b = min(t // 60, self.T - 1)
@@ -61,6 +75,7 @@ class Engine:
         self.cnt[b] += 1
         self.ext_tot += dep * dt / 60.0
         self._advance(r, t + dt)
+        self.r_panel = None
 
     def finish(self, t_end, hs_nest, hedge_nest):
         self.zero_until(t_end)
