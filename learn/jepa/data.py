@@ -15,6 +15,9 @@ import torch
 
 TAB_COLS = ["logKow", "logKoa", "log_DT50", "sex_M"]   # + species one-hot (dropped when constant)
 PRIVILEGED_CHANNELS = ["c_central", "c_hair"]          # internal concentrations: c_hair(end) IS the label
+# deposit along the track: "true" = from the simulator's true deposit field (ext_deposit);
+# "analyst" = read from the analyst's map (ext_deposit_obs), what a simulator fed with real inputs records
+DEPOSIT_CHANNELS = {"true": "ext_deposit", "analyst": "ext_deposit_obs"}
 
 
 def read_meta(path):
@@ -72,7 +75,7 @@ class Prepared:
     coarse=True the 512 m patch (patches_coarse.npy) is loaded too; it is fed
     to the models only while `use_coarse` is True."""
 
-    def __init__(self, data_dir, split_args, log=print, coarse=False):
+    def __init__(self, data_dir, split_args, log=print, coarse=False, target_deposit="true"):
         d = Path(data_dir)
         self.meta = read_meta(d / "metadata.csv")
         self.n = len(self.meta["id"])
@@ -112,7 +115,12 @@ class Prepared:
         ch = json.loads((d / "trajectories_channels.json").read_text())["channels"]
         tj[:, :, ch.index("x_rel_m")] /= 50.0
         tj[:, :, ch.index("y_rel_m")] /= 50.0
-        for c in ("ext_deposit", "c_central", "c_hair"):
+        if target_deposit not in DEPOSIT_CHANNELS or DEPOSIT_CHANNELS[target_deposit] not in ch:
+            raise ValueError(f"target_deposit={target_deposit!r}: channel not in the data (regenerate with generate.py)")
+        self.target_deposit = target_deposit
+        for c in ("ext_deposit", "c_central", "c_hair", "ext_deposit_obs"):
+            if c not in ch:
+                continue
             k = ch.index(c)
             v = tj[tr][:, :, k]
             ref = np.median(v[v > 0]) if (v > 0).any() else 1.0
@@ -137,8 +145,10 @@ class Prepared:
             f"test {len(self.split.test)} ; censored in train {self.cens[tr].mean():.0%}")
 
     def set_target_view(self, drop=()):
-        """Target view = trajectory channels minus `drop` (e.g. PRIVILEGED_CHANNELS)."""
-        keep = [k for k, c in enumerate(self.traj_channels) if c not in drop]
+        """Target view = trajectory channels minus `drop` (e.g. PRIVILEGED_CHANNELS), with
+        one deposit channel only: the one chosen by target_deposit."""
+        other = [c for k, c in DEPOSIT_CHANNELS.items() if k != self.target_deposit]
+        keep = [k for k, c in enumerate(self.traj_channels) if c not in drop and c not in other]
         self.target_channels = [self.traj_channels[k] for k in keep]
         self.traj = np.ascontiguousarray(self.traj_full[:, keep, :])
 

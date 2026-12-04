@@ -54,6 +54,9 @@ def parse():
                    help="label budgets (0 = whole training pool)")
     p.add_argument("--variants", nargs="+", default=["honest", "privileged", "multiscale"])
     p.add_argument("--no-cnn", action="store_true")
+    p.add_argument("--target-deposit", choices=["true", "analyst"], default="true",
+                   help="deposit channel of the JEPA target view: from the true deposit field, or read "
+                        "from the analyst's map along the same tracks (ext_deposit_obs)")
     p.add_argument("--split-seed", type=int, default=20261203)
     # training hyper-parameters (same defaults as train_jepa.py)
     p.add_argument("--epochs", type=int, default=25)
@@ -78,7 +81,7 @@ def write_csv(path, rows):
 
 def run_fold(a, k, n_blocks, out, log):
     val = (k + 1) % n_blocks
-    D = Prepared(a.data, ([k], [val]), log, coarse="multiscale" in a.variants)
+    D = Prepared(a.data, ([k], [val]), log, coarse="multiscale" in a.variants, target_deposit=a.target_deposit)
     pool, test = D.split.train, D.split.test
     ids = D.meta["id"].astype(int)
     rng = np.random.default_rng([a.split_seed, k])

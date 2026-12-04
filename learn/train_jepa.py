@@ -71,6 +71,8 @@ def parse():
     p.add_argument("--out", default=str(HERE / "outputs"))
     p.add_argument("--test-blocks", type=int, nargs="+", default=[7])
     p.add_argument("--val-blocks", type=int, nargs="+", default=[6])
+    p.add_argument("--target-deposit", choices=["true", "analyst"], default="true",
+                   help="deposit channel of the JEPA target view (see run_cv.py)")
     p.add_argument("--seeds", type=int, nargs="+", default=[0, 1, 2])
     p.add_argument("--epochs", type=int, default=25)
     p.add_argument("--sup-epochs", type=int, default=25)
@@ -241,7 +243,7 @@ def main():
         lines.append(s)
 
     log("Part A — JEPA + supervised CNN (CPU, %d threads)" % a.threads)
-    D = Prepared(a.data, (a.test_blocks, a.val_blocks), log, coarse=a.multiscale)
+    D = Prepared(a.data, (a.test_blocks, a.val_blocks), log, coarse=a.multiscale, target_deposit=a.target_deposit)
     D.use_coarse = a.multiscale
     drop = list(a.drop_target_channels) + ([] if a.privileged_targets else PRIVILEGED_CHANNELS)
     D.set_target_view(drop)

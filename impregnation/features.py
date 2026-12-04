@@ -69,6 +69,29 @@ class SubstanceMaps:
             self._key = (b, s)
         return self._map
 
+    def stack(self, n_sub, dtype=np.float16):
+        """All maps (B, S, H, W), for point lookups along tracks (analyst_deposit)."""
+        B, H, W = self.land.shape
+        out = np.empty((B, n_sub, H, W), dtype)
+        for b in range(B):
+            for s in range(n_sub):
+                out[b, s] = self(b, s)
+        return out
+
+
+def analyst_deposit(land, maps, block, x, y, sub_idx):
+    """Deposit read from the analyst's map at (x, y): maps (B, S, H, W) from
+    SubstanceMaps.stack, or None to use ppp_obs (substance-blind map)."""
+    B, H, W = land.shape
+    ix = np.clip((x / land.cell_m).astype(np.int64), 0, W - 1)
+    iy = np.clip((y / land.cell_m).astype(np.int64), 0, H - 1)
+    inside = (x >= 0) & (x < W * land.cell_m) & (y >= 0) & (y < H * land.cell_m)
+    if maps is None:
+        v = land.ppp_obs[block, iy, ix]
+    else:
+        v = maps[block, sub_idx, iy, ix]
+    return np.where(inside, v.astype(np.float64), 0.0)
+
 
 def _window(a, cy, cx, half):
     """a[cy-half:cy+half, cx-half:cx+half] with zero padding outside."""

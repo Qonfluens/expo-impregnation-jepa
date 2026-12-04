@@ -42,7 +42,7 @@ from impregnation import __version__                                   # noqa: E
 from impregnation.backends import detect                               # noqa: E402
 from impregnation.engine import TRAJ_CHANNELS, Engine, deposit         # noqa: E402
 from impregnation.features import (CHANNELS, SUB_CHANNEL, SubstanceMaps, extract_patches,  # noqa: E402
-                                   mind_buffers, substance_buffers)
+                                   analyst_deposit, mind_buffers, substance_buffers)
 from impregnation.landscape import add_observed_layers, build_landscape, gaussian_field  # noqa: E402
 from impregnation.movement import NEST, MulotLite, place_nests  # noqa: E402
 from impregnation.mulot_io import read_mulot_trajectories, replay_arrays  # noqa: E402
@@ -116,7 +116,7 @@ def load_config(a):
 
 
 # --------------------------------------------------------------------------
-def run_simulated(cfg, land, subst, mov, eng, sub_idx, nights):
+def run_simulated(cfg, land, subst, mov, eng, sub_idx, nights, obs_maps=None):
     """Simplified MULOT, night after night (civil dusk to civil dawn)."""
     M = cfg["movement"]
     dtm = M["step_min"]
@@ -138,8 +138,9 @@ def run_simulated(cfg, land, subst, mov, eng, sub_idx, nights):
             load = subst.load((t + 720 + dtm / 2) / 1440.0)      # day 0 = start day at 00:00
             out = state == NEST                                    # at the nest: not exposed
             dep = np.where(out, 0.0, deposit(land, mov.block, mov.x, mov.y, load, sub_idx, bg))
+            dep_obs = np.where(out, 0.0, analyst_deposit(land, obs_maps, mov.block, mov.x, mov.y, sub_idx))
             eng.step(t, dtm, np.stack([mov.x - mov.nest[:, 0], mov.y - mov.nest[:, 1]], 1),
-                     mov.hs_at(mov.x, mov.y, night), mov.hedge_at(mov.x, mov.y), moved, dep, contact)
+                     mov.hs_at(mov.x, mov.y, night), mov.hedge_at(mov.x, mov.y), moved, dep, contact, dep_obs)
             st["pause"] += state == 1
         st["dist"] += mov.dist_night
         st["dmax"] = np.maximum(st["dmax"], mov.max_d_nest)
@@ -161,7 +162,7 @@ def run_simulated(cfg, land, subst, mov, eng, sub_idx, nights):
             "returns_per_night": st["returns"] / nn}
 
 
-def run_replay(cfg, land, subst, eng, sub_idx, times, xy, present, night_of, nest):
+def run_replay(cfg, land, subst, eng, sub_idx, times, xy, present, night_of, nest, obs_maps=None):
     """Replay of real MULOT tracks: each record = a 10-min step at its position."""
     dtm = cfg["movement"]["step_min"]
     n = xy.shape[1]
@@ -182,12 +183,13 @@ def run_replay(cfg, land, subst, eng, sub_idx, times, xy, present, night_of, nes
         mv = present[k] & (step > 0)
         load = subst.load((t + 720 + dtm / 2) / 1440.0)
         dep = np.where(present[k], deposit(land, block, x, y, load, sub_idx, bg), 0.0)
+        dep_obs = np.where(present[k], analyst_deposit(land, obs_maps, block, x, y, sub_idx), 0.0)
         ix = np.clip((x / land.cell_m).astype(int), 0, W - 1)
         iy = np.clip((y / land.cell_m).astype(int), 0, H - 1)
         flat = iy * W + ix
         night = int(night_of[k])
         eng.step(int(t), dtm, np.stack([x - nest[:, 0], y - nest[:, 1]], 1),
-                 land.hs_at_flat(flat, night), code[flat] == land.c_hedge, mv, dep, contact)
+                 land.hs_at_flat(flat, night), code[flat] == land.c_hedge, mv, dep, contact, dep_obs)
         dist += np.where(present[k], step, 0)
         dmax = np.maximum(dmax, np.where(present[k], np.hypot(x - nest[:, 0], y - nest[:, 1]), 0))
         moving += mv
@@ -324,15 +326,16 @@ def main():
     rec = list(range(n)) if a.pbk_backend == "rpbk" else \
         sorted(r_chk.choice(n, n_chk, replace=False).tolist()) if (n_chk and not a.no_r) else []
     eng = Engine(n, 24 * cfg["nights"], pbk, cfg["pbk"]["conc_scale"], rec)
+    obs_maps = sub_maps.stack(subst.n) if sub_maps is not None else None    # analyst world, along tracks
     if replay:
-        stats = run_replay(cfg, land, subst, eng, sub_idx, times, xy, present, night_of, nest_xy)
+        stats = run_replay(cfg, land, subst, eng, sub_idx, times, xy, present, night_of, nest_xy, obs_maps)
         start_date = None
     else:
         S = cfg["site"]
         nights = civil_nights(cfg["start_date"], cfg["nights"], S["lat"], S["lon"], S["utc_offset_h"],
                               cfg["movement"]["step_min"])
         mov = MulotLite(r_mov, cfg, land, block, nest_xy, sex)
-        stats = run_simulated(cfg, land, subst, mov, eng, sub_idx, nights)
+        stats = run_simulated(cfg, land, subst, mov, eng, sub_idx, nights, obs_maps)
         start_date = cfg["start_date"]
     t_end = 24 * 60 * cfg["nights"]
     B, H, W = land.shape
@@ -341,6 +344,7 @@ def main():
     hs_nest = land.hs_at_flat(fl, mid)
     hedge_nest = land.code.reshape(-1)[fl] == land.c_hedge
     traj = eng.finish(t_end, hs_nest, hedge_nest)
+    del obs_maps
     tick("movement_exposure_pbk")
 
     back = fut_back.result()

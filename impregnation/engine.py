@@ -11,7 +11,10 @@ from __future__ import annotations
 import numpy as np
 
 TRAJ_CHANNELS = ["x_rel_m", "y_rel_m", "hs", "hedge", "active",
-                 "ext_deposit", "c_central", "c_hair"]
+                 "ext_deposit", "c_central", "c_hair", "ext_deposit_obs"]
+# ext_deposit_obs: the deposit an analyst's map gives at the same positions (substance map
+# if patch.substance_channel, else ppp_obs; time-averaged). It does not drive the PBK: it is
+# what a movement simulator fed with real inputs would record, for the JEPA target view.
 
 
 class Engine:
@@ -41,7 +44,7 @@ class Engine:
                     p.append((self.t / 60.0, 0.0))
             self._advance(np.zeros(self.n), t1)
 
-    def step(self, t, dt, rel_xy, hs, hedge, moving, dep, contact=1.0):
+    def step(self, t, dt, rel_xy, hs, hedge, moving, dep, contact=1.0, dep_obs=None):
         """One step [t, t+dt) at the position reached; dep = external deposit."""
         self.zero_until(t)
         r = contact * dep
@@ -53,6 +56,8 @@ class Engine:
         self.traj[:, b, 3] += hedge
         self.traj[:, b, 4] += moving
         self.traj[:, b, 5] += dep
+        if dep_obs is not None:
+            self.traj[:, b, 8] += dep_obs
         self.cnt[b] += 1
         self.ext_tot += dep * dt / 60.0
         self._advance(r, t + dt)
@@ -62,10 +67,12 @@ class Engine:
         tr = self.traj
         has = self.cnt > 0
         tr[:, has, 2:6] /= self.cnt[has][None, :, None]
+        tr[:, has, 8] /= self.cnt[has][None, :]
         tr[:, ~has, 0:2] = 0.0
         tr[:, ~has, 2] = hs_nest[:, None]
         tr[:, ~has, 3] = hedge_nest[:, None]
         tr[:, ~has, 4:6] = 0.0
+        tr[:, ~has, 8] = 0.0
         return tr
 
 
