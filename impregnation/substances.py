@@ -61,6 +61,43 @@ class Substances:
         val = np.where(past, np.exp(-self.k_diss[None, :, None] * np.where(past, age, 0.0)), 0.0)
         return val.sum(axis=2)
 
+    def analyst_mean_load(self, rng, cfg, M) -> np.ndarray:
+        """Mean load (G, S) over the exposure window as an analyst would compute it
+        from imperfect records (config patch.substance_map, dict M):
+          date_sd_days  Gaussian error on each application date;
+          dates_known   false: only the number of applications per crop is known,
+                        dates assumed uniform over the season;
+          use           "crop": which crop receives which substance is known;
+                        "region": only the regional total per substance (same load
+                        on every crop);
+          load_log_sd   log-normal error on the assumed dose per (crop, substance).
+        With the defaults, the true mean load."""
+        nights = cfg["nights"]
+        t = np.arange(nights) + 1.0                                   # midnight of each night
+        t0, t1 = cfg["substances"]["season_start_day"], nights
+        k = self.k_diss[None, :, None, None]
+        if M.get("dates_known", True):
+            app = self.app_days.copy()
+            sd = M.get("date_sd_days", 0.0)
+            if sd > 0:
+                app = app + rng.normal(0.0, sd, app.shape)            # NaN (no application) stays NaN
+            age = t[None, None, None, :] - app[..., None]             # (G,S,A,T)
+            past = age >= 0                                           # False for NaN
+            val = np.where(past, np.exp(-k * np.where(past, age, 0.0)), 0.0)
+            L = val.sum(axis=2).mean(axis=-1)                         # (G,S)
+        else:
+            grid = np.linspace(t0, t1, 400)[None, None, :, None]      # uniform application date
+            age = t[None, None, None, :] - grid
+            past = age >= 0
+            one = np.where(past, np.exp(-k * np.where(past, age, 0.0)), 0.0).mean(axis=(2, 3))  # (1,S)
+            L = self.n_app * one
+        if M.get("use", "crop") == "region":
+            L = np.broadcast_to(L.mean(axis=0, keepdims=True), L.shape).copy()
+        lsd = M.get("load_log_sd", 0.0)
+        if lsd > 0:
+            L = L * np.exp(rng.normal(0.0, lsd, L.shape))
+        return L
+
     def treatment_intensity(self) -> np.ndarray:
         """Number of applications per crop over the season (all substances):
         what an IFT- or sales-based map shows."""

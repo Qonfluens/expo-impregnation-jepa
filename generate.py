@@ -43,7 +43,7 @@ from impregnation.backends import detect                               # noqa: E
 from impregnation.engine import TRAJ_CHANNELS, Engine, deposit         # noqa: E402
 from impregnation.features import (CHANNELS, SUB_CHANNEL, SubstanceMaps, extract_patches,  # noqa: E402
                                    mind_buffers, substance_buffers)
-from impregnation.landscape import add_observed_layers, build_landscape  # noqa: E402
+from impregnation.landscape import add_observed_layers, build_landscape, gaussian_field  # noqa: E402
 from impregnation.movement import NEST, MulotLite, place_nests  # noqa: E402
 from impregnation.mulot_io import read_mulot_trajectories, replay_arrays  # noqa: E402
 from impregnation.pbk import PBK                                       # noqa: E402
@@ -290,9 +290,19 @@ def main():
     mid = cfg["nights"] // 2
     sub_maps = None
     if P.get("substance_channel"):
-        # mean load of each (crop, substance) over the exposure window (one value per night, at midnight)
-        load_mean = np.mean([subst.load(d + 1.0) for d in range(cfg["nights"])], axis=0)
-        sub_maps = SubstanceMaps(land, load_mean, subst.background, cfg["landscape"]["ppp_obs_noise_sd"], cfg["seed"])
+        # mean load of each (crop, substance) over the exposure window, as the analyst knows it
+        SM = P.get("substance_map", {})
+        r_an = np.random.default_rng([cfg["seed"], 8])           # own stream: the truth is unchanged
+        load_mean = subst.analyst_mean_load(r_an, cfg, SM)
+        missing = None
+        if SM.get("missing_share", 0.0) > 0:
+            sc = SM.get("missing_scale_m", 150.0) / land.cell_m
+            missing = np.empty(land.shape, bool)
+            for b in range(land.shape[0]):
+                z = gaussian_field(r_an, land.shape[1:], sc)
+                missing[b] = z > np.quantile(z, 1.0 - SM["missing_share"])
+        sub_maps = SubstanceMaps(land, load_mean, subst.background, cfg["landscape"]["ppp_obs_noise_sd"], cfg["seed"],
+                                 missing)
     channels = CHANNELS + ([SUB_CHANNEL] if sub_maps is not None else [])
     patches = coarse = None
     if not a.metadata_only:

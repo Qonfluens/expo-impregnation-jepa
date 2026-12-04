@@ -6,12 +6,13 @@
 ARG BASE=rocker/r-ver:4.5.2
 FROM ${BASE}
 
-RUN apt-get update && apt-get install -y --no-install-recommends python3 python3-venv rclone ca-certificates \
+RUN apt-get update && apt-get install -y --no-install-recommends python3 python3-venv rclone ca-certificates libtbb12 \
     && rm -rf /var/lib/apt/lists/* \
     && install2.r --error --skipinstalled --ncpus -1 rstan StanHeaders posterior \
-    && Rscript -e 'cat(system.file("lib", package = "RcppParallel"), "\n")' > /etc/ld.so.conf.d/rcppparallel.conf \
-    && ldconfig
-# (models compiled at run time by rstan link to RcppParallel's libtbb.so: make it findable)
+    && mkdir -p /opt/tbb && ln -s /usr/lib/x86_64-linux-gnu/libtbb.so.12 /opt/tbb/libtbb.so
+# models compiled at run time by rstan need "libtbb.so" with the oneTBB (2021) symbols of
+# the StanHeaders headers; RcppParallel's libtbb.so is a linker script to the older TBB 2019
+ENV LD_LIBRARY_PATH=/opt/tbb
 RUN python3 -m venv /opt/venv \
     && /opt/venv/bin/pip install --no-cache-dir numpy scipy \
     && /opt/venv/bin/pip install --no-cache-dir torch --index-url https://download.pytorch.org/whl/cpu

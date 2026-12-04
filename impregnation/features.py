@@ -38,14 +38,17 @@ class SubstanceMaps:
                  treated crop over the exposure window + regional background_s)
                 x the same local log-normal bias as ppp_obs + Gaussian noise.
 
-    The mean load is the average of Substances.load over the nights (the true
-    dissipation; the analyst is assumed to know application dates and DT50).
+    The mean load comes from Substances.analyst_mean_load: by default the true
+    calendar and dissipation (best case); config patch.substance_map degrades it
+    (date errors, unknown dates, regional use only, dose errors) and can blank
+    out a share of the treated area (missing_share, parcel-scale patches).
     The bias field is the one of ppp_obs (same map quality); the noise has its
     own generator per (block, substance), so the landscape, the tracks and the
     hair values are unchanged with or without this channel."""
 
-    def __init__(self, land, load_gs, background, noise_sd, seed):
+    def __init__(self, land, load_gs, background, noise_sd, seed, missing=None):
         self.land = land
+        self.missing = missing          # (B,H,W) bool: treated area absent from the analyst's records
         self.load = np.vstack([np.asarray(load_gs, np.float32),
                                np.zeros((1, load_gs.shape[1]), np.float32)])   # row -1 -> 0
         self.bg = np.asarray(background, np.float32)
@@ -56,7 +59,10 @@ class SubstanceMaps:
     def __call__(self, b, s):
         if self._key != (b, s):
             L = self.land
-            ti = L.drift[b].astype(np.float32) * self.load[L.near_crop[b], s] + self.bg[s]
+            ti = L.drift[b].astype(np.float32) * self.load[L.near_crop[b], s]
+            if self.missing is not None:
+                ti[self.missing[b]] = 0.0
+            ti += self.bg[s]
             rng = np.random.default_rng([self.seed, 7, b, s])
             noise = self.noise_sd * ti.mean() * rng.standard_normal(ti.shape, dtype=np.float32)
             self._map = np.clip(ti * L.ppp_bias[b].astype(np.float32) + noise, 0.0, None)
