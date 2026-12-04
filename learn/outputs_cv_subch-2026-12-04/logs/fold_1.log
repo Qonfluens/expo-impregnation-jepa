@@ -1,0 +1,58 @@
+== generate (2026-12-04T11:07:54Z)
+2000 individuals, 8 blocks, 30 nights (simplified MULOT) -> /tmp/data
+  patches (2000, 7, 128, 128), coarse (2000, 7, 64, 64), trajectories (2000, 720, 8), censored 24.9%
+  backends: rPBK=None spacemodR=None MULOT=absent
+  timing (s): landscape 21.26, nests_patches_buffers 61.03, movement_exposure_pbk 16.31, write 9.17 | total 107.76
+== run_cv fold 1 (2026-12-04T11:09:43Z)
+  tabular: dropped constant columns ['species_Apodemus_sylvaticus'] (one species only: the encoding is kept for multi-species data, it carries no information here)
+  data: N=2000, patches (2000, 7, 128, 128) float16 ['hs', 'hedge', 'ppp_obs', 'log_resist', 'distract_1', 'distract_2', 'ppp_sub_obs'], trajectories (2000, 8, 720) (as [N, C, T]), tabular ['logKow', 'logKoa', 'log_DT50', 'sex_M']
+  split by block: train 1500 (blocks [0, 3, 4, 5, 6, 7]), val 250, test 250 ; censored in train 25%
+  fold 1: JEPA honest seed 0 (target ['x_rel_m', 'y_rel_m', 'hs', 'hedge', 'active', 'ext_deposit'])
+    seed 0 epoch   1: pred MSE train 0.050 val 0.138 | s_hat min var 0.024 eff.rank 3.04/8 | s_y min var 0.000 eff.rank 5.71/8
+    seed 0 epoch   5: pred MSE train 0.116 val 0.086 | s_hat min var 0.076 eff.rank 3.16/8 | s_y min var 0.010 eff.rank 4.34/8
+    seed 0 epoch  10: pred MSE train 0.058 val 0.047 | s_hat min var 0.173 eff.rank 3.67/8 | s_y min var 0.089 eff.rank 4.15/8
+    seed 0 epoch  15: pred MSE train 0.063 val 0.079 | s_hat min var 0.322 eff.rank 4.51/8 | s_y min var 0.232 eff.rank 4.69/8
+    seed 0 epoch  20: pred MSE train 0.065 val 0.091 | s_hat min var 0.395 eff.rank 4.70/8 | s_y min var 0.338 eff.rank 5.09/8
+    seed 0 epoch  25: pred MSE train 0.056 val 0.089 | s_hat min var 0.393 eff.rank 4.71/8 | s_y min var 0.352 eff.rank 5.22/8
+  fold 1: JEPA honest seed 1 (target ['x_rel_m', 'y_rel_m', 'hs', 'hedge', 'active', 'ext_deposit'])
+    seed 1 epoch   1: pred MSE train 0.040 val 0.083 | s_hat min var 0.026 eff.rank 3.36/8 | s_y min var 0.000 eff.rank 5.29/8
+    seed 1 epoch   5: pred MSE train 0.120 val 0.161 | s_hat min var 0.145 eff.rank 3.26/8 | s_y min var 0.018 eff.rank 3.70/8
+    seed 1 epoch  10: pred MSE train 0.067 val 0.069 | s_hat min var 0.266 eff.rank 3.65/8 | s_y min var 0.125 eff.rank 3.63/8
+    seed 1 epoch  15: pred MSE train 0.049 val 0.042 | s_hat min var 0.260 eff.rank 3.99/8 | s_y min var 0.212 eff.rank 3.85/8
+    seed 1 epoch  20: pred MSE train 0.041 val 0.043 | s_hat min var 0.321 eff.rank 4.28/8 | s_y min var 0.278 eff.rank 4.05/8
+    seed 1 epoch  25: pred MSE train 0.060 val 0.101 | s_hat min var 0.324 eff.rank 4.75/8 | s_y min var 0.306 eff.rank 4.56/8
+  fold 1: JEPA privileged seed 0 (target ['x_rel_m', 'y_rel_m', 'hs', 'hedge', 'active', 'ext_deposit', 'c_central', 'c_hair'])
+    seed 0 epoch   1: pred MSE train 0.051 val 0.125 | s_hat min var 0.028 eff.rank 3.08/8 | s_y min var 0.000 eff.rank 5.21/8
+    seed 0 epoch   5: pred MSE train 0.128 val 0.110 | s_hat min var 0.095 eff.rank 3.20/8 | s_y min var 0.013 eff.rank 4.19/8
+    seed 0 epoch  10: pred MSE train 0.082 val 0.113 | s_hat min var 0.255 eff.rank 3.84/8 | s_y min var 0.116 eff.rank 4.36/8
+    seed 0 epoch  15: pred MSE train 0.054 val 0.064 | s_hat min var 0.358 eff.rank 4.02/8 | s_y min var 0.265 eff.rank 4.29/8
+    seed 0 epoch  20: pred MSE train 0.054 val 0.068 | s_hat min var 0.414 eff.rank 4.56/8 | s_y min var 0.345 eff.rank 4.59/8
+    seed 0 epoch  25: pred MSE train 0.060 val 0.078 | s_hat min var 0.404 eff.rank 4.63/8 | s_y min var 0.420 eff.rank 4.82/8
+  fold 1: JEPA multiscale seed 0 (target ['x_rel_m', 'y_rel_m', 'hs', 'hedge', 'active', 'ext_deposit'])
+    seed 0 epoch   1: pred MSE train 0.043 val 0.168 | s_hat min var 0.035 eff.rank 2.82/8 | s_y min var 0.000 eff.rank 5.17/8
+    seed 0 epoch   5: pred MSE train 0.116 val 0.085 | s_hat min var 0.106 eff.rank 3.83/8 | s_y min var 0.019 eff.rank 4.17/8
+    seed 0 epoch  10: pred MSE train 0.073 val 0.065 | s_hat min var 0.201 eff.rank 4.42/8 | s_y min var 0.122 eff.rank 3.92/8
+    seed 0 epoch  15: pred MSE train 0.061 val 0.104 | s_hat min var 0.329 eff.rank 4.82/8 | s_y min var 0.248 eff.rank 4.33/8
+    seed 0 epoch  20: pred MSE train 0.065 val 0.105 | s_hat min var 0.317 eff.rank 5.10/8 | s_y min var 0.309 eff.rank 4.92/8
+    seed 0 epoch  25: pred MSE train 0.063 val 0.121 | s_hat min var 0.382 eff.rank 5.27/8 | s_y min var 0.307 eff.rank 5.21/8
+    supervised (obs) seed 0: best val loss 1.631, sigma 2.374
+  fold 1: CNN Tobit, 50 labels (40 fit + 10 early stopping), 42.7 s
+    supervised (obs) seed 0: best val loss 1.745, sigma 1.788
+  fold 1: CNN Tobit, 100 labels (80 fit + 20 early stopping), 67.4 s
+    supervised (obs) seed 0: best val loss 1.641, sigma 2.799
+  fold 1: CNN Tobit, 200 labels (160 fit + 40 early stopping), 67.2 s
+    supervised (obs) seed 0: best val loss 1.246, sigma 1.677
+  fold 1: CNN Tobit, 400 labels (320 fit + 80 early stopping), 60.7 s
+    supervised (obs) seed 0: best val loss 1.274, sigma 1.680
+  fold 1: CNN Tobit, 800 labels (640 fit + 160 early stopping), 69.1 s
+    supervised (obs) seed 0: best val loss 1.328, sigma 1.672
+  fold 1: CNN Tobit, 1500 labels (1200 fit + 300 early stopping), 75.8 s
+fold 1 done in 837.7 s
+== fit_stan_cv fold 1 (2026-12-04T11:23:47Z)
+Part B (CV) — backend: rstan 2.32.7 
+Error in dyn.load(libLFile) : 
+  unable to load shared object '/tmp/Rtmplcfr5f/file1b55afac1e.so':
+  libtbb.so: cannot open shared object file: No such file or directory
+Calls: fit_glm
+Execution halted
+== exit 1 (2026-12-04T11:23:56Z)

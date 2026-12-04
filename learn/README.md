@@ -1,12 +1,16 @@
 # learn/ — JEPA (PyTorch, CPU) → censored Bayesian GLM (Stan), compared with MIND and a supervised CNN
 
-Inputs: outputs of `generate.py` in `data/` (`patches.npy [N,6,128,128]` and `patches_coarse.npy [N,6,64,64]` float16, `trajectories.npy [N,T,8]`, `metadata.csv`).
+Inputs: outputs of `generate.py` in `data/` (`patches.npy [N,C,128,128]` and `patches_coarse.npy [N,C,64,64]` float16, C = 6, or 7 with `patch.substance_channel`, `trajectories.npy [N,T,8]`, `metadata.csv`).
 
 ```bash
 # from the repository root
 # block-wise cross-validation (main protocol)
 .venv/bin/python learn/run_cv.py              # 8 folds x (4 JEPA + 6 CNN), ~12 min per fold (4 threads); resumable
 Rscript learn/fit_stan_cv.R                   # censored GLMs on every fold and label budget
+# JEPA seed robustness (6 seeds, selection rule, ensemble, MLP head)
+.venv/bin/python learn/run_cv.py --variants honest --seeds 0 1 2 3 4 5 --no-cnn --out learn/outputs_cv_seeds
+.venv/bin/python learn/eval_seeds.py --cv learn/outputs_cv_seeds
+# one fold per Scaleway Serverless Job (see scaleway/): bash scaleway/setup.sh; bash scaleway/submit.sh <prefix>
 # single split (test block 7), quicker
 .venv/bin/python learn/train_jepa.py          # Part A: 3 seeds, ~7.5 min CPU (4 threads)
 Rscript learn/fit_stan_glm.R out=learn/outputs  # Part B: censored GLMs, ~2 min (+ compilation the first time)

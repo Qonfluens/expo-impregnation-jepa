@@ -8,7 +8,8 @@
 ##
 ## Label subsets: learn/outputs_cv/fold_k/label_subsets.csv (budget N = first N by rank),
 ## shared with the CNN. Models (covariates are standardised on the labelled subset):
-##   label-budget curve (every N)      chem; MIND (12 buffers, 20/100/500 m); JEPA honest (each seed)
+##   label-budget curve (every N)      chem; MIND (12 buffers, 20/100/500 m); JEPA honest (each seed);
+##                                     MIND + substance buffers (ppp_sub_mean_r), when the data have them
 ##   N = 200 only                      substance one-hot (what the substance identity explains);
 ##                                     MIND local (20 and 100 m only: same extent as the 128 m patch);
 ##                                     JEPA privileged (positive control); JEPA multi-scale (512 m);
@@ -47,6 +48,8 @@ buf_cols <- grep("^(habitat_area_m2|hedge_length_m|ppp_obs_mean|organic_ratio)_"
 mind <- as.matrix(d[, buf_cols])
 for (k in grep("^(habitat_area|hedge_length|ppp_obs)", buf_cols)) mind[, k] <- log1p(mind[, k])
 mind_local <- mind[, grep("_(20|100)$", buf_cols), drop = FALSE]
+sub_cols <- grep("^ppp_sub_mean_", names(d), value = TRUE)          # substance-specific map (optional)
+mind_sub <- if (length(sub_cols)) cbind(mind, log1p(as.matrix(d[, sub_cols]))) else NULL
 oracle <- cbind(log_ext = log(d$ext_exposure_mean))
 oracle_tk <- cbind(oracle, log_ke = log(d$ke_per_h), log_khair = log(d$khair_per_h))
 
@@ -145,6 +148,7 @@ for (fd in fold_dirs) {
   curve <- c(list(chem = chem, mind = cbind(mind, chem)),
              setNames(lapply(seeds_h, function(s) cbind(jepa("honest", s), chem)),
                       paste0("jepa_honest_s", seeds_h)))
+  if (!is.null(mind_sub)) curve$mind_sub <- cbind(mind_sub, chem)
   ref <- list(substance = subst, mind_local = cbind(mind_local, chem),
               mind_plus_jepa_honest = cbind(mind, jepa("honest", seeds_h[1]), chem),
               oracle_exposure = cbind(oracle, chem), oracle_exposure_tk = cbind(oracle_tk, chem))

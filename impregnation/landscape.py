@@ -51,6 +51,7 @@ class Landscape:
     central: tuple            # (lo_m, hi_m) of the nest square, tile coordinates
     blocks: list = field(default_factory=list)
     ppp_obs: np.ndarray | None = None      # (B,H,W) float16
+    ppp_bias: np.ndarray | None = None     # (B,H,W) float16, local log-normal bias of the observed maps
     distractors: np.ndarray | None = None  # (B,2,H,W) float16
     origin: list = field(default_factory=list)  # per block (xmin, ymax) in the CRS, or None
 
@@ -353,6 +354,7 @@ def add_observed_layers(rng, land: Landscape, intensity_g, cfg):
     B, H, W = land.shape
     inten = np.concatenate([np.asarray(intensity_g, np.float32), [0.0]])   # index -1 -> 0
     obs = np.empty((B, H, W), np.float16)
+    bias_all = np.empty((B, H, W), np.float16)
     dis = np.empty((B, 2, H, W), np.float16)
     sc = [s / land.cell_m for s in L["distractor_scale_m"]]
     for b in range(B):
@@ -360,6 +362,7 @@ def add_observed_layers(rng, land: Landscape, intensity_g, cfg):
         bias = np.exp(L["ppp_obs_bias_sd"] * gaussian_field(rng, (H, W), L["ppp_obs_bias_scale_m"] / land.cell_m))
         noise = L["ppp_obs_noise_sd"] * ti.mean() * rng.standard_normal((H, W), dtype=np.float32)
         obs[b] = np.clip(ti * bias + noise, 0.0, None)
+        bias_all[b] = bias
         dis[b, 0] = gaussian_field(rng, (H, W), sc[0])
         dis[b, 1] = gaussian_field(rng, (H, W), sc[1])
-    land.ppp_obs, land.distractors = obs, dis
+    land.ppp_obs, land.distractors, land.ppp_bias = obs, dis, bias_all

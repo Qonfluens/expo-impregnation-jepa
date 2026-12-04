@@ -18,11 +18,13 @@ learn/stan/glm_censored.exe
 learn/outputs*/jepa_embeddings.csv
 learn/outputs*/jepa_targets_privileged.csv
 learn/outputs*/supervised_predictions.csv
-learn/outputs_cv/fold_*/jepa_embeddings.csv
-learn/outputs_cv/fold_*/cnn_predictions.csv
+learn/outputs*/fold_*/jepa_embeddings.csv
+learn/outputs*/fold_*/cnn_predictions.csv
 
 # secrets / local
 .env
 .env.*
 .claude/
 *.pdf
+scaleway/local.env
+scaleway/submitted_*.tsv

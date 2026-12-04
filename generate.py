@@ -41,7 +41,8 @@ sys.path.insert(0, str(HERE))
 from impregnation import __version__                                   # noqa: E402
 from impregnation.backends import detect                               # noqa: E402
 from impregnation.engine import TRAJ_CHANNELS, Engine, deposit         # noqa: E402
-from impregnation.features import CHANNELS, extract_patches, mind_buffers  # noqa: E402
+from impregnation.features import (CHANNELS, SUB_CHANNEL, SubstanceMaps, extract_patches,  # noqa: E402
+                                   mind_buffers, substance_buffers)
 from impregnation.landscape import add_observed_layers, build_landscape  # noqa: E402
 from impregnation.movement import NEST, MulotLite, place_nests  # noqa: E402
 from impregnation.mulot_io import read_mulot_trajectories, replay_arrays  # noqa: E402
@@ -287,13 +288,24 @@ def main():
     n = len(block)
     sub_idx = r_nest.integers(0, subst.n, n)
     mid = cfg["nights"] // 2
+    sub_maps = None
+    if P.get("substance_channel"):
+        # mean load of each (crop, substance) over the exposure window (one value per night, at midnight)
+        load_mean = np.mean([subst.load(d + 1.0) for d in range(cfg["nights"])], axis=0)
+        sub_maps = SubstanceMaps(land, load_mean, subst.background, cfg["landscape"]["ppp_obs_noise_sd"], cfg["seed"])
+    channels = CHANNELS + ([SUB_CHANNEL] if sub_maps is not None else [])
     patches = coarse = None
     if not a.metadata_only:
-        patches = extract_patches(land, nest_xy, block, P["size_px"], P["res_m"], mid, P.get("dtype", "float32"))
+        patches = extract_patches(land, nest_xy, block, P["size_px"], P["res_m"], mid, P.get("dtype", "float32"),
+                                  sub_maps, sub_idx)
         C = P.get("coarse")
         if C and not a.no_coarse:
-            coarse = extract_patches(land, nest_xy, block, C["size_px"], C["res_m"], mid, P.get("dtype", "float32"))
+            coarse = extract_patches(land, nest_xy, block, C["size_px"], C["res_m"], mid, P.get("dtype", "float32"),
+                                     sub_maps, sub_idx)
     buffers = mind_buffers(land, nest_xy, block, P["buffers_m"], P.get("buffer_res_m", {}))
+    if sub_maps is not None:
+        buffers.update(substance_buffers(land, nest_xy, block, sub_idx, P["buffers_m"],
+                                         P.get("buffer_res_m", {}), sub_maps))
     tick("nests_patches_buffers")
 
     pbk = PBK(r_pbk, cfg, subst.logKow[sub_idx])
@@ -395,7 +407,7 @@ def main():
         mu = s1 / npx
         sd = np.sqrt(np.maximum(s2 / npx - mu ** 2, 0))
         (out / name).write_text(json.dumps(
-            {"shape": list(arr.shape), "dtype": str(arr.dtype), "channels": CHANNELS,
+            {"shape": list(arr.shape), "dtype": str(arr.dtype), "channels": channels,
              "pixel_m": res, "extent_m": arr.shape[2] * res,
              "mean": mu.round(6).tolist(), "std": sd.round(6).tolist(),
              "note": "physical units; standardise with mean/std (computed on all individuals: "

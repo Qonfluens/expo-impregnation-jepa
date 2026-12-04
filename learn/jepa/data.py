@@ -80,7 +80,8 @@ class Prepared:
         tr = self.split.train
         # ---- patches: float16 memory map (376 MB), converted per batch
         self.patches = np.load(d / "patches.npy", mmap_mode="r")
-        assert self.patches.shape[0] == self.n and self.patches.shape[1] == 6
+        self.patch_channels = json.loads((d / "patch_channels.json").read_text())["channels"]
+        assert self.patches.shape[0] == self.n and self.patches.shape[1] == len(self.patch_channels)
         self.p_mean, self.p_std = channel_stats(self.patches, tr)
         self.coarse, self.use_coarse = None, False
         if coarse:
@@ -129,7 +130,7 @@ class Prepared:
         bad = np.abs(self.y_obs[self.cens] - self.log_lod[self.cens]).max() if self.cens.any() else 0
         if bad > 1e-4:
             raise ValueError("metadata: log_conc_obs != log(lod) on censored rows")
-        log(f"  data: N={self.n}, patches {self.patches.shape} {self.patches.dtype}, "
+        log(f"  data: N={self.n}, patches {self.patches.shape} {self.patches.dtype} {self.patch_channels}, "
             f"trajectories {self.traj.shape} (as [N, C, T]), tabular {self.tab_names}")
         log(f"  split by block: train {len(self.split.train)} (blocks "
             f"{sorted(set(m['block'][self.split.train].astype(int).tolist()))}), val {len(self.split.val)}, "

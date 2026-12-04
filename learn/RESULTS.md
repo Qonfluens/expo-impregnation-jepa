@@ -116,12 +116,55 @@ The reason is the dynamic range. Within a substance, the true log concentration 
 3. The VICReg weights (variance 25, covariance 10) were tuned on the single split while looking at the test probe; they were not re-tuned here, but they were not chosen blind either.
 4. The CNN baseline is small and trained with a fixed step budget; a stronger baseline (augmentation, pretrained weights) could move its curve to the left.
 
-## 8. Next steps
+## 8. Substance-specific deposit channel (follow-up of section 7, simulator point 2)
 
-1. Substance-specific context: deposit channels per substance (crop × substance × date) in the patch and in the buffers; check whether the 0.5 → 0.92 gap closes.
+`generate.py --set patch.substance_channel=true` adds a 7th patch channel `ppp_sub_obs` (fine and coarse patches) and buffers `ppp_sub_mean_{20,100,500}`. The map is the deposit of the individual's own substance: drift footprint × mean load of that substance on the nearest treated crop over the 30 nights (crop × substance × application dates, true dissipation) + regional background, then the **same** local bias field and noise level as `ppp_obs`. Landscape, tracks and hair values are unchanged byte for byte, so the comparison with sections 2–3 is paired. Run on Scaleway Serverless Jobs (one job per fold, `scaleway/`), Stan locally: 296 fits, max Rhat 1.014, no divergence.
+
+Within-substance Spearman, mean over 8 folds (`outputs_cv_subch-2026-12-04/cv_summary.csv`):
+
+| model | N = 50 | N = 200 | N = 1,500 |
+|---|---|---|---|
+| MIND (12 buffers, unchanged) | 0.39 | 0.49 | 0.50 |
+| MIND + substance buffers | 0.64 | 0.76 | 0.80 |
+| JEPA honest, seed 0 (7 channels) | **0.79** | 0.80 | 0.80 |
+| JEPA honest, seed 1 (7 channels) | 0.78 | 0.78 | 0.79 |
+| supervised CNN (7 channels) | 0.70 | **0.82** | **0.88** |
+| oracle: true external exposure | | 0.92 | |
+
+- The hypothesis holds: **most of the gap to the oracle came from the missing substance-specific information** (0.50 → 0.80–0.88 against 0.92).
+- JEPA is the most label-efficient representation: at N = 50 it beats MIND + substance buffers in 7 folds of 8 (+0.15), and it reaches its plateau with 50 labels. At N = 1,500 it ties with MIND + substance buffers (4/8) and the CNN is better (0.88, 8/8 against MIND + substance buffers).
+- The seed collapse of section 5 disappears with this channel (seed 1: 0.78 against 0.10). Collapse looks tied to a weak context signal rather than to the training procedure itself.
+- Multi-scale and privileged variants still bring nothing (0.80 at N = 200).
+- **Caveat, important:** the substance map is built with the simulator's own deposit model (true dissipation, true drift footprint), degraded only by the bias and noise of `ppp_obs`. It is the best case. Real application calendars are partial (declared at farm or regional level, dates uncertain, doses unknown); the size of the gain under realistic degradation is the next question.
+
+## 9. JEPA seeds, a selection rule fixed in advance, ensembles and a non-linear head
+
+Six seeds of the honest JEPA per fold (6-channel data of sections 2–3, `outputs_cv_seeds/`, `learn/eval_seeds.py`). Heads: Tobit MAP with the priors of the Stan GLM (linear), and a Tobit MLP (16 hidden units, early stopping inside the N labels, 5 restarts); MIND gets the same heads. The rule "keep the seed with the largest effective rank of s_hat on the validation block" was fixed before this run.
+
+Within-substance Spearman, mean over 8 folds (`outputs_cv_seeds/seeds_summary.csv`):
+
+| representation | head | N = 50 | N = 200 | N = 1,500 |
+|---|---|---|---|---|
+| MIND | linear | 0.38 | 0.49 | 0.50 |
+| JEPA, selected seed | linear | **0.49** | **0.53** | 0.53 |
+| JEPA, ensemble of 6 seeds (mean prediction) | linear | 0.46 | 0.52 | 0.53 |
+| JEPA, 6 seeds concatenated | linear | 0.42 | 0.50 | 0.56 |
+| single seeds (range) | linear | 0.07–0.49 | 0.10–0.53 | 0.19–0.53 |
+| MIND | MLP | 0.43 | 0.46 | 0.48 |
+| JEPA, selected seed | MLP | 0.45 | 0.49 | 0.59 |
+| JEPA, 6 seeds concatenated | MLP | 0.45 | 0.53 | **0.60** |
+
+- Seeds 0 and 1 reproduce the earlier run (0.51 and 0.10 at N = 200): training is deterministic.
+- **The rule works prospectively**: it picks seed 3 in 7 folds and seed 5 in one; seed 3 is the best or tied-best seed. The selected seed beats MIND in 7/8 folds at N = 50 (+0.11) and at N = 200 (+0.04).
+- The ensemble is as good as the selected seed at N ≥ 200 and needs no rule; it is the safer default.
+- A non-linear head pays only with many labels: with 1,500 labels, JEPA + MLP reaches 0.59–0.60 against 0.48 for MIND + MLP (7/8 folds). Below 200 labels the linear head is better. The JEPA embedding therefore holds ranking information that a linear head does not use; MIND buffers do not gain from the same head.
+
+## 10. Next steps
+
+1. ~~Substance-specific context~~ (done, section 8). Next: degrade the substance map as real inputs would (application dates uncertain, substance use known per crop or region instead of per field, unknown doses, missing parcels) and measure how much of the 0.50 → 0.80 gain survives.
 2. Calibrate the exposure spread and the deposit-map quality on field data before any further design study on noise or censoring.
-3. JEPA: 5+ seeds per fold, selection by validation effective rank fixed in advance, or an ensemble; then a non-linear head.
+3. ~~JEPA seeds, selection rule, ensemble, non-linear head~~ (done, section 9). Next: repeat on the 7-channel data (seeds, ensemble, MLP head) and check whether a non-linear head closes the gap with the CNN at N = 1,500 (0.80 against 0.88).
 4. Fixed analytical LOD; more substances and a leave-one-substance-out evaluation.
 5. Replay real MULOT/GAMA tracks and spacemodR landscapes through the same CV (the design runner supports external scenarios; they need at least two blocks).
-6. Move to cmdstanr/CmdStan when disk space allows (no code change).
+6. Run the Stan step on Scaleway too (the image now registers RcppParallel's libtbb; untested), or move to cmdstanr/CmdStan when disk space allows (no code change).
 7. Two-encoder model without a mechanistic TK step. An input encoder on the landscape context (crop parcels, substance, species) and an output encoder on measured hair concentrations, trained to agree in a shared latent space, then decoded to hair with the censored likelihood. What already exists: `learn/` never calls a PBK model (the PBK lives only in the simulator), and the supervised CNN maps landscape to hair directly (Tobit). What is new: (a) substance and species as input tokens rather than chemistry covariates added afterwards in the GLM; (b) an encoder of the hair measurements themselves (censored values, multi-substance panels per individual), so that individuals with similar hair profiles are close in latent space; (c) a decoder that predicts hair for a substance never seen in training. Needs: several substances measured per individual and more than one species in the generator, a censoring-aware target encoder, and the oracles of section 2 as reference. Compare with JEPA + GLM and the CNN at equal label budget, under the same block CV.

@@ -8,6 +8,8 @@ nest, read directly from the 1 m layers (zero outside the tile). Channels:
  3 log_resist  ln(resistance) (roads)
  4 distract_1  smooth random field, independent of everything (artefact)
  5 distract_2  fine random texture, independent of everything (artefact)
+ 6 ppp_sub_obs  optional (patch.substance_channel): observed deposit of the
+               individual's OWN substance, see SubstanceMaps
 
 Buffers: discs of 20, 100 and 500 m around the nest, on the same layers and
 the same nest position, computed at buffer_res_m (1 m for 20 and 100 m,
@@ -18,12 +20,48 @@ cover the landscape context of the MIND GLM.
     hedge_length_m_r   length of hedge centre lines
     ppp_obs_mean_r     mean observed PPP deposit
     organic_ratio_r    organic crop area / crop area (0 without crops)
+    ppp_sub_mean_r     optional: mean of the substance-specific map (SubstanceMaps)
 """
 from __future__ import annotations
 
 import numpy as np
 
 CHANNELS = ["hs", "hedge", "ppp_obs", "log_resist", "distract_1", "distract_2"]
+SUB_CHANNEL = "ppp_sub_obs"
+
+
+class SubstanceMaps:
+    """Substance-specific deposit map, as an analyst could build it from
+    crop x substance x date records (which crop received which substance, when):
+
+        map_s = (drift footprint x mean load of substance s on the nearest
+                 treated crop over the exposure window + regional background_s)
+                x the same local log-normal bias as ppp_obs + Gaussian noise.
+
+    The mean load is the average of Substances.load over the nights (the true
+    dissipation; the analyst is assumed to know application dates and DT50).
+    The bias field is the one of ppp_obs (same map quality); the noise has its
+    own generator per (block, substance), so the landscape, the tracks and the
+    hair values are unchanged with or without this channel."""
+
+    def __init__(self, land, load_gs, background, noise_sd, seed):
+        self.land = land
+        self.load = np.vstack([np.asarray(load_gs, np.float32),
+                               np.zeros((1, load_gs.shape[1]), np.float32)])   # row -1 -> 0
+        self.bg = np.asarray(background, np.float32)
+        self.noise_sd = noise_sd
+        self.seed = seed
+        self._key, self._map = None, None
+
+    def __call__(self, b, s):
+        if self._key != (b, s):
+            L = self.land
+            ti = L.drift[b].astype(np.float32) * self.load[L.near_crop[b], s] + self.bg[s]
+            rng = np.random.default_rng([self.seed, 7, b, s])
+            noise = self.noise_sd * ti.mean() * rng.standard_normal(ti.shape, dtype=np.float32)
+            self._map = np.clip(ti * L.ppp_bias[b].astype(np.float32) + noise, 0.0, None)
+            self._key = (b, s)
+        return self._map
 
 
 def _window(a, cy, cx, half):
@@ -38,20 +76,25 @@ def _window(a, cy, cx, half):
     return out
 
 
-def extract_patches(land, nest_xy, block, size_px, res_m, night, dtype="float16"):
+def extract_patches(land, nest_xy, block, size_px, res_m, night, dtype="float16", sub_maps=None, sub_idx=None):
+    """Patches [N, C, size_px, size_px]; C = 6, or 7 with sub_maps (SubstanceMaps)
+    and sub_idx (substance of each individual)."""
     f = int(round(res_m / land.cell_m))
     if f < 1 or abs(f * land.cell_m - res_m) > 1e-6:
         raise ValueError("patch resolution must be a multiple of the cell size")
     half = size_px * f // 2
     n = len(block)
-    out = np.empty((n, len(CHANNELS), size_px, size_px), dtype)
+    n_ch = len(CHANNELS) + (sub_maps is not None)
+    out = np.empty((n, n_ch, size_px, size_px), dtype)
     hs_tab = land.hs_codes(night)
     lres = np.log(np.maximum(1.0, land.res_table))
     ix = (nest_xy[:, 0] / land.cell_m).astype(int)
     iy = (nest_xy[:, 1] / land.cell_m).astype(int)
     hedge = land.c_hedge
     B, H, W = land.shape
-    for i in range(n):
+    # block, then substance: the substance map is computed once per (block, substance)
+    order = np.lexsort((sub_idx, block)) if sub_maps is not None else range(n)
+    for i in order:
         b = block[i]
         code = _window(land.code[b], iy[i], ix[i], half)
         inside = _window(np.ones((H, W), bool), iy[i], ix[i], half) if (
@@ -70,9 +113,11 @@ def extract_patches(land, nest_xy, block, size_px, res_m, night, dtype="float16"
             lr = np.log(np.maximum(1.0, _window(land.res_raster[b], iy[i], ix[i], half).astype(np.float32)))
         stack = np.stack([hs, (code == hedge) & inside, _window(land.ppp_obs[b], iy[i], ix[i], half), lr,
                           _window(land.distractors[b, 0], iy[i], ix[i], half),
-                          _window(land.distractors[b, 1], iy[i], ix[i], half)]).astype(np.float32)
+                          _window(land.distractors[b, 1], iy[i], ix[i], half)]
+                         + ([_window(sub_maps(b, sub_idx[i]), iy[i], ix[i], half)] if sub_maps is not None else [])
+                         ).astype(np.float32)
         if f > 1:
-            stack = stack.reshape(len(CHANNELS), size_px, f, size_px, f).mean(axis=(2, 4))
+            stack = stack.reshape(n_ch, size_px, f, size_px, f).mean(axis=(2, 4))
         out[i] = stack
     return out
 
@@ -138,3 +183,32 @@ def mind_buffers(land, nest_xy, block, radii_m, res_by_radius):
         cols[f"ppp_obs_mean_{r}"] = v[r][:, 2] / np.maximum(v[r][:, 5], 1.0)
         cols[f"organic_ratio_{r}"] = np.where(v[r][:, 4] > 0, v[r][:, 3] / np.maximum(v[r][:, 4], 1e-9), 0.0)
     return cols
+
+
+def substance_buffers(land, nest_xy, block, sub_idx, radii_m, res_by_radius, sub_maps):
+    """ppp_sub_mean_r: mean of the individual's substance map in the disc of radius r
+    (same discs and resolutions as mind_buffers)."""
+    cell = land.cell_m
+    B, H, W = land.shape
+    facs = {r: max(1, int(round(float(res_by_radius.get(str(r), cell)) / cell))) for r in radii_m}
+    out = {r: np.zeros(len(block)) for r in radii_m}
+    for b in range(B):
+        for s in np.unique(sub_idx[block == b]):
+            sel = np.flatnonzero((block == b) & (sub_idx == s))
+            L1 = sub_maps(b, s)
+            for r in radii_m:
+                f = facs[r]
+                if f == 1:
+                    Lf = L1
+                else:
+                    Hf, Wf = H // f, W // f
+                    Lf = L1[:Hf * f, :Wf * f].reshape(Hf, f, Wf, f).mean(axis=(1, 3))
+                Hf, Wf = Lf.shape
+                mask, rr = _disc(r / (cell * f))
+                ins = np.ones((Hf, Wf), bool)
+                for i in sel:
+                    cy, cx = int(nest_xy[i, 1] / (cell * f)), int(nest_xy[i, 0] / (cell * f))
+                    win = _window(Lf, cy, cx, rr + 1)[1:, 1:]
+                    m = _window(ins, cy, cx, rr + 1)[1:, 1:] & mask
+                    out[r][i] = win[m].sum() / max(m.sum(), 1)
+    return {f"ppp_sub_mean_{r}": out[r] for r in radii_m}

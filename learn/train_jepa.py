@@ -119,7 +119,7 @@ def train_jepa(D, a, seed, log):
     torch.manual_seed(seed)
     rng = np.random.default_rng(seed)
     n_tab = D.tab.shape[1]
-    enc, pred = ContextEncoder(n_tab, a.d, coarse=D.use_coarse), Predictor(a.d)
+    enc, pred = ContextEncoder(n_tab, a.d, coarse=D.use_coarse, n_in=D.patches.shape[1]), Predictor(a.d)
     tgt = TargetEncoder(D.traj.shape[1], a.d)
     ema = copy.deepcopy(tgt)
     for q in ema.parameters():
@@ -182,7 +182,8 @@ def train_supervised(D, a, seed, target, log, train_idx=None, val_idx=None, step
     tr_idx = D.split.train if train_idx is None else np.asarray(train_idx)
     va_idx = D.split.val if val_idx is None else np.asarray(val_idx)
     yv = D.y_obs if target == "obs" else D.y_true
-    model = Supervised(D.tab.shape[1], a.d, yv[tr_idx].mean(), yv[tr_idx].std(), coarse=D.use_coarse)
+    model = Supervised(D.tab.shape[1], a.d, yv[tr_idx].mean(), yv[tr_idx].std(), coarse=D.use_coarse,
+                       n_in=D.patches.shape[1])
     opt = torch.optim.AdamW(model.parameters(), lr=a.lr, weight_decay=1e-4)
     y = torch.from_numpy(yv)
     cens = torch.from_numpy(D.cens)

@@ -1,0 +1,105 @@
+fold 0: seeds [0, 1, 2, 3, 4, 5], val eff. rank 0:4.96, 1:3.56, 2:4.49, 3:5.08, 4:4.43, 5:4.68 -> selected 3
+  N=  50 linear within-substance: jepa_selected 0.387  jepa_ensemble 0.370  jepa_concat 0.344  mind 0.316
+  N=  50 mlp    within-substance: jepa_selected 0.443  jepa_ensemble 0.413  jepa_concat 0.442  mind 0.491
+  N= 100 linear within-substance: jepa_selected 0.492  jepa_ensemble 0.369  jepa_concat 0.356  mind 0.452
+  N= 100 mlp    within-substance: jepa_selected 0.458  jepa_ensemble 0.400  jepa_concat 0.433  mind 0.443
+  N= 200 linear within-substance: jepa_selected 0.503  jepa_ensemble 0.462  jepa_concat 0.375  mind 0.498
+  N= 200 mlp    within-substance: jepa_selected 0.441  jepa_ensemble 0.436  jepa_concat 0.429  mind 0.457
+  N= 400 linear within-substance: jepa_selected 0.491  jepa_ensemble 0.459  jepa_concat 0.426  mind 0.514
+  N= 400 mlp    within-substance: jepa_selected 0.446  jepa_ensemble 0.418  jepa_concat 0.485  mind 0.515
+  N= 800 linear within-substance: jepa_selected 0.472  jepa_ensemble 0.465  jepa_concat 0.471  mind 0.528
+  N= 800 mlp    within-substance: jepa_selected 0.459  jepa_ensemble 0.457  jepa_concat 0.476  mind 0.505
+  N=1500 linear within-substance: jepa_selected 0.460  jepa_ensemble 0.464  jepa_concat 0.483  mind 0.518
+  N=1500 mlp    within-substance: jepa_selected 0.449  jepa_ensemble 0.470  jepa_concat 0.467  mind 0.511
+fold 1: seeds [0, 1, 2, 3, 4, 5], val eff. rank 0:4.33, 1:3.27, 2:4.13, 3:4.84, 4:4.50, 5:4.32 -> selected 3
+  N=  50 linear within-substance: jepa_selected 0.442  jepa_ensemble 0.434  jepa_concat 0.275  mind 0.473
+  N=  50 mlp    within-substance: jepa_selected 0.415  jepa_ensemble 0.439  jepa_concat 0.412  mind 0.436
+  N= 100 linear within-substance: jepa_selected 0.491  jepa_ensemble 0.467  jepa_concat 0.510  mind 0.466
+  N= 100 mlp    within-substance: jepa_selected 0.471  jepa_ensemble 0.460  jepa_concat 0.508  mind 0.446
+  N= 200 linear within-substance: jepa_selected 0.497  jepa_ensemble 0.488  jepa_concat 0.545  mind 0.477
+  N= 200 mlp    within-substance: jepa_selected 0.464  jepa_ensemble 0.497  jepa_concat 0.491  mind 0.431
+  N= 400 linear within-substance: jepa_selected 0.525  jepa_ensemble 0.517  jepa_concat 0.603  mind 0.490
+  N= 400 mlp    within-substance: jepa_selected 0.540  jepa_ensemble 0.560  jepa_concat 0.591  mind 0.448
+  N= 800 linear within-substance: jepa_selected 0.528  jepa_ensemble 0.517  jepa_concat 0.602  mind 0.510
+  N= 800 mlp    within-substance: jepa_selected 0.654  jepa_ensemble 0.642  jepa_concat 0.672  mind 0.501
+  N=1500 linear within-substance: jepa_selected 0.534  jepa_ensemble 0.519  jepa_concat 0.602  mind 0.499
+  N=1500 mlp    within-substance: jepa_selected 0.657  jepa_ensemble 0.623  jepa_concat 0.665  mind 0.517
+fold 2: seeds [0, 1, 2, 3, 4, 5], val eff. rank 0:2.94, 1:2.37, 2:3.31, 3:4.83, 4:3.72, 5:4.27 -> selected 3
+  N=  50 linear within-substance: jepa_selected 0.511  jepa_ensemble 0.497  jepa_concat 0.490  mind 0.385
+  N=  50 mlp    within-substance: jepa_selected 0.430  jepa_ensemble 0.425  jepa_concat 0.488  mind 0.468
+  N= 100 linear within-substance: jepa_selected 0.469  jepa_ensemble 0.491  jepa_concat 0.520  mind 0.368
+  N= 100 mlp    within-substance: jepa_selected 0.458  jepa_ensemble 0.488  jepa_concat 0.518  mind 0.398
+  N= 200 linear within-substance: jepa_selected 0.508  jepa_ensemble 0.555  jepa_concat 0.549  mind 0.425
+  N= 200 mlp    within-substance: jepa_selected 0.419  jepa_ensemble 0.511  jepa_concat 0.593  mind 0.432
+  N= 400 linear within-substance: jepa_selected 0.527  jepa_ensemble 0.568  jepa_concat 0.590  mind 0.459
+  N= 400 mlp    within-substance: jepa_selected 0.535  jepa_ensemble 0.557  jepa_concat 0.597  mind 0.431
+  N= 800 linear within-substance: jepa_selected 0.538  jepa_ensemble 0.563  jepa_concat 0.620  mind 0.435
+  N= 800 mlp    within-substance: jepa_selected 0.529  jepa_ensemble 0.564  jepa_concat 0.640  mind 0.334
+  N=1500 linear within-substance: jepa_selected 0.533  jepa_ensemble 0.567  jepa_concat 0.613  mind 0.430
+  N=1500 mlp    within-substance: jepa_selected 0.561  jepa_ensemble 0.593  jepa_concat 0.660  mind 0.390
+fold 3: seeds [0, 1, 2, 3, 4, 5], val eff. rank 0:4.67, 1:3.06, 2:4.07, 3:5.38, 4:4.11, 5:5.51 -> selected 5
+  N=  50 linear within-substance: jepa_selected 0.691  jepa_ensemble 0.660  jepa_concat 0.607  mind 0.500
+  N=  50 mlp    within-substance: jepa_selected 0.654  jepa_ensemble 0.679  jepa_concat 0.637  mind 0.497
+  N= 100 linear within-substance: jepa_selected 0.695  jepa_ensemble 0.680  jepa_concat 0.679  mind 0.523
+  N= 100 mlp    within-substance: jepa_selected 0.633  jepa_ensemble 0.647  jepa_concat 0.687  mind 0.513
+  N= 200 linear within-substance: jepa_selected 0.653  jepa_ensemble 0.664  jepa_concat 0.653  mind 0.544
+  N= 200 mlp    within-substance: jepa_selected 0.626  jepa_ensemble 0.653  jepa_concat 0.688  mind 0.529
+  N= 400 linear within-substance: jepa_selected 0.666  jepa_ensemble 0.673  jepa_concat 0.717  mind 0.553
+  N= 400 mlp    within-substance: jepa_selected 0.717  jepa_ensemble 0.731  jepa_concat 0.729  mind 0.539
+  N= 800 linear within-substance: jepa_selected 0.679  jepa_ensemble 0.665  jepa_concat 0.744  mind 0.563
+  N= 800 mlp    within-substance: jepa_selected 0.716  jepa_ensemble 0.697  jepa_concat 0.731  mind 0.542
+  N=1500 linear within-substance: jepa_selected 0.696  jepa_ensemble 0.687  jepa_concat 0.738  mind 0.582
+  N=1500 mlp    within-substance: jepa_selected 0.770  jepa_ensemble 0.768  jepa_concat 0.807  mind 0.602
+fold 4: seeds [0, 1, 2, 3, 4, 5], val eff. rank 0:4.98, 1:3.43, 2:4.65, 3:5.34, 4:3.93, 5:4.71 -> selected 3
+  N=  50 linear within-substance: jepa_selected 0.628  jepa_ensemble 0.635  jepa_concat 0.538  mind 0.444
+  N=  50 mlp    within-substance: jepa_selected 0.589  jepa_ensemble 0.642  jepa_concat 0.616  mind 0.528
+  N= 100 linear within-substance: jepa_selected 0.625  jepa_ensemble 0.631  jepa_concat 0.517  mind 0.597
+  N= 100 mlp    within-substance: jepa_selected 0.577  jepa_ensemble 0.592  jepa_concat 0.630  mind 0.541
+  N= 200 linear within-substance: jepa_selected 0.663  jepa_ensemble 0.638  jepa_concat 0.615  mind 0.614
+  N= 200 mlp    within-substance: jepa_selected 0.630  jepa_ensemble 0.622  jepa_concat 0.656  mind 0.590
+  N= 400 linear within-substance: jepa_selected 0.670  jepa_ensemble 0.641  jepa_concat 0.688  mind 0.611
+  N= 400 mlp    within-substance: jepa_selected 0.653  jepa_ensemble 0.603  jepa_concat 0.673  mind 0.579
+  N= 800 linear within-substance: jepa_selected 0.665  jepa_ensemble 0.650  jepa_concat 0.714  mind 0.618
+  N= 800 mlp    within-substance: jepa_selected 0.714  jepa_ensemble 0.676  jepa_concat 0.722  mind 0.650
+  N=1500 linear within-substance: jepa_selected 0.657  jepa_ensemble 0.644  jepa_concat 0.717  mind 0.621
+  N=1500 mlp    within-substance: jepa_selected 0.737  jepa_ensemble 0.690  jepa_concat 0.744  mind 0.619
+fold 5: seeds [0, 1, 2, 3, 4, 5], val eff. rank 0:4.26, 1:3.12, 2:4.49, 3:4.86, 4:3.74, 5:4.44 -> selected 3
+  N=  50 linear within-substance: jepa_selected 0.440  jepa_ensemble 0.381  jepa_concat 0.439  mind 0.140
+  N=  50 mlp    within-substance: jepa_selected 0.358  jepa_ensemble 0.349  jepa_concat 0.404  mind 0.083
+  N= 100 linear within-substance: jepa_selected 0.449  jepa_ensemble 0.414  jepa_concat 0.385  mind 0.329
+  N= 100 mlp    within-substance: jepa_selected 0.445  jepa_ensemble 0.414  jepa_concat 0.384  mind 0.249
+  N= 200 linear within-substance: jepa_selected 0.459  jepa_ensemble 0.456  jepa_concat 0.465  mind 0.393
+  N= 200 mlp    within-substance: jepa_selected 0.471  jepa_ensemble 0.460  jepa_concat 0.465  mind 0.301
+  N= 400 linear within-substance: jepa_selected 0.449  jepa_ensemble 0.421  jepa_concat 0.494  mind 0.403
+  N= 400 mlp    within-substance: jepa_selected 0.451  jepa_ensemble 0.428  jepa_concat 0.488  mind 0.334
+  N= 800 linear within-substance: jepa_selected 0.449  jepa_ensemble 0.412  jepa_concat 0.472  mind 0.355
+  N= 800 mlp    within-substance: jepa_selected 0.458  jepa_ensemble 0.411  jepa_concat 0.439  mind 0.307
+  N=1500 linear within-substance: jepa_selected 0.446  jepa_ensemble 0.413  jepa_concat 0.484  mind 0.381
+  N=1500 mlp    within-substance: jepa_selected 0.479  jepa_ensemble 0.451  jepa_concat 0.526  mind 0.376
+fold 6: seeds [0, 1, 2, 3, 4, 5], val eff. rank 0:4.36, 1:3.43, 2:4.35, 3:4.92, 4:4.66, 5:4.84 -> selected 3
+  N=  50 linear within-substance: jepa_selected 0.279  jepa_ensemble 0.201  jepa_concat 0.188  mind 0.266
+  N=  50 mlp    within-substance: jepa_selected 0.093  jepa_ensemble 0.178  jepa_concat 0.143  mind 0.361
+  N= 100 linear within-substance: jepa_selected 0.332  jepa_ensemble 0.355  jepa_concat 0.260  mind 0.394
+  N= 100 mlp    within-substance: jepa_selected 0.327  jepa_ensemble 0.352  jepa_concat 0.319  mind 0.385
+  N= 200 linear within-substance: jepa_selected 0.336  jepa_ensemble 0.375  jepa_concat 0.335  mind 0.446
+  N= 200 mlp    within-substance: jepa_selected 0.277  jepa_ensemble 0.327  jepa_concat 0.381  mind 0.372
+  N= 400 linear within-substance: jepa_selected 0.340  jepa_ensemble 0.385  jepa_concat 0.276  mind 0.461
+  N= 400 mlp    within-substance: jepa_selected 0.348  jepa_ensemble 0.377  jepa_concat 0.353  mind 0.434
+  N= 800 linear within-substance: jepa_selected 0.338  jepa_ensemble 0.379  jepa_concat 0.324  mind 0.492
+  N= 800 mlp    within-substance: jepa_selected 0.389  jepa_ensemble 0.405  jepa_concat 0.426  mind 0.490
+  N=1500 linear within-substance: jepa_selected 0.333  jepa_ensemble 0.401  jepa_concat 0.360  mind 0.511
+  N=1500 mlp    within-substance: jepa_selected 0.426  jepa_ensemble 0.454  jepa_concat 0.413  mind 0.389
+fold 7: seeds [0, 1, 2, 3, 4, 5], val eff. rank 0:4.72, 1:3.68, 2:3.97, 3:5.21, 4:4.42, 5:4.52 -> selected 3
+  N=  50 linear within-substance: jepa_selected 0.520  jepa_ensemble 0.509  jepa_concat 0.464  mind 0.499
+  N=  50 mlp    within-substance: jepa_selected 0.603  jepa_ensemble 0.456  jepa_concat 0.483  mind 0.536
+  N= 100 linear within-substance: jepa_selected 0.589  jepa_ensemble 0.570  jepa_concat 0.521  mind 0.489
+  N= 100 mlp    within-substance: jepa_selected 0.630  jepa_ensemble 0.535  jepa_concat 0.577  mind 0.494
+  N= 200 linear within-substance: jepa_selected 0.588  jepa_ensemble 0.514  jepa_concat 0.464  mind 0.516
+  N= 200 mlp    within-substance: jepa_selected 0.578  jepa_ensemble 0.539  jepa_concat 0.508  mind 0.554
+  N= 400 linear within-substance: jepa_selected 0.571  jepa_ensemble 0.512  jepa_concat 0.496  mind 0.509
+  N= 400 mlp    within-substance: jepa_selected 0.633  jepa_ensemble 0.536  jepa_concat 0.532  mind 0.523
+  N= 800 linear within-substance: jepa_selected 0.565  jepa_ensemble 0.522  jepa_concat 0.490  mind 0.488
+  N= 800 mlp    within-substance: jepa_selected 0.630  jepa_ensemble 0.602  jepa_concat 0.528  mind 0.414
+  N=1500 linear within-substance: jepa_selected 0.562  jepa_ensemble 0.532  jepa_concat 0.478  mind 0.472
+  N=1500 mlp    within-substance: jepa_selected 0.633  jepa_ensemble 0.627  jepa_concat 0.547  mind 0.456
+-> learn/outputs_cv_seeds/seeds_results.csv, learn/outputs_cv_seeds/seeds_summary.csv

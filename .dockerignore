@@ -1,0 +1,8 @@
+.git
+.venv
+.claude
+data
+docs
+learn/outputs*
+**/__pycache__
+*.rds
