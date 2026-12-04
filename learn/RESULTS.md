@@ -11,6 +11,14 @@ Rscript learn/fit_stan_cv.R                # 248 Stan fits, 26 min
 .venv/bin/python tools/run_design.py       # 26 scenarios, 12 min
 ```
 
+## Benchmark (latest, 2026-12-04)
+
+How the models work: [MODELS.md](MODELS.md). Values: `outputs_benchmark.csv` (`tools/make_benchmark.py`). The JEPA here never sees the true deposit: its target view reads the deposit from the analyst's map (section 11). Sections 2–10 used the true deposit in the JEPA target view, which acts as an exposure oracle; their JEPA numbers are optimistic and are superseded by sections 11–12.
+
+![Benchmark, 200 labels](figures/benchmark_N200.svg)
+
+![Benchmark, 50 labels](figures/benchmark_N50.svg)
+
 ## 1. What changed in the protocol
 
 | Problem in the first report | Change |
@@ -25,6 +33,8 @@ Rscript learn/fit_stan_cv.R                # 248 Stan fits, 26 min
 MCMC diagnostics over the 248 fits: max R̂ 1.013, min bulk ESS 570, min tail ESS 730, no divergence.
 
 ## 2. Main results at N = 200 labels (mean ± SD over 8 folds)
+
+> **Superseded for the JEPA** (section 11): the target view of this section contains the true deposit along the track, whose mean is the exposure oracle (rank correlation 1.00). MIND and CNN numbers are unaffected.
 
 | Model (+ chemistry and sex) | RMSE | Spearman | Within-substance Spearman | 90 % coverage | 90 % width | mean lpd |
 |---|---|---|---|---|---|---|
@@ -78,6 +88,8 @@ The reason is the dynamic range. Within a substance, the true log concentration 
 
 ## 5. What works, what does not
 
+> **Superseded for the JEPA** (section 11): the target view of this section contains the true deposit along the track, whose mean is the exposure oracle (rank correlation 1.00). MIND and CNN numbers are unaffected.
+
 **Works**
 - The full chain runs end to end under block CV: frozen JEPA embeddings, censored Bayesian GLM, consistent censoring in likelihood, coverage and lpd, clean MCMC diagnostics on every fit.
 - The Stan GLMs are well calibrated: 90 % coverage of 0.91–0.98 at every budget (above nominal for the weakest models).
@@ -118,6 +130,8 @@ The reason is the dynamic range. Within a substance, the true log concentration 
 
 ## 8. Substance-specific deposit channel (follow-up of section 7, simulator point 2)
 
+> **Superseded for the JEPA** (section 11): the target view of this section contains the true deposit along the track, whose mean is the exposure oracle (rank correlation 1.00). MIND and CNN numbers are unaffected.
+
 `generate.py --set patch.substance_channel=true` adds a 7th patch channel `ppp_sub_obs` (fine and coarse patches) and buffers `ppp_sub_mean_{20,100,500}`. The map is the deposit of the individual's own substance: drift footprint × mean load of that substance on the nearest treated crop over the 30 nights (crop × substance × application dates, true dissipation) + regional background, then the **same** local bias field and noise level as `ppp_obs`. Landscape, tracks and hair values are unchanged byte for byte, so the comparison with sections 2–3 is paired. Run on Scaleway Serverless Jobs (one job per fold, `scaleway/`), Stan locally: 296 fits, max Rhat 1.014, no divergence.
 
 Within-substance Spearman, mean over 8 folds (`outputs_cv_subch-2026-12-04/cv_summary.csv`):
@@ -138,6 +152,8 @@ Within-substance Spearman, mean over 8 folds (`outputs_cv_subch-2026-12-04/cv_su
 - **Caveat, important:** the substance map is built with the simulator's own deposit model (true dissipation, true drift footprint), degraded only by the bias and noise of `ppp_obs`. It is the best case. Real application calendars are partial (declared at farm or regional level, dates uncertain, doses unknown); the size of the gain under realistic degradation is the next question. The JEPA comparison carries a second caveat, general to this prototype: its target view uses the deposit along tracks computed from the *true* deposit field, which a real simulator would not have (section 10, next step 5).
 
 ## 9. JEPA seeds, a selection rule fixed in advance, ensembles and a non-linear head
+
+> **Superseded for the JEPA** (section 11): the target view of this section contains the true deposit along the track, whose mean is the exposure oracle (rank correlation 1.00). MIND and CNN numbers are unaffected.
 
 Six seeds of the honest JEPA per fold (6-channel data of sections 2–3, `outputs_cv_seeds/`, `learn/eval_seeds.py`). Heads: Tobit MAP with the priors of the Stan GLM (linear), and a Tobit MLP (16 hidden units, early stopping inside the N labels, 5 restarts); MIND gets the same heads. The rule "keep the seed with the largest effective rank of s_hat on the validation block" was fixed before this run.
 
@@ -196,38 +212,75 @@ Within-substance Spearman, mean over 8 folds:
 - **Regional use only** removes the information for the buffers (MIND + sub falls back to MIND), but not for the CNN with many labels (0.86 at N = 1,500). With 4 crops and 6 substances, a flexible model can learn the crop × substance pairing from the habitat channel (crop height), the chemistry covariates and the labels. This will not transfer to many crops and substances without labels for each pair.
 - **Caveat on the JEPA under degradation.** The JEPA target view contains `ext_deposit`, the deposit along the simulated track, which the simulator computes from the *true* deposit. In real use the tracks would come from a simulator fed with the analyst's map. The JEPA results of this section are therefore optimistic, most visibly under "regional use only" (0.69 for the JEPA against 0.48 for the buffers). Item 5 of the next steps fixes this.
 
-## 11. Next steps
+## 11. JEPA target view from the analyst's map
 
-Status on 2026-12-04: items 1 and 4 done (sections 9 and 10).
+The target trajectories now carry a 9th channel, `ext_deposit_obs`: the analyst's map read along the same simulated track (the substance map when there is one, else `ppp_obs`). `run_cv.py --target-deposit analyst` puts it in the target view instead of the true deposit; this is what a movement simulator fed with real inputs would produce. Check on small data: the mean of the true deposit along the track has a rank correlation of **1.00** with the true mean exposure, i.e. the earlier "honest" target view contained the exposure oracle. The 8 scenarios of sections 8 and 10 were rerun with this view and 6 JEPA seeds (Scaleway, 64 jobs). JEPA = ensemble of the 6 seeds, linear Tobit head. Within-substance Spearman:
+
+| scenario | MIND (+ sub), N = 50 | JEPA, N = 50 | CNN, N = 50 | MIND (+ sub), N = 200 | JEPA, N = 200 | CNN, N = 200 | CNN, N = 1,500 |
+|---|---|---|---|---|---|---|---|
+| no substance map | 0.38 | 0.39 | 0.35 | 0.49 | 0.47 | 0.43 | 0.65 |
+| exact calendar | 0.64 | **0.83** | 0.70 | 0.76 | **0.84** | 0.82 | 0.88 |
+| dates unknown | 0.69 | **0.81** | 0.75 | 0.80 | 0.83 | 0.84 | 0.88 |
+| date error 10 d | 0.64 | **0.77** | 0.69 | 0.76 | 0.80 | 0.77 | 0.85 |
+| dose error | 0.59 | **0.76** | 0.61 | 0.73 | 0.79 | 0.75 | 0.85 |
+| 30 % parcels missing | 0.51 | 0.54 | 0.51 | 0.62 | 0.60 | 0.59 | 0.74 |
+| regional use only | 0.37 | 0.35 | **0.54** | 0.48 | 0.41 | **0.71** | 0.86 |
+| combined degradations | 0.53 | **0.70** | 0.64 | 0.67 | **0.73** | 0.68 | 0.78 |
+
+- **Without a substance map the JEPA brings nothing** (0.47 against 0.49 for MIND at N = 200). Its earlier lead (sections 2, 5, 9) came from the oracle in its target view. Seed collapse also disappears with the honest view.
+- **With a substance map the JEPA stays the most label-efficient model**: at N = 50 it leads MIND + substance buffers by 0.12–0.19 and the CNN by 0.06–0.15 in every scenario where the map carries the crop × substance information. With 1,500 labels the CNN is better.
+- **Regional use only**: the JEPA cannot learn the crop × substance pairing any more (its target no longer contains it); the CNN learns it from the labels (0.71 at N = 200, 0.86 at N = 1,500). With 4 crops × 6 substances; untested with more.
+- With missing parcels every model loses about 0.2; the analyst-side target does not help.
+
+## 12. Farms, municipalities and sales records
+
+`farms.enabled` (`impregnation/farms.py`, diagram in [MODELS.md](MODELS.md)): parcels are grouped into farms whose seat is in one of the municipalities of the tile (Voronoi cells, 1 km² by default, 5 per tile); a farm's parcels are drawn around its seat (range 800 m), so 59 % of them lie outside the seat municipality. Each farm uses each authorised substance or not (p = 0.6), with its own dose factor and date shift: the true deposit now varies between parcels of the same crop. Sales are recorded per seat municipality and substance (one year). Three analyst maps (`patch.substance_map.source`): the crop-level calendar (`calendar`), sales downscaled to parcels (`sales`: ensemble of 16 members, kernel range and use shares drawn from priors, mass conservation per municipality), and the true parcel practice (`parcel_truth`, best case). JEPA target view from the analyst map; Scaleway, 48 jobs. Without farms the generator output is unchanged byte for byte.
+
+| map (truth: farm-level practice) | MIND + sub, N = 200 | JEPA, N = 50 | JEPA, N = 200 | CNN, N = 200 | CNN, N = 1,500 | oracle |
+|---|---|---|---|---|---|---|
+| no substance map | 0.23 | 0.13 | 0.19 | 0.18 | 0.31 | 0.81 |
+| crop calendar | 0.39 | 0.40 | 0.44 | 0.37 | 0.44 | 0.81 |
+| sales downscaled (1 km² municipalities) | 0.41 | 0.40 | 0.44 | 0.40 | 0.44 | 0.81 |
+| sales, 3 km² municipalities * | 0.45 | 0.44 | 0.48 | 0.47 | 0.49 | 0.82 |
+| sales, compact farms (300 m) * | 0.46 | 0.44 | 0.48 | 0.44 | 0.51 | 0.81 |
+| true parcel practice | 0.69 | 0.69 | 0.72 | 0.70 | 0.76 | 0.81 |
+
+\* these two scenarios change the truth (other municipalities or farm layout): compare them with the oracle, not row to row.
+
+- **Farm heterogeneity is what limits the models**: with the true parcel practice they reach 0.69–0.76; with crop-level knowledge, 0.37–0.44. The gap between them (about 0.3) is the value of knowing what each farm does.
+- **Downscaled sales recover almost none of that gap** (+0.00 to +0.03 over the crop calendar at 1 km²). With 59 % of the parcels outside the seat municipality, a municipality's sales say little about its own parcels.
+- Larger municipalities and more compact farms help a little (0.45–0.48), because fewer parcels fall outside the seat municipality (35–42 %).
+- All models are equal within noise here; the JEPA keeps a small lead at N = 50 except without a map.
+- Limits: one year (no purchase–application lag, no stock), municipalities much smaller than real ones (tiles of 4.9 km²), farm practice independent of the substance chemistry, sales without error, ensemble mean only (the spread is not used yet).
+
+## 13. Next steps
+
+Done on 2026-12-04: substance-specific channel (section 8), seeds and heads (9), degraded maps (10), JEPA target view from the analyst map (11), farms and sales downscaling, first version (12), Stan inside the Scaleway image.
 
 **A. Substance-specific inputs**
 
-1. ~~**Analyst degradations of the substance map**~~ (done, section 10). `patch.substance_map` in the config: date errors (`date_sd_days`), unknown dates (`dates_known=false`, uniform over the season), regional use only (`use=region`), dose error (`load_log_sd`), parcel-scale gaps (`missing_share`), and a combination. One full block CV per scenario; question: how much of the 0.50 → 0.80 gain survives each degradation. First checks on small data: knowing which crops receive the substance and having all parcels matter most; application dates within the season matter little.
-2. **From sales records to field applications: simulate the observation process.** Real inputs are sales of each substance aggregated by the municipality of the buying farm and by declaration year, with crop types per parcel and per year but no farm–parcel link, and applications that may take place in the purchase year or later (stock). Instead of ad hoc degradations, simulate this process end to end and keep two worlds apart:
-   - *truth*: farms with a seat in a municipality and parcels spread around it (some in neighbouring municipalities), multi-year crop rotations, purchases, stock, applications in crop-specific windows; this drives deposit, exposure and hair;
-   - *observation*: purchases aggregated by buyer municipality and declaration year, plus yearly crop types per parcel without farm identity;
-   - *downscaling*: a separate module that allocates the sold mass to parcels, with weights from a spatial kernel around the buyer municipality (range unknown, tied to farm size), crop × substance compatibility (authorised uses, label doses), parcel area and crop-specific use probabilities, under mass conservation per municipality and year; a lag distribution between purchase and application (same year, next year, later) with a stock; application dates drawn from crop calendars rather than known.
-   Points to keep in mind:
-   - many allocations are compatible with the same sales: the downscaling should return an **ensemble of plausible maps** (posterior draws), not one map. Use them as mean + spread channels, as data augmentation for the JEPA (invariance to downscaling noise), or integrated in the GLM;
-   - **scale mismatch**: a home range of about 1 ha against municipalities of several km². At best the downscaled map ranks crop types and local sales intensity; the simulation gives this ceiling before any field data;
-   - **persistence**: for substances with a long DT50, several years accumulate; this needs multi-year rotations;
-   - **identifiability**: sales alone barely constrain the kernel range, the lag distribution and the use probabilities. Sources of information: crop-practice surveys and treatment-frequency indicators, environmental monitoring where available, and the hair data themselves through a hierarchical end-to-end model (simulation-based inference: the process can be simulated, its likelihood cannot be written);
-   - **simulator changes**: larger landscapes with municipality polygons (coarse regional layer, 1 m only around nests), a farm structure, rotations, an observation module producing sales tables, a downscaling module reusable as is on real data;
-   - **candidate real sources** (France, to check): national sales records of distributors by buyer postal code (not exactly the municipality), the parcel crop register (RPG), authorised uses per crop and substance (e-phy), crop-practice surveys (Agreste); earlier work has mapped treatment intensity from these sales and should be reviewed first.
-   Suggested order: (i) the results of item 1 (section 10) already rank the uncertainties: missing parcels and the crop × substance pairing matter, dates within the season do not; (ii) add farms, municipalities and aggregated sales for a single year; (iii) a simple downscaler (kernel + crop compatibility + mass conservation) returning an ensemble, and measure what remains of the gain; (iv) then the inter-annual lag and stock, then calibration by the hair data.
-3. **Calibrate** the exposure spread and the deposit-map quality on field data before any further design study on noise or censoring.
+1. **Sales downscaling, next versions** (section 12 is version 1). In order:
+   - use the spread of the ensemble, not only its mean: spread channel, or one member per epoch as data augmentation (also for the JEPA target view);
+   - several years: purchase–application lag, stock, multi-year rotations, accumulation of persistent substances;
+   - realistic municipality sizes (10–20 km²): a coarse regional layer around the 1 m tiles;
+   - farm practice that depends on farm type and on the substance (not independent draws), sales with recording errors and postal codes instead of municipalities;
+   - calibrate the downscaling parameters (kernel range, use shares, lag) from the hair data in a hierarchical model (simulation-based inference);
+   - review earlier maps of treatment intensity built from sales records and the real sources (sales by buyer postal code, parcel crop register, authorised uses, crop-practice surveys) before going further.
+   What section 12 already says: the value is in knowing what each farm does (0.44 → 0.72); municipal sales give almost none of it, so the next versions should look for farm-level information (farm structure, declared practices) as much as refine the downscaling.
+2. **Calibrate** the exposure spread and the deposit-map quality on field data before any further design study on noise or censoring.
 
 **B. Learning**
 
-4. ~~**JEPA on the 7-channel data**~~ (done, end of section 9): ensemble of seeds by default; MLP head on concatenated seeds closes the gap with the CNN at N = 1,500. Next: use the ensemble in fit_stan_cv.R (Stan GLM on the ensemble prediction or on concatenated seeds with a shrinkage prior).
-5. **Analyst-world target view for the JEPA.** Compute the `ext_deposit` channel of the target trajectories from the analyst's map (what a movement simulator fed with real inputs would produce), not from the true deposit, then rerun the degradation scenarios. Without this, the JEPA results under degraded maps (section 10) are upper bounds. Same logic for item 2: the target view must come from the downscaled ensemble.
-6. Fixed analytical LOD; more substances (and more crops) and a leave-one-substance-out evaluation; this also tests whether the crop × substance pairing learnt under "regional use only" survives.
+3. **Let the JEPA learn the crop × substance pairing honestly.** Under "regional use only" the CNN learns it from the labels and the JEPA cannot (section 11). Options: substance as an input token interacting with the patch inside the context encoder; fine-tune the pre-trained encoder on the labels (semi-supervised) instead of freezing it; compare with the CNN at equal budgets.
+4. **Seed ensemble in the Stan GLM** (the ensemble is currently scored with a Tobit MAP head): GLM on the concatenated seeds with a shrinkage prior, or averaging of the per-seed posterior predictions.
+5. Fixed analytical LOD; more substances and more crops; leave-one-substance-out evaluation (also tests whether the CNN's learnt crop × substance pairing transfers).
 
 **C. Realism and infrastructure**
 
-7. Replay real MULOT/GAMA tracks and spacemodR landscapes through the same CV (the design runner supports external scenarios; they need at least two blocks).
-8. Stan now runs inside the Scaleway image (oneTBB fix, tested); cmdstanr/CmdStan remains an option when disk space allows (no code change).
+6. Replay real MULOT/GAMA tracks and spacemodR landscapes through the same CV (the design runner supports external scenarios; they need at least two blocks).
+7. Scaleway: the organisation quota is 100 parallel jobs; submit scenarios in batches. cmdstanr/CmdStan remains an option locally when disk space allows.
+8. Site logbook entry and figures for sections 8–12; benchmark figures in the site.
 
 **D. Longer term**
 
-9. Two-encoder model without a mechanistic TK step. An input encoder on the landscape context (crop parcels, substance, species) and an output encoder on measured hair concentrations, trained to agree in a shared latent space, then decoded to hair with the censored likelihood. What already exists: `learn/` never calls a PBK model (the PBK lives only in the simulator), and the supervised CNN maps landscape to hair directly (Tobit). What is new: (a) substance and species as input tokens rather than chemistry covariates added afterwards in the GLM; (b) an encoder of the hair measurements themselves (censored values, multi-substance panels per individual), so that individuals with similar hair profiles are close in latent space; (c) a decoder that predicts hair for a substance never seen in training. Needs: several substances measured per individual and more than one species in the generator, a censoring-aware target encoder, and the oracles of section 2 as reference. Compare with JEPA + GLM and the CNN at equal label budget, under the same block CV.
+12. Two-encoder model without a mechanistic TK step. An input encoder on the landscape context (crop parcels, substance, species) and an output encoder on measured hair concentrations, trained to agree in a shared latent space, then decoded to hair with the censored likelihood. What already exists: `learn/` never calls a PBK model (the PBK lives only in the simulator), and the supervised CNN maps landscape to hair directly (Tobit). What is new: (a) substance and species as input tokens rather than chemistry covariates added afterwards in the GLM; (b) an encoder of the hair measurements themselves (censored values, multi-substance panels per individual), so that individuals with similar hair profiles are close in latent space; (c) a decoder that predicts hair for a substance never seen in training. Needs: several substances measured per individual and more than one species in the generator, a censoring-aware target encoder, and the oracles of section 2 as reference. Compare with JEPA + GLM and the CNN at equal label budget, under the same block CV.

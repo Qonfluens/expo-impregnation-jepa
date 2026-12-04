@@ -1,0 +1,45 @@
+  tabular: dropped constant columns ['species_Apodemus_sylvaticus'] (one species only: the encoding is kept for multi-species data, it carries no information here)
+  data: N=2000, patches (2000, 6, 128, 128) float16 ['hs', 'hedge', 'ppp_obs', 'log_resist', 'distract_1', 'distract_2'], trajectories (2000, 8, 720) (as [N, C, T]), tabular ['logKow', 'logKoa', 'log_DT50', 'sex_M']
+  split by block: train 1500 (blocks [0, 3, 4, 5, 6, 7]), val 250, test 250 ; censored in train 25%
+  fold 1: JEPA honest seed 0 (target ['x_rel_m', 'y_rel_m', 'hs', 'hedge', 'active', 'ext_deposit_obs'])
+    seed 0 epoch   1: pred MSE train 0.030 val 0.302 | s_hat min var 0.021 eff.rank 2.17/8 | s_y min var 0.000 eff.rank 4.54/8
+    seed 0 epoch   5: pred MSE train 0.104 val 0.112 | s_hat min var 0.144 eff.rank 2.83/8 | s_y min var 0.015 eff.rank 3.68/8
+    seed 0 epoch  10: pred MSE train 0.068 val 0.069 | s_hat min var 0.271 eff.rank 3.70/8 | s_y min var 0.145 eff.rank 3.66/8
+    seed 0 epoch  15: pred MSE train 0.043 val 0.054 | s_hat min var 0.271 eff.rank 3.75/8 | s_y min var 0.254 eff.rank 3.70/8
+    seed 0 epoch  20: pred MSE train 0.035 val 0.039 | s_hat min var 0.326 eff.rank 3.99/8 | s_y min var 0.306 eff.rank 3.87/8
+    seed 0 epoch  25: pred MSE train 0.044 val 0.047 | s_hat min var 0.333 eff.rank 4.61/8 | s_y min var 0.332 eff.rank 4.28/8
+  fold 1: JEPA honest seed 1 (target ['x_rel_m', 'y_rel_m', 'hs', 'hedge', 'active', 'ext_deposit_obs'])
+    seed 1 epoch   1: pred MSE train 0.061 val 0.180 | s_hat min var 0.037 eff.rank 1.64/8 | s_y min var 0.000 eff.rank 5.56/8
+    seed 1 epoch   5: pred MSE train 0.123 val 0.222 | s_hat min var 0.067 eff.rank 2.58/8 | s_y min var 0.008 eff.rank 3.91/8
+    seed 1 epoch  10: pred MSE train 0.066 val 0.047 | s_hat min var 0.163 eff.rank 3.18/8 | s_y min var 0.091 eff.rank 3.96/8
+    seed 1 epoch  15: pred MSE train 0.063 val 0.088 | s_hat min var 0.266 eff.rank 3.64/8 | s_y min var 0.243 eff.rank 4.22/8
+    seed 1 epoch  20: pred MSE train 0.052 val 0.081 | s_hat min var 0.340 eff.rank 4.08/8 | s_y min var 0.302 eff.rank 4.42/8
+    seed 1 epoch  25: pred MSE train 0.058 val 0.062 | s_hat min var 0.374 eff.rank 4.58/8 | s_y min var 0.383 eff.rank 4.66/8
+  fold 1: JEPA honest seed 2 (target ['x_rel_m', 'y_rel_m', 'hs', 'hedge', 'active', 'ext_deposit_obs'])
+    seed 2 epoch   1: pred MSE train 0.043 val 0.217 | s_hat min var 0.025 eff.rank 2.29/8 | s_y min var 0.000 eff.rank 5.03/8
+    seed 2 epoch   5: pred MSE train 0.124 val 0.108 | s_hat min var 0.108 eff.rank 2.99/8 | s_y min var 0.008 eff.rank 3.80/8
+    seed 2 epoch  10: pred MSE train 0.055 val 0.040 | s_hat min var 0.134 eff.rank 3.30/8 | s_y min var 0.060 eff.rank 3.84/8
+    seed 2 epoch  15: pred MSE train 0.059 val 0.054 | s_hat min var 0.231 eff.rank 4.04/8 | s_y min var 0.156 eff.rank 4.02/8
+    seed 2 epoch  20: pred MSE train 0.058 val 0.086 | s_hat min var 0.310 eff.rank 4.87/8 | s_y min var 0.277 eff.rank 4.63/8
+    seed 2 epoch  25: pred MSE train 0.078 val 0.116 | s_hat min var 0.452 eff.rank 5.22/8 | s_y min var 0.356 eff.rank 5.28/8
+  fold 1: JEPA honest seed 3 (target ['x_rel_m', 'y_rel_m', 'hs', 'hedge', 'active', 'ext_deposit_obs'])
+    seed 3 epoch   1: pred MSE train 0.027 val 0.067 | s_hat min var 0.012 eff.rank 2.88/8 | s_y min var 0.000 eff.rank 4.74/8
+    seed 3 epoch   5: pred MSE train 0.134 val 0.155 | s_hat min var 0.154 eff.rank 4.07/8 | s_y min var 0.020 eff.rank 4.05/8
+    seed 3 epoch  10: pred MSE train 0.082 val 0.068 | s_hat min var 0.204 eff.rank 4.27/8 | s_y min var 0.104 eff.rank 4.27/8
+    seed 3 epoch  15: pred MSE train 0.054 val 0.042 | s_hat min var 0.230 eff.rank 4.49/8 | s_y min var 0.199 eff.rank 4.31/8
+    seed 3 epoch  20: pred MSE train 0.061 val 0.055 | s_hat min var 0.240 eff.rank 4.94/8 | s_y min var 0.255 eff.rank 4.71/8
+    seed 3 epoch  25: pred MSE train 0.076 val 0.086 | s_hat min var 0.254 eff.rank 5.42/8 | s_y min var 0.279 eff.rank 5.31/8
+  fold 1: JEPA honest seed 4 (target ['x_rel_m', 'y_rel_m', 'hs', 'hedge', 'active', 'ext_deposit_obs'])
+    seed 4 epoch   1: pred MSE train 0.050 val 0.357 | s_hat min var 0.073 eff.rank 1.46/8 | s_y min var 0.001 eff.rank 4.23/8
+    seed 4 epoch   5: pred MSE train 0.136 val 0.196 | s_hat min var 0.115 eff.rank 2.90/8 | s_y min var 0.024 eff.rank 2.63/8
+    seed 4 epoch  10: pred MSE train 0.081 val 0.072 | s_hat min var 0.209 eff.rank 3.74/8 | s_y min var 0.102 eff.rank 3.36/8
+    seed 4 epoch  15: pred MSE train 0.071 val 0.061 | s_hat min var 0.236 eff.rank 4.27/8 | s_y min var 0.178 eff.rank 3.83/8
+    seed 4 epoch  20: pred MSE train 0.060 val 0.063 | s_hat min var 0.281 eff.rank 4.53/8 | s_y min var 0.309 eff.rank 4.39/8
+    seed 4 epoch  25: pred MSE train 0.071 val 0.099 | s_hat min var 0.318 eff.rank 4.91/8 | s_y min var 0.369 eff.rank 4.93/8
+  fold 1: JEPA honest seed 5 (target ['x_rel_m', 'y_rel_m', 'hs', 'hedge', 'active', 'ext_deposit_obs'])
+    seed 5 epoch   1: pred MSE train 0.043 val 0.322 | s_hat min var 0.078 eff.rank 1.61/8 | s_y min var 0.001 eff.rank 5.47/8
+    seed 5 epoch   5: pred MSE train 0.097 val 0.079 | s_hat min var 0.134 eff.rank 3.00/8 | s_y min var 0.026 eff.rank 3.99/8
+    seed 5 epoch  10: pred MSE train 0.044 val 0.031 | s_hat min var 0.162 eff.rank 3.42/8 | s_y min var 0.139 eff.rank 3.94/8
+    seed 5 epoch  15: pred MSE train 0.065 val 0.060 | s_hat min var 0.250 eff.rank 4.43/8 | s_y min var 0.237 eff.rank 4.43/8
+    seed 5 epoch  20: pred MSE train 0.080 val 0.080 | s_hat min var 0.392 eff.rank 5.22/8 | s_y min var 0.335 eff.rank 5.21/8
+    seed 5 epoch  25: pred MSE train 0.084 val 0.106 | s_hat min var 0.420 eff.rank 5.48/8 | s_y min var 0.393 eff.rank 5.70/8

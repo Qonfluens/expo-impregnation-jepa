@@ -1,0 +1,57 @@
+fold 0: seeds [0, 1, 2, 3, 4, 5], val eff. rank 0:5.25, 1:4.84, 2:5.40, 3:5.00, 4:5.45, 5:4.50 -> selected 4
+  N=  50 linear within-substance: jepa_selected 0.764  jepa_ensemble 0.765  jepa_concat 0.699  mind 0.316
+  N= 100 linear within-substance: jepa_selected 0.768  jepa_ensemble 0.781  jepa_concat 0.749  mind 0.452
+  N= 200 linear within-substance: jepa_selected 0.776  jepa_ensemble 0.778  jepa_concat 0.776  mind 0.498
+  N= 400 linear within-substance: jepa_selected 0.762  jepa_ensemble 0.782  jepa_concat 0.773  mind 0.514
+  N= 800 linear within-substance: jepa_selected 0.772  jepa_ensemble 0.784  jepa_concat 0.783  mind 0.528
+  N=1500 linear within-substance: jepa_selected 0.764  jepa_ensemble 0.780  jepa_concat 0.784  mind 0.518
+fold 1: seeds [0, 1, 2, 3, 4, 5], val eff. rank 0:5.35, 1:5.09, 2:5.64, 3:5.08, 4:5.35, 5:5.42 -> selected 2
+  N=  50 linear within-substance: jepa_selected 0.520  jepa_ensemble 0.545  jepa_concat 0.473  mind 0.473
+  N= 100 linear within-substance: jepa_selected 0.556  jepa_ensemble 0.591  jepa_concat 0.598  mind 0.466
+  N= 200 linear within-substance: jepa_selected 0.587  jepa_ensemble 0.629  jepa_concat 0.636  mind 0.477
+  N= 400 linear within-substance: jepa_selected 0.610  jepa_ensemble 0.650  jepa_concat 0.679  mind 0.490
+  N= 800 linear within-substance: jepa_selected 0.611  jepa_ensemble 0.649  jepa_concat 0.695  mind 0.510
+  N=1500 linear within-substance: jepa_selected 0.603  jepa_ensemble 0.648  jepa_concat 0.702  mind 0.499
+fold 2: seeds [0, 1, 2, 3, 4, 5], val eff. rank 0:4.81, 1:4.84, 2:5.42, 3:4.51, 4:5.27, 5:4.74 -> selected 2
+  N=  50 linear within-substance: jepa_selected 0.840  jepa_ensemble 0.855  jepa_concat 0.755  mind 0.385
+  N= 100 linear within-substance: jepa_selected 0.804  jepa_ensemble 0.833  jepa_concat 0.775  mind 0.368
+  N= 200 linear within-substance: jepa_selected 0.824  jepa_ensemble 0.847  jepa_concat 0.806  mind 0.425
+  N= 400 linear within-substance: jepa_selected 0.793  jepa_ensemble 0.839  jepa_concat 0.802  mind 0.459
+  N= 800 linear within-substance: jepa_selected 0.810  jepa_ensemble 0.841  jepa_concat 0.811  mind 0.435
+  N=1500 linear within-substance: jepa_selected 0.827  jepa_ensemble 0.846  jepa_concat 0.833  mind 0.430
+fold 3: seeds [0, 1, 2, 3, 4, 5], val eff. rank 0:4.93, 1:4.82, 2:5.60, 3:4.70, 4:5.36, 5:4.52 -> selected 2
+  N=  50 linear within-substance: jepa_selected 0.737  jepa_ensemble 0.784  jepa_concat 0.678  mind 0.500
+  N= 100 linear within-substance: jepa_selected 0.765  jepa_ensemble 0.804  jepa_concat 0.782  mind 0.523
+  N= 200 linear within-substance: jepa_selected 0.779  jepa_ensemble 0.820  jepa_concat 0.798  mind 0.544
+  N= 400 linear within-substance: jepa_selected 0.776  jepa_ensemble 0.797  jepa_concat 0.808  mind 0.553
+  N= 800 linear within-substance: jepa_selected 0.776  jepa_ensemble 0.801  jepa_concat 0.818  mind 0.563
+  N=1500 linear within-substance: jepa_selected 0.777  jepa_ensemble 0.800  jepa_concat 0.808  mind 0.582
+fold 4: seeds [0, 1, 2, 3, 4, 5], val eff. rank 0:4.56, 1:4.61, 2:5.33, 3:4.89, 4:5.01, 5:4.66 -> selected 2
+  N=  50 linear within-substance: jepa_selected 0.719  jepa_ensemble 0.735  jepa_concat 0.709  mind 0.444
+  N= 100 linear within-substance: jepa_selected 0.723  jepa_ensemble 0.777  jepa_concat 0.751  mind 0.597
+  N= 200 linear within-substance: jepa_selected 0.747  jepa_ensemble 0.778  jepa_concat 0.713  mind 0.614
+  N= 400 linear within-substance: jepa_selected 0.723  jepa_ensemble 0.737  jepa_concat 0.752  mind 0.611
+  N= 800 linear within-substance: jepa_selected 0.742  jepa_ensemble 0.772  jepa_concat 0.771  mind 0.618
+  N=1500 linear within-substance: jepa_selected 0.733  jepa_ensemble 0.784  jepa_concat 0.791  mind 0.621
+fold 5: seeds [0, 1, 2, 3, 4, 5], val eff. rank 0:5.31, 1:4.65, 2:5.27, 3:4.74, 4:4.75, 5:3.95 -> selected 0
+  N=  50 linear within-substance: jepa_selected 0.603  jepa_ensemble 0.590  jepa_concat 0.558  mind 0.140
+  N= 100 linear within-substance: jepa_selected 0.619  jepa_ensemble 0.589  jepa_concat 0.535  mind 0.329
+  N= 200 linear within-substance: jepa_selected 0.625  jepa_ensemble 0.575  jepa_concat 0.552  mind 0.393
+  N= 400 linear within-substance: jepa_selected 0.636  jepa_ensemble 0.628  jepa_concat 0.607  mind 0.403
+  N= 800 linear within-substance: jepa_selected 0.636  jepa_ensemble 0.638  jepa_concat 0.624  mind 0.355
+  N=1500 linear within-substance: jepa_selected 0.636  jepa_ensemble 0.648  jepa_concat 0.645  mind 0.381
+fold 6: seeds [0, 1, 2, 3, 4, 5], val eff. rank 0:4.98, 1:4.42, 2:5.25, 3:4.65, 4:5.01, 5:4.70 -> selected 2
+  N=  50 linear within-substance: jepa_selected 0.621  jepa_ensemble 0.653  jepa_concat 0.653  mind 0.266
+  N= 100 linear within-substance: jepa_selected 0.703  jepa_ensemble 0.703  jepa_concat 0.692  mind 0.394
+  N= 200 linear within-substance: jepa_selected 0.692  jepa_ensemble 0.712  jepa_concat 0.713  mind 0.446
+  N= 400 linear within-substance: jepa_selected 0.700  jepa_ensemble 0.709  jepa_concat 0.702  mind 0.461
+  N= 800 linear within-substance: jepa_selected 0.705  jepa_ensemble 0.712  jepa_concat 0.717  mind 0.492
+  N=1500 linear within-substance: jepa_selected 0.708  jepa_ensemble 0.720  jepa_concat 0.715  mind 0.511
+fold 7: seeds [0, 1, 2, 3, 4, 5], val eff. rank 0:5.41, 1:5.04, 2:5.16, 3:4.78, 4:4.88, 5:4.69 -> selected 0
+  N=  50 linear within-substance: jepa_selected 0.639  jepa_ensemble 0.670  jepa_concat 0.604  mind 0.499
+  N= 100 linear within-substance: jepa_selected 0.655  jepa_ensemble 0.702  jepa_concat 0.648  mind 0.489
+  N= 200 linear within-substance: jepa_selected 0.656  jepa_ensemble 0.698  jepa_concat 0.653  mind 0.516
+  N= 400 linear within-substance: jepa_selected 0.646  jepa_ensemble 0.674  jepa_concat 0.641  mind 0.509
+  N= 800 linear within-substance: jepa_selected 0.650  jepa_ensemble 0.677  jepa_concat 0.636  mind 0.488
+  N=1500 linear within-substance: jepa_selected 0.647  jepa_ensemble 0.681  jepa_concat 0.620  mind 0.472
+-> learn/outputs_cv_ta-realistic-2026-12-04/seeds_results.csv, learn/outputs_cv_ta-realistic-2026-12-04/seeds_summary.csv

@@ -1,0 +1,101 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1230" height="558" viewBox="0 0 1230 558" font-family="system-ui, -apple-system, Segoe UI, Helvetica, Arial, sans-serif" role="img" aria-label="Within-substance Spearman by scenario and model, 200 labels">
+<rect width="1230" height="558" fill="#ffffff"/>
+<text x="70" y="26" font-size="16" font-weight="600" fill="#191919">Ranking of individuals within a substance, 200 labels (block CV, mean of 8 folds)</text>
+<text x="70" y="46" font-size="12" fill="#666666">Spearman correlation with the true log hair concentration on held-out blocks; black tick: oracle (true external exposure).</text>
+<text x="70" y="62" font-size="12" fill="#666666">JEPA target view built from the analyst map, never from the true deposit. Values: learn/outputs_benchmark.csv.</text>
+<rect x="70" y="78" width="12" height="12" rx="3" fill="#257de0"/>
+<text x="89" y="88" font-size="12" fill="#191919">MIND GLM (buffers)</text>
+<rect x="240.6" y="78" width="12" height="12" rx="3" fill="#f47230"/>
+<text x="259.6" y="88" font-size="12" fill="#191919">JEPA ensemble + GLM</text>
+<rect x="418.4" y="78" width="12" height="12" rx="3" fill="#00b894"/>
+<text x="437.4" y="88" font-size="12" fill="#191919">Supervised CNN</text>
+<line x1="560.2" y1="84" x2="574.2" y2="84" stroke="#191919" stroke-width="2"/>
+<text x="579.2" y="88" font-size="12" fill="#191919">Oracle (ceiling)</text>
+<line x1="70" y1="408.0" x2="1190" y2="408.0" stroke="#e5e5e5" stroke-width="1"/>
+<text x="62" y="412.0" font-size="11" fill="#666666" text-anchor="end">0.0</text>
+<line x1="70" y1="348.0" x2="1190" y2="348.0" stroke="#e5e5e5" stroke-width="1"/>
+<text x="62" y="352.0" font-size="11" fill="#666666" text-anchor="end">0.2</text>
+<line x1="70" y1="288.0" x2="1190" y2="288.0" stroke="#e5e5e5" stroke-width="1"/>
+<text x="62" y="292.0" font-size="11" fill="#666666" text-anchor="end">0.4</text>
+<line x1="70" y1="228.0" x2="1190" y2="228.0" stroke="#e5e5e5" stroke-width="1"/>
+<text x="62" y="232.0" font-size="11" fill="#666666" text-anchor="end">0.6</text>
+<line x1="70" y1="168.0" x2="1190" y2="168.0" stroke="#e5e5e5" stroke-width="1"/>
+<text x="62" y="172.0" font-size="11" fill="#666666" text-anchor="end">0.8</text>
+<line x1="70" y1="108.0" x2="1190" y2="108.0" stroke="#e5e5e5" stroke-width="1"/>
+<text x="62" y="112.0" font-size="11" fill="#666666" text-anchor="end">1.0</text>
+<path d="M83.0,408.0 V265.5 Q83.0,261.5 87.0,261.5 H95.0 Q99.0,261.5 99.0,265.5 V408.0 Z" fill="#257de0"><title>No substance map (Crop-level practice), MIND GLM (buffers): 0.49</title></path>
+<path d="M101.0,408.0 V270.7 Q101.0,266.7 105.0,266.7 H113.0 Q117.0,266.7 117.0,270.7 V408.0 Z" fill="#f47230"><title>No substance map (Crop-level practice), JEPA ensemble + GLM: 0.47</title></path>
+<path d="M119.0,408.0 V282.4 Q119.0,278.4 123.0,278.4 H131.0 Q135.0,278.4 135.0,282.4 V408.0 Z" fill="#00b894"><title>No substance map (Crop-level practice), Supervised CNN: 0.43</title></path>
+<line x1="80.0" y1="131.5" x2="138.0" y2="131.5" stroke="#191919" stroke-width="2"><title>No substance map (Crop-level practice), oracle: 0.92</title></line>
+<text transform="translate(109.0,420.0) rotate(-40)" font-size="11" fill="#191919" text-anchor="end">No substance map</text>
+<path d="M161.0,408.0 V183.1 Q161.0,179.1 165.0,179.1 H173.0 Q177.0,179.1 177.0,183.1 V408.0 Z" fill="#257de0"><title>Exact calendar (Crop-level practice), MIND GLM (buffers): 0.76</title></path>
+<path d="M179.0,408.0 V159.0 Q179.0,155.0 183.0,155.0 H191.0 Q195.0,155.0 195.0,159.0 V408.0 Z" fill="#f47230"><title>Exact calendar (Crop-level practice), JEPA ensemble + GLM: 0.84</title></path>
+<path d="M197.0,408.0 V166.1 Q197.0,162.1 201.0,162.1 H209.0 Q213.0,162.1 213.0,166.1 V408.0 Z" fill="#00b894"><title>Exact calendar (Crop-level practice), Supervised CNN: 0.82</title></path>
+<line x1="158.0" y1="131.5" x2="216.0" y2="131.5" stroke="#191919" stroke-width="2"><title>Exact calendar (Crop-level practice), oracle: 0.92</title></line>
+<text transform="translate(187.0,420.0) rotate(-40)" font-size="11" fill="#191919" text-anchor="end">Exact calendar</text>
+<path d="M239.0,408.0 V172.8 Q239.0,168.8 243.0,168.8 H251.0 Q255.0,168.8 255.0,172.8 V408.0 Z" fill="#257de0"><title>Dates unknown (Crop-level practice), MIND GLM (buffers): 0.80</title></path>
+<path d="M257.0,408.0 V163.0 Q257.0,159.0 261.0,159.0 H269.0 Q273.0,159.0 273.0,163.0 V408.0 Z" fill="#f47230"><title>Dates unknown (Crop-level practice), JEPA ensemble + GLM: 0.83</title></path>
+<path d="M275.0,408.0 V159.8 Q275.0,155.8 279.0,155.8 H287.0 Q291.0,155.8 291.0,159.8 V408.0 Z" fill="#00b894"><title>Dates unknown (Crop-level practice), Supervised CNN: 0.84</title></path>
+<line x1="236.0" y1="131.5" x2="294.0" y2="131.5" stroke="#191919" stroke-width="2"><title>Dates unknown (Crop-level practice), oracle: 0.92</title></line>
+<text transform="translate(265.0,420.0) rotate(-40)" font-size="11" fill="#191919" text-anchor="end">Dates unknown</text>
+<path d="M317.0,408.0 V185.4 Q317.0,181.4 321.0,181.4 H329.0 Q333.0,181.4 333.0,185.4 V408.0 Z" fill="#257de0"><title>Date error 10 d (Crop-level practice), MIND GLM (buffers): 0.76</title></path>
+<path d="M335.0,408.0 V171.1 Q335.0,167.1 339.0,167.1 H347.0 Q351.0,167.1 351.0,171.1 V408.0 Z" fill="#f47230"><title>Date error 10 d (Crop-level practice), JEPA ensemble + GLM: 0.80</title></path>
+<path d="M353.0,408.0 V181.4 Q353.0,177.4 357.0,177.4 H365.0 Q369.0,177.4 369.0,181.4 V408.0 Z" fill="#00b894"><title>Date error 10 d (Crop-level practice), Supervised CNN: 0.77</title></path>
+<line x1="314.0" y1="131.5" x2="372.0" y2="131.5" stroke="#191919" stroke-width="2"><title>Date error 10 d (Crop-level practice), oracle: 0.92</title></line>
+<text transform="translate(343.0,420.0) rotate(-40)" font-size="11" fill="#191919" text-anchor="end">Date error 10 d</text>
+<path d="M395.0,408.0 V193.5 Q395.0,189.5 399.0,189.5 H407.0 Q411.0,189.5 411.0,193.5 V408.0 Z" fill="#257de0"><title>Dose error (Crop-level practice), MIND GLM (buffers): 0.73</title></path>
+<path d="M413.0,408.0 V174.3 Q413.0,170.3 417.0,170.3 H425.0 Q429.0,170.3 429.0,174.3 V408.0 Z" fill="#f47230"><title>Dose error (Crop-level practice), JEPA ensemble + GLM: 0.79</title></path>
+<path d="M431.0,408.0 V185.7 Q431.0,181.7 435.0,181.7 H443.0 Q447.0,181.7 447.0,185.7 V408.0 Z" fill="#00b894"><title>Dose error (Crop-level practice), Supervised CNN: 0.75</title></path>
+<line x1="392.0" y1="131.5" x2="450.0" y2="131.5" stroke="#191919" stroke-width="2"><title>Dose error (Crop-level practice), oracle: 0.92</title></line>
+<text transform="translate(421.0,420.0) rotate(-40)" font-size="11" fill="#191919" text-anchor="end">Dose error</text>
+<path d="M473.0,408.0 V226.6 Q473.0,222.6 477.0,222.6 H485.0 Q489.0,222.6 489.0,226.6 V408.0 Z" fill="#257de0"><title>30 % parcels missing (Crop-level practice), MIND GLM (buffers): 0.62</title></path>
+<path d="M491.0,408.0 V232.9 Q491.0,228.9 495.0,228.9 H503.0 Q507.0,228.9 507.0,232.9 V408.0 Z" fill="#f47230"><title>30 % parcels missing (Crop-level practice), JEPA ensemble + GLM: 0.60</title></path>
+<path d="M509.0,408.0 V233.7 Q509.0,229.7 513.0,229.7 H521.0 Q525.0,229.7 525.0,233.7 V408.0 Z" fill="#00b894"><title>30 % parcels missing (Crop-level practice), Supervised CNN: 0.59</title></path>
+<line x1="470.0" y1="131.5" x2="528.0" y2="131.5" stroke="#191919" stroke-width="2"><title>30 % parcels missing (Crop-level practice), oracle: 0.92</title></line>
+<text transform="translate(499.0,420.0) rotate(-40)" font-size="11" fill="#191919" text-anchor="end">30 % parcels missing</text>
+<path d="M551.0,408.0 V269.0 Q551.0,265.0 555.0,265.0 H563.0 Q567.0,265.0 567.0,269.0 V408.0 Z" fill="#257de0"><title>Regional use only (Crop-level practice), MIND GLM (buffers): 0.48</title></path>
+<path d="M569.0,408.0 V288.4 Q569.0,284.4 573.0,284.4 H581.0 Q585.0,284.4 585.0,288.4 V408.0 Z" fill="#f47230"><title>Regional use only (Crop-level practice), JEPA ensemble + GLM: 0.41</title></path>
+<path d="M587.0,408.0 V197.6 Q587.0,193.6 591.0,193.6 H599.0 Q603.0,193.6 603.0,197.6 V408.0 Z" fill="#00b894"><title>Regional use only (Crop-level practice), Supervised CNN: 0.71</title></path>
+<line x1="548.0" y1="131.5" x2="606.0" y2="131.5" stroke="#191919" stroke-width="2"><title>Regional use only (Crop-level practice), oracle: 0.92</title></line>
+<text transform="translate(577.0,420.0) rotate(-40)" font-size="11" fill="#191919" text-anchor="end">Regional use only</text>
+<path d="M629.0,408.0 V211.5 Q629.0,207.5 633.0,207.5 H641.0 Q645.0,207.5 645.0,211.5 V408.0 Z" fill="#257de0"><title>Combined degradations (Crop-level practice), MIND GLM (buffers): 0.67</title></path>
+<path d="M647.0,408.0 V193.1 Q647.0,189.1 651.0,189.1 H659.0 Q663.0,189.1 663.0,193.1 V408.0 Z" fill="#f47230"><title>Combined degradations (Crop-level practice), JEPA ensemble + GLM: 0.73</title></path>
+<path d="M665.0,408.0 V206.6 Q665.0,202.6 669.0,202.6 H677.0 Q681.0,202.6 681.0,206.6 V408.0 Z" fill="#00b894"><title>Combined degradations (Crop-level practice), Supervised CNN: 0.68</title></path>
+<line x1="626.0" y1="131.5" x2="684.0" y2="131.5" stroke="#191919" stroke-width="2"><title>Combined degradations (Crop-level practice), oracle: 0.92</title></line>
+<text transform="translate(655.0,420.0) rotate(-40)" font-size="11" fill="#191919" text-anchor="end">Combined degradations</text>
+<path d="M735.0,408.0 V342.6 Q735.0,338.6 739.0,338.6 H747.0 Q751.0,338.6 751.0,342.6 V408.0 Z" fill="#257de0"><title>No substance map (Farm-level practice), MIND GLM (buffers): 0.23</title></path>
+<path d="M753.0,408.0 V353.8 Q753.0,349.8 757.0,349.8 H765.0 Q769.0,349.8 769.0,353.8 V408.0 Z" fill="#f47230"><title>No substance map (Farm-level practice), JEPA ensemble + GLM: 0.19</title></path>
+<path d="M771.0,408.0 V358.5 Q771.0,354.5 775.0,354.5 H783.0 Q787.0,354.5 787.0,358.5 V408.0 Z" fill="#00b894"><title>No substance map (Farm-level practice), Supervised CNN: 0.18</title></path>
+<line x1="732.0" y1="165.2" x2="790.0" y2="165.2" stroke="#191919" stroke-width="2"><title>No substance map (Farm-level practice), oracle: 0.81</title></line>
+<text transform="translate(761.0,420.0) rotate(-40)" font-size="11" fill="#191919" text-anchor="end">No substance map</text>
+<path d="M813.0,408.0 V294.7 Q813.0,290.7 817.0,290.7 H825.0 Q829.0,290.7 829.0,294.7 V408.0 Z" fill="#257de0"><title>Crop calendar (Farm-level practice), MIND GLM (buffers): 0.39</title></path>
+<path d="M831.0,408.0 V281.5 Q831.0,277.5 835.0,277.5 H843.0 Q847.0,277.5 847.0,281.5 V408.0 Z" fill="#f47230"><title>Crop calendar (Farm-level practice), JEPA ensemble + GLM: 0.43</title></path>
+<path d="M849.0,408.0 V301.5 Q849.0,297.5 853.0,297.5 H861.0 Q865.0,297.5 865.0,301.5 V408.0 Z" fill="#00b894"><title>Crop calendar (Farm-level practice), Supervised CNN: 0.37</title></path>
+<line x1="810.0" y1="165.2" x2="868.0" y2="165.2" stroke="#191919" stroke-width="2"><title>Crop calendar (Farm-level practice), oracle: 0.81</title></line>
+<text transform="translate(839.0,420.0) rotate(-40)" font-size="11" fill="#191919" text-anchor="end">Crop calendar</text>
+<path d="M891.0,408.0 V289.8 Q891.0,285.8 895.0,285.8 H903.0 Q907.0,285.8 907.0,289.8 V408.0 Z" fill="#257de0"><title>Sales downscaled (Farm-level practice), MIND GLM (buffers): 0.41</title></path>
+<path d="M909.0,408.0 V280.1 Q909.0,276.1 913.0,276.1 H921.0 Q925.0,276.1 925.0,280.1 V408.0 Z" fill="#f47230"><title>Sales downscaled (Farm-level practice), JEPA ensemble + GLM: 0.44</title></path>
+<path d="M927.0,408.0 V293.1 Q927.0,289.1 931.0,289.1 H939.0 Q943.0,289.1 943.0,293.1 V408.0 Z" fill="#00b894"><title>Sales downscaled (Farm-level practice), Supervised CNN: 0.40</title></path>
+<line x1="888.0" y1="165.2" x2="946.0" y2="165.2" stroke="#191919" stroke-width="2"><title>Sales downscaled (Farm-level practice), oracle: 0.81</title></line>
+<text transform="translate(917.0,420.0) rotate(-40)" font-size="11" fill="#191919" text-anchor="end">Sales downscaled</text>
+<path d="M969.0,408.0 V277.4 Q969.0,273.4 973.0,273.4 H981.0 Q985.0,273.4 985.0,277.4 V408.0 Z" fill="#257de0"><title>Sales, 3 km2 municipalities (Farm-level practice), MIND GLM (buffers): 0.45</title></path>
+<path d="M987.0,408.0 V269.4 Q987.0,265.4 991.0,265.4 H999.0 Q1003.0,265.4 1003.0,269.4 V408.0 Z" fill="#f47230"><title>Sales, 3 km2 municipalities (Farm-level practice), JEPA ensemble + GLM: 0.48</title></path>
+<path d="M1005.0,408.0 V271.0 Q1005.0,267.0 1009.0,267.0 H1017.0 Q1021.0,267.0 1021.0,271.0 V408.0 Z" fill="#00b894"><title>Sales, 3 km2 municipalities (Farm-level practice), Supervised CNN: 0.47</title></path>
+<line x1="966.0" y1="161.7" x2="1024.0" y2="161.7" stroke="#191919" stroke-width="2"><title>Sales, 3 km2 municipalities (Farm-level practice), oracle: 0.82</title></line>
+<text transform="translate(995.0,420.0) rotate(-40)" font-size="11" fill="#191919" text-anchor="end">Sales, 3 km2 municipalities</text>
+<path d="M1047.0,408.0 V273.7 Q1047.0,269.7 1051.0,269.7 H1059.0 Q1063.0,269.7 1063.0,273.7 V408.0 Z" fill="#257de0"><title>Sales, compact farms (Farm-level practice), MIND GLM (buffers): 0.46</title></path>
+<path d="M1065.0,408.0 V266.9 Q1065.0,262.9 1069.0,262.9 H1077.0 Q1081.0,262.9 1081.0,266.9 V408.0 Z" fill="#f47230"><title>Sales, compact farms (Farm-level practice), JEPA ensemble + GLM: 0.48</title></path>
+<path d="M1083.0,408.0 V280.2 Q1083.0,276.2 1087.0,276.2 H1095.0 Q1099.0,276.2 1099.0,280.2 V408.0 Z" fill="#00b894"><title>Sales, compact farms (Farm-level practice), Supervised CNN: 0.44</title></path>
+<line x1="1044.0" y1="165.8" x2="1102.0" y2="165.8" stroke="#191919" stroke-width="2"><title>Sales, compact farms (Farm-level practice), oracle: 0.81</title></line>
+<text transform="translate(1073.0,420.0) rotate(-40)" font-size="11" fill="#191919" text-anchor="end">Sales, compact farms</text>
+<path d="M1125.0,408.0 V205.1 Q1125.0,201.1 1129.0,201.1 H1137.0 Q1141.0,201.1 1141.0,205.1 V408.0 Z" fill="#257de0"><title>True parcel practice (Farm-level practice), MIND GLM (buffers): 0.69</title></path>
+<path d="M1143.0,408.0 V196.4 Q1143.0,192.4 1147.0,192.4 H1155.0 Q1159.0,192.4 1159.0,196.4 V408.0 Z" fill="#f47230"><title>True parcel practice (Farm-level practice), JEPA ensemble + GLM: 0.72</title></path>
+<path d="M1161.0,408.0 V202.9 Q1161.0,198.9 1165.0,198.9 H1173.0 Q1177.0,198.9 1177.0,202.9 V408.0 Z" fill="#00b894"><title>True parcel practice (Farm-level practice), Supervised CNN: 0.70</title></path>
+<line x1="1122.0" y1="165.2" x2="1180.0" y2="165.2" stroke="#191919" stroke-width="2"><title>True parcel practice (Farm-level practice), oracle: 0.81</title></line>
+<text transform="translate(1151.0,420.0) rotate(-40)" font-size="11" fill="#191919" text-anchor="end">True parcel practice</text>
+<line x1="70" y1="408.0" x2="1190" y2="408.0" stroke="#666666" stroke-width="1"/>
+<line x1="83.0" y1="528" x2="681.0" y2="528" stroke="#666666" stroke-width="1"/>
+<text x="382.0" y="542" font-size="12" fill="#191919" text-anchor="middle">Truth: crop-level practice</text>
+<line x1="735.0" y1="528" x2="1177.0" y2="528" stroke="#666666" stroke-width="1"/>
+<text x="956.0" y="542" font-size="12" fill="#191919" text-anchor="middle">Truth: farm-level practice</text>
+</svg>

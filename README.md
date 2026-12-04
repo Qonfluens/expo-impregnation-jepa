@@ -13,7 +13,7 @@ Logbook and figures: [qonfluens.github.io/expo-impregnation-jepa](https://qonflu
 - `generate.py` generates synthetic landscape blocks, nightly trajectories, external exposure series, PBK internal and hair concentrations (left-censored at the LOD), raster patches around each nest (128 m at 1 m, and 512 m at 8 m), and fixed-radius buffer summaries.
 - `impregnation/` holds the simulation modules: `landscape.py`, `movement.py`, `twilight.py`, `engine.py`, `pbk.py`, `substances.py`, `features.py`, `mulot_io.py`, `backends.py`.
 - `config/default.json` sets the default simulation and feature-extraction parameters; `config/design_oat.json` defines the simulation design.
-- `learn/` contains the training and evaluation pipeline: `run_cv.py` and `train_jepa.py`, `jepa/`, `stan/glm_censored.stan`, `fit_stan_cv.R` and `fit_stan_glm.R`, with results in `RESULTS.md`.
+- `learn/` contains the training and evaluation pipeline: `run_cv.py` and `train_jepa.py`, `jepa/`, `stan/glm_censored.stan`, `fit_stan_cv.R` and `fit_stan_glm.R`, with results and the benchmark in `RESULTS.md` and diagrams of every model in `MODELS.md`.
 - `R/` provides optional bridges: `pbk_rpbk.R` cross-checks the PBK against rPBK, `export_spacemodR_layers.R` exports real landscape layers.
 - `tools/` gathers helpers: `check_outputs.py` compares movement with published wood mouse data, `mulot_site_to_block.py` converts a MULOT/GAMA site, `run_design.py` runs the simulation design, `make_site_figures.py` builds the logbook figures.
 

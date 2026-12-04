@@ -1,0 +1,236 @@
+== generate (2026-12-04T14:22:48Z)
+2000 individuals, 8 blocks, 30 nights (simplified MULOT) -> /tmp/data
+  patches (2000, 7, 128, 128), coarse (2000, 7, 64, 64), trajectories (2000, 720, 9), censored 24.9%
+  backends: rPBK=None spacemodR=None MULOT=absent
+  timing (s): landscape 22.24, nests_patches_buffers 59.19, movement_exposure_pbk 25.95, write 8.3 | total 115.69
+== run_cv fold 3 (2026-12-04T14:24:45Z)
+  tabular: dropped constant columns ['species_Apodemus_sylvaticus'] (one species only: the encoding is kept for multi-species data, it carries no information here)
+  data: N=2000, patches (2000, 7, 128, 128) float16 ['hs', 'hedge', 'ppp_obs', 'log_resist', 'distract_1', 'distract_2', 'ppp_sub_obs'], trajectories (2000, 8, 720) (as [N, C, T]), tabular ['logKow', 'logKoa', 'log_DT50', 'sex_M']
+  split by block: train 1500 (blocks [0, 1, 2, 5, 6, 7]), val 250, test 250 ; censored in train 24%
+  fold 3: JEPA honest seed 0 (target ['x_rel_m', 'y_rel_m', 'hs', 'hedge', 'active', 'ext_deposit_obs'])
+    seed 0 epoch   1: pred MSE train 0.046 val 0.092 | s_hat min var 0.021 eff.rank 3.23/8 | s_y min var 0.000 eff.rank 5.34/8
+    seed 0 epoch   5: pred MSE train 0.118 val 0.096 | s_hat min var 0.084 eff.rank 3.43/8 | s_y min var 0.006 eff.rank 4.21/8
+    seed 0 epoch  10: pred MSE train 0.078 val 0.066 | s_hat min var 0.126 eff.rank 3.80/8 | s_y min var 0.058 eff.rank 4.47/8
+    seed 0 epoch  15: pred MSE train 0.057 val 0.041 | s_hat min var 0.159 eff.rank 3.92/8 | s_y min var 0.135 eff.rank 4.62/8
+    seed 0 epoch  20: pred MSE train 0.050 val 0.037 | s_hat min var 0.180 eff.rank 4.25/8 | s_y min var 0.185 eff.rank 4.78/8
+    seed 0 epoch  25: pred MSE train 0.066 val 0.061 | s_hat min var 0.235 eff.rank 4.89/8 | s_y min var 0.226 eff.rank 5.10/8
+  fold 3: JEPA honest seed 1 (target ['x_rel_m', 'y_rel_m', 'hs', 'hedge', 'active', 'ext_deposit_obs'])
+    seed 1 epoch   1: pred MSE train 0.039 val 0.076 | s_hat min var 0.020 eff.rank 3.32/8 | s_y min var 0.000 eff.rank 5.09/8
+    seed 1 epoch   5: pred MSE train 0.119 val 0.059 | s_hat min var 0.038 eff.rank 3.47/8 | s_y min var 0.014 eff.rank 3.78/8
+    seed 1 epoch  10: pred MSE train 0.071 val 0.057 | s_hat min var 0.150 eff.rank 3.98/8 | s_y min var 0.060 eff.rank 3.74/8
+    seed 1 epoch  15: pred MSE train 0.073 val 0.080 | s_hat min var 0.187 eff.rank 4.58/8 | s_y min var 0.129 eff.rank 4.45/8
+    seed 1 epoch  20: pred MSE train 0.063 val 0.061 | s_hat min var 0.210 eff.rank 4.70/8 | s_y min var 0.181 eff.rank 4.64/8
+    seed 1 epoch  25: pred MSE train 0.054 val 0.047 | s_hat min var 0.219 eff.rank 5.00/8 | s_y min var 0.203 eff.rank 4.79/8
+  fold 3: JEPA honest seed 2 (target ['x_rel_m', 'y_rel_m', 'hs', 'hedge', 'active', 'ext_deposit_obs'])
+    seed 2 epoch   1: pred MSE train 0.063 val 0.053 | s_hat min var 0.015 eff.rank 2.88/8 | s_y min var 0.000 eff.rank 5.30/8
+    seed 2 epoch   5: pred MSE train 0.103 val 0.080 | s_hat min var 0.107 eff.rank 2.95/8 | s_y min var 0.013 eff.rank 3.93/8
+    seed 2 epoch  10: pred MSE train 0.053 val 0.044 | s_hat min var 0.131 eff.rank 3.42/8 | s_y min var 0.085 eff.rank 3.86/8
+    seed 2 epoch  15: pred MSE train 0.057 val 0.037 | s_hat min var 0.142 eff.rank 4.11/8 | s_y min var 0.139 eff.rank 4.21/8
+    seed 2 epoch  20: pred MSE train 0.068 val 0.078 | s_hat min var 0.204 eff.rank 4.54/8 | s_y min var 0.173 eff.rank 4.63/8
+    seed 2 epoch  25: pred MSE train 0.057 val 0.043 | s_hat min var 0.188 eff.rank 4.64/8 | s_y min var 0.186 eff.rank 4.81/8
+  fold 3: JEPA honest seed 3 (target ['x_rel_m', 'y_rel_m', 'hs', 'hedge', 'active', 'ext_deposit_obs'])
+    seed 3 epoch   1: pred MSE train 0.029 val 0.147 | s_hat min var 0.006 eff.rank 2.43/8 | s_y min var 0.000 eff.rank 4.69/8
+    seed 3 epoch   5: pred MSE train 0.104 val 0.088 | s_hat min var 0.092 eff.rank 3.61/8 | s_y min var 0.014 eff.rank 3.85/8
+    seed 3 epoch  10: pred MSE train 0.067 val 0.046 | s_hat min var 0.170 eff.rank 4.01/8 | s_y min var 0.119 eff.rank 4.18/8
+    seed 3 epoch  15: pred MSE train 0.061 val 0.054 | s_hat min var 0.215 eff.rank 4.81/8 | s_y min var 0.192 eff.rank 4.84/8
+    seed 3 epoch  20: pred MSE train 0.069 val 0.047 | s_hat min var 0.204 eff.rank 5.34/8 | s_y min var 0.206 eff.rank 5.42/8
+    seed 3 epoch  25: pred MSE train 0.079 val 0.075 | s_hat min var 0.213 eff.rank 5.56/8 | s_y min var 0.202 eff.rank 5.80/8
+  fold 3: JEPA honest seed 4 (target ['x_rel_m', 'y_rel_m', 'hs', 'hedge', 'active', 'ext_deposit_obs'])
+    seed 4 epoch   1: pred MSE train 0.036 val 0.094 | s_hat min var 0.026 eff.rank 2.61/8 | s_y min var 0.000 eff.rank 5.21/8
+    seed 4 epoch   5: pred MSE train 0.109 val 0.086 | s_hat min var 0.048 eff.rank 3.61/8 | s_y min var 0.020 eff.rank 3.35/8
+    seed 4 epoch  10: pred MSE train 0.090 val 0.081 | s_hat min var 0.115 eff.rank 3.93/8 | s_y min var 0.071 eff.rank 4.29/8
+    seed 4 epoch  15: pred MSE train 0.065 val 0.076 | s_hat min var 0.146 eff.rank 4.08/8 | s_y min var 0.124 eff.rank 4.65/8
+    seed 4 epoch  20: pred MSE train 0.078 val 0.070 | s_hat min var 0.119 eff.rank 4.64/8 | s_y min var 0.138 eff.rank 4.94/8
+    seed 4 epoch  25: pred MSE train 0.063 val 0.070 | s_hat min var 0.144 eff.rank 4.89/8 | s_y min var 0.151 eff.rank 5.15/8
+  fold 3: JEPA honest seed 5 (target ['x_rel_m', 'y_rel_m', 'hs', 'hedge', 'active', 'ext_deposit_obs'])
+    seed 5 epoch   1: pred MSE train 0.043 val 0.056 | s_hat min var 0.011 eff.rank 2.24/8 | s_y min var 0.001 eff.rank 4.05/8
+    seed 5 epoch   5: pred MSE train 0.098 val 0.082 | s_hat min var 0.030 eff.rank 2.84/8 | s_y min var 0.014 eff.rank 3.51/8
+    seed 5 epoch  10: pred MSE train 0.048 val 0.040 | s_hat min var 0.118 eff.rank 3.23/8 | s_y min var 0.078 eff.rank 3.47/8
+    seed 5 epoch  15: pred MSE train 0.053 val 0.041 | s_hat min var 0.158 eff.rank 3.77/8 | s_y min var 0.133 eff.rank 4.06/8
+    seed 5 epoch  20: pred MSE train 0.056 val 0.051 | s_hat min var 0.178 eff.rank 4.31/8 | s_y min var 0.179 eff.rank 4.63/8
+    seed 5 epoch  25: pred MSE train 0.070 val 0.052 | s_hat min var 0.218 eff.rank 4.61/8 | s_y min var 0.205 eff.rank 4.90/8
+fold 3 done in 582.7 s
+== fit_stan_cv fold 3 (2026-12-04T14:34:33Z)
+Part B (CV) — backend: rstan 2.32.7 
+fold 3  chem                         N=  50  RMSE 3.53  Spearman 0.363  within 0.141  cov90 1.00  lpd -2.37  (10 s, Rhat 1.004, div 0)
+fold 3  mind                         N=  50  RMSE 3.52  Spearman 0.497  within 0.489  cov90 1.00  lpd -2.38  (8 s, Rhat 1.006, div 0)
+fold 3  jepa_honest_s0               N=  50  RMSE 3.32  Spearman 0.540  within 0.480  cov90 1.00  lpd -2.30  (7 s, Rhat 1.007, div 0)
+fold 3  jepa_honest_s1               N=  50  RMSE 3.47  Spearman 0.590  within 0.560  cov90 0.98  lpd -2.30  (7 s, Rhat 1.004, div 0)
+fold 3  jepa_honest_s2               N=  50  RMSE 3.25  Spearman 0.575  within 0.544  cov90 0.99  lpd -2.28  (8 s, Rhat 1.008, div 0)
+fold 3  jepa_honest_s3               N=  50  RMSE 3.51  Spearman 0.564  within 0.538  cov90 0.99  lpd -2.31  (7 s, Rhat 1.006, div 0)
+fold 3  jepa_honest_s4               N=  50  RMSE 3.21  Spearman 0.555  within 0.454  cov90 1.00  lpd -2.29  (7 s, Rhat 1.004, div 0)
+fold 3  jepa_honest_s5               N=  50  RMSE 3.31  Spearman 0.575  within 0.510  cov90 0.98  lpd -2.28  (7 s, Rhat 1.005, div 0)
+fold 3  mind_sub                     N=  50  RMSE 4.08  Spearman 0.449  within 0.347  cov90 0.97  lpd -2.42  (8 s, Rhat 1.004, div 0)
+fold 3  chem                         N= 100  RMSE 3.23  Spearman 0.393  within 0.141  cov90 1.00  lpd -2.30  (7 s, Rhat 1.003, div 0)
+fold 3  mind                         N= 100  RMSE 3.12  Spearman 0.532  within 0.514  cov90 0.97  lpd -2.21  (7 s, Rhat 1.005, div 0)
+fold 3  jepa_honest_s0               N= 100  RMSE 2.88  Spearman 0.584  within 0.545  cov90 1.00  lpd -2.17  (8 s, Rhat 1.004, div 0)
+fold 3  jepa_honest_s1               N= 100  RMSE 2.89  Spearman 0.609  within 0.584  cov90 0.99  lpd -2.16  (7 s, Rhat 1.006, div 0)
+fold 3  jepa_honest_s2               N= 100  RMSE 2.93  Spearman 0.578  within 0.554  cov90 1.00  lpd -2.18  (7 s, Rhat 1.005, div 0)
+fold 3  jepa_honest_s3               N= 100  RMSE 2.98  Spearman 0.578  within 0.559  cov90 0.99  lpd -2.19  (7 s, Rhat 1.011, div 0)
+fold 3  jepa_honest_s4               N= 100  RMSE 2.85  Spearman 0.580  within 0.546  cov90 0.99  lpd -2.17  (7 s, Rhat 1.012, div 0)
+fold 3  jepa_honest_s5               N= 100  RMSE 2.80  Spearman 0.605  within 0.550  cov90 0.98  lpd -2.15  (7 s, Rhat 1.004, div 0)
+fold 3  mind_sub                     N= 100  RMSE 3.46  Spearman 0.518  within 0.398  cov90 0.93  lpd -2.29  (7 s, Rhat 1.005, div 0)
+fold 3  chem                         N= 200  RMSE 3.16  Spearman 0.302  within -0.141  cov90 1.00  lpd -2.28  (7 s, Rhat 1.005, div 0)
+fold 3  mind                         N= 200  RMSE 2.86  Spearman 0.548  within 0.538  cov90 0.93  lpd -2.15  (8 s, Rhat 1.005, div 0)
+fold 3  jepa_honest_s0               N= 200  RMSE 2.85  Spearman 0.556  within 0.517  cov90 0.95  lpd -2.17  (8 s, Rhat 1.004, div 0)
+fold 3  jepa_honest_s1               N= 200  RMSE 2.83  Spearman 0.578  within 0.536  cov90 0.95  lpd -2.15  (8 s, Rhat 1.005, div 0)
+fold 3  jepa_honest_s2               N= 200  RMSE 2.87  Spearman 0.545  within 0.516  cov90 0.96  lpd -2.17  (8 s, Rhat 1.005, div 0)
+fold 3  jepa_honest_s3               N= 200  RMSE 2.88  Spearman 0.556  within 0.528  cov90 0.96  lpd -2.17  (7 s, Rhat 1.007, div 0)
+fold 3  jepa_honest_s4               N= 200  RMSE 2.74  Spearman 0.568  within 0.552  cov90 0.96  lpd -2.14  (8 s, Rhat 1.005, div 0)
+fold 3  jepa_honest_s5               N= 200  RMSE 2.74  Spearman 0.587  within 0.520  cov90 0.95  lpd -2.14  (8 s, Rhat 1.008, div 0)
+fold 3  mind_sub                     N= 200  RMSE 2.98  Spearman 0.563  within 0.447  cov90 0.91  lpd -2.20  (7 s, Rhat 1.004, div 0)
+fold 3  substance                    N= 200  RMSE 3.39  Spearman 0.233  within -0.141  cov90 0.94  lpd -2.33  (7 s, Rhat 1.005, div 0)
+fold 3  mind_local                   N= 200  RMSE 2.69  Spearman 0.566  within 0.536  cov90 0.94  lpd -2.12  (7 s, Rhat 1.003, div 0)
+fold 3  mind_plus_jepa_honest        N= 200  RMSE 2.98  Spearman 0.578  within 0.516  cov90 0.92  lpd -2.16  (8 s, Rhat 1.008, div 0)
+fold 3  oracle_exposure              N= 200  RMSE 0.34  Spearman 0.990  within 0.961  cov90 0.96  lpd -0.47  (7 s, Rhat 1.003, div 0)
+fold 3  oracle_exposure_tk           N= 200  RMSE 0.13  Spearman 0.999  within 0.998  cov90 1.00  lpd -0.13  (7 s, Rhat 1.003, div 0)
+fold 3  chem                         N= 400  RMSE 3.06  Spearman 0.369  within 0.141  cov90 1.00  lpd -2.25  (7 s, Rhat 1.003, div 0)
+fold 3  mind                         N= 400  RMSE 2.68  Spearman 0.583  within 0.549  cov90 0.94  lpd -2.10  (8 s, Rhat 1.008, div 0)
+fold 3  jepa_honest_s0               N= 400  RMSE 2.75  Spearman 0.593  within 0.551  cov90 0.97  lpd -2.14  (9 s, Rhat 1.005, div 0)
+fold 3  jepa_honest_s1               N= 400  RMSE 2.75  Spearman 0.598  within 0.561  cov90 0.95  lpd -2.13  (8 s, Rhat 1.008, div 0)
+fold 3  jepa_honest_s2               N= 400  RMSE 2.77  Spearman 0.587  within 0.543  cov90 0.96  lpd -2.14  (8 s, Rhat 1.007, div 0)
+fold 3  jepa_honest_s3               N= 400  RMSE 2.78  Spearman 0.590  within 0.552  cov90 0.96  lpd -2.14  (8 s, Rhat 1.008, div 0)
+fold 3  jepa_honest_s4               N= 400  RMSE 2.61  Spearman 0.625  within 0.590  cov90 0.98  lpd -2.10  (8 s, Rhat 1.005, div 0)
+fold 3  jepa_honest_s5               N= 400  RMSE 2.63  Spearman 0.610  within 0.530  cov90 0.96  lpd -2.11  (9 s, Rhat 1.005, div 0)
+fold 3  mind_sub                     N= 400  RMSE 2.65  Spearman 0.622  within 0.493  cov90 0.94  lpd -2.11  (8 s, Rhat 1.005, div 0)
+fold 3  chem                         N= 800  RMSE 3.04  Spearman 0.373  within 0.141  cov90 1.00  lpd -2.25  (7 s, Rhat 1.003, div 0)
+fold 3  mind                         N= 800  RMSE 2.72  Spearman 0.600  within 0.563  cov90 0.93  lpd -2.10  (8 s, Rhat 1.007, div 0)
+fold 3  jepa_honest_s0               N= 800  RMSE 2.72  Spearman 0.588  within 0.544  cov90 0.96  lpd -2.13  (11 s, Rhat 1.006, div 0)
+fold 3  jepa_honest_s1               N= 800  RMSE 2.74  Spearman 0.604  within 0.572  cov90 0.94  lpd -2.12  (10 s, Rhat 1.006, div 0)
+fold 3  jepa_honest_s2               N= 800  RMSE 2.72  Spearman 0.591  within 0.547  cov90 0.95  lpd -2.13  (11 s, Rhat 1.005, div 0)
+fold 3  jepa_honest_s3               N= 800  RMSE 2.76  Spearman 0.593  within 0.556  cov90 0.94  lpd -2.13  (10 s, Rhat 1.003, div 0)
+fold 3  jepa_honest_s4               N= 800  RMSE 2.59  Spearman 0.627  within 0.593  cov90 0.98  lpd -2.10  (10 s, Rhat 1.005, div 0)
+fold 3  jepa_honest_s5               N= 800  RMSE 2.65  Spearman 0.597  within 0.537  cov90 0.95  lpd -2.11  (11 s, Rhat 1.005, div 0)
+fold 3  mind_sub                     N= 800  RMSE 2.61  Spearman 0.650  within 0.537  cov90 0.94  lpd -2.08  (9 s, Rhat 1.004, div 0)
+fold 3  chem                         N=1500  RMSE 3.00  Spearman 0.413  within 0.141  cov90 1.00  lpd -2.24  (8 s, Rhat 1.002, div 0)
+fold 3  mind                         N=1500  RMSE 2.67  Spearman 0.626  within 0.582  cov90 0.94  lpd -2.09  (9 s, Rhat 1.006, div 0)
+fold 3  jepa_honest_s0               N=1500  RMSE 2.67  Spearman 0.596  within 0.544  cov90 0.96  lpd -2.12  (15 s, Rhat 1.004, div 0)
+fold 3  jepa_honest_s1               N=1500  RMSE 2.67  Spearman 0.614  within 0.552  cov90 0.95  lpd -2.11  (13 s, Rhat 1.006, div 0)
+fold 3  jepa_honest_s2               N=1500  RMSE 2.72  Spearman 0.584  within 0.517  cov90 0.94  lpd -2.13  (15 s, Rhat 1.006, div 0)
+fold 3  jepa_honest_s3               N=1500  RMSE 2.70  Spearman 0.610  within 0.552  cov90 0.96  lpd -2.12  (13 s, Rhat 1.007, div 0)
+fold 3  jepa_honest_s4               N=1500  RMSE 2.55  Spearman 0.636  within 0.584  cov90 0.97  lpd -2.09  (14 s, Rhat 1.004, div 0)
+fold 3  jepa_honest_s5               N=1500  RMSE 2.61  Spearman 0.603  within 0.505  cov90 0.97  lpd -2.10  (16 s, Rhat 1.006, div 0)
+fold 3  mind_sub                     N=1500  RMSE 2.61  Spearman 0.666  within 0.537  cov90 0.94  lpd -2.09  (10 s, Rhat 1.004, div 0)
+
+MCMC: max Rhat 1.012, min bulk ESS 487, min tail ESS 684, divergences 0 over 59 fits
+                      model n_labels n_folds rmse_true_mean spearman_true_mean
+                  stan_chem       50       1          3.534              0.363
+                  stan_chem      100       1          3.226              0.393
+                  stan_chem      200       1          3.156              0.302
+                  stan_chem      400       1          3.063              0.369
+                  stan_chem      800       1          3.037              0.373
+                  stan_chem     1500       1          3.000              0.413
+        stan_jepa_honest_s0       50       1          3.317              0.540
+        stan_jepa_honest_s0      100       1          2.881              0.584
+        stan_jepa_honest_s0      200       1          2.846              0.556
+        stan_jepa_honest_s0      400       1          2.745              0.593
+        stan_jepa_honest_s0      800       1          2.720              0.588
+        stan_jepa_honest_s0     1500       1          2.668              0.596
+        stan_jepa_honest_s1       50       1          3.472              0.590
+        stan_jepa_honest_s1      100       1          2.888              0.609
+        stan_jepa_honest_s1      200       1          2.831              0.578
+        stan_jepa_honest_s1      400       1          2.747              0.598
+        stan_jepa_honest_s1      800       1          2.740              0.604
+        stan_jepa_honest_s1     1500       1          2.666              0.614
+        stan_jepa_honest_s2       50       1          3.248              0.575
+        stan_jepa_honest_s2      100       1          2.927              0.578
+        stan_jepa_honest_s2      200       1          2.870              0.545
+        stan_jepa_honest_s2      400       1          2.774              0.587
+        stan_jepa_honest_s2      800       1          2.725              0.591
+        stan_jepa_honest_s2     1500       1          2.717              0.584
+        stan_jepa_honest_s3       50       1          3.512              0.564
+        stan_jepa_honest_s3      100       1          2.983              0.578
+        stan_jepa_honest_s3      200       1          2.881              0.556
+        stan_jepa_honest_s3      400       1          2.783              0.590
+        stan_jepa_honest_s3      800       1          2.763              0.593
+        stan_jepa_honest_s3     1500       1          2.697              0.610
+        stan_jepa_honest_s4       50       1          3.207              0.555
+        stan_jepa_honest_s4      100       1          2.849              0.580
+        stan_jepa_honest_s4      200       1          2.736              0.568
+        stan_jepa_honest_s4      400       1          2.606              0.625
+        stan_jepa_honest_s4      800       1          2.590              0.627
+        stan_jepa_honest_s4     1500       1          2.548              0.636
+        stan_jepa_honest_s5       50       1          3.315              0.575
+        stan_jepa_honest_s5      100       1          2.803              0.605
+        stan_jepa_honest_s5      200       1          2.739              0.587
+        stan_jepa_honest_s5      400       1          2.634              0.610
+        stan_jepa_honest_s5      800       1          2.652              0.597
+        stan_jepa_honest_s5     1500       1          2.606              0.603
+                  stan_mind       50       1          3.518              0.497
+                  stan_mind      100       1          3.116              0.532
+                  stan_mind      200       1          2.857              0.548
+                  stan_mind      400       1          2.681              0.583
+                  stan_mind      800       1          2.717              0.600
+                  stan_mind     1500       1          2.675              0.626
+            stan_mind_local      200       1          2.691              0.566
+ stan_mind_plus_jepa_honest      200       1          2.975              0.578
+              stan_mind_sub       50       1          4.080              0.449
+              stan_mind_sub      100       1          3.455              0.518
+              stan_mind_sub      200       1          2.976              0.563
+              stan_mind_sub      400       1          2.653              0.622
+              stan_mind_sub      800       1          2.606              0.650
+              stan_mind_sub     1500       1          2.610              0.666
+       stan_oracle_exposure      200       1          0.340              0.990
+    stan_oracle_exposure_tk      200       1          0.127              0.999
+             stan_substance      200       1          3.393              0.233
+ spearman_within_substance_mean coverage90_true_mean lpd_mean_mean
+                          0.141                1.000        -2.371
+                          0.141                1.000        -2.300
+                         -0.141                1.000        -2.279
+                          0.141                1.000        -2.253
+                          0.141                1.000        -2.245
+                          0.141                1.000        -2.237
+                          0.480                1.000        -2.299
+                          0.545                1.000        -2.174
+                          0.517                0.952        -2.169
+                          0.551                0.972        -2.139
+                          0.544                0.960        -2.132
+                          0.544                0.960        -2.120
+                          0.560                0.984        -2.300
+                          0.584                0.988        -2.163
+                          0.536                0.952        -2.150
+                          0.561                0.952        -2.126
+                          0.572                0.944        -2.121
+                          0.552                0.948        -2.107
+                          0.544                0.988        -2.278
+                          0.554                0.996        -2.181
+                          0.516                0.960        -2.173
+                          0.543                0.956        -2.144
+                          0.547                0.952        -2.131
+                          0.517                0.944        -2.129
+                          0.538                0.992        -2.313
+                          0.559                0.988        -2.190
+                          0.528                0.956        -2.166
+                          0.552                0.960        -2.136
+                          0.556                0.940        -2.129
+                          0.552                0.956        -2.116
+                          0.454                1.000        -2.288
+                          0.546                0.992        -2.170
+                          0.552                0.964        -2.140
+                          0.590                0.976        -2.103
+                          0.593                0.980        -2.096
+                          0.584                0.972        -2.086
+                          0.510                0.984        -2.278
+                          0.550                0.984        -2.147
+                          0.520                0.952        -2.136
+                          0.530                0.960        -2.108
+                          0.537                0.948        -2.113
+                          0.505                0.968        -2.104
+                          0.489                0.996        -2.383
+                          0.514                0.968        -2.205
+                          0.538                0.928        -2.146
+                          0.549                0.940        -2.101
+                          0.563                0.932        -2.095
+                          0.582                0.944        -2.089
+                          0.536                0.940        -2.122
+                          0.516                0.920        -2.164
+                          0.347                0.972        -2.418
+                          0.398                0.928        -2.287
+                          0.447                0.912        -2.204
+                          0.493                0.936        -2.106
+                          0.537                0.936        -2.081
+                          0.537                0.944        -2.086
+                          0.961                0.960        -0.471
+                          0.998                1.000        -0.128
+                         -0.141                0.940        -2.334
+== exit 0 (2026-12-04T14:43:14Z)
