@@ -46,11 +46,17 @@ class SubstanceMaps:
     own generator per (block, substance), so the landscape, the tracks and the
     hair values are unchanged with or without this channel."""
 
-    def __init__(self, land, load_gs, background, noise_sd, seed, missing=None):
+    def __init__(self, land, load_gs, background, noise_sd, seed, missing=None, index="crop"):
+        """load_gs: (G, S) table indexed by the nearest crop (index="crop"), or
+        (P+1, S) table indexed by the nearest parcel, row 0 = none (index="parcel")."""
         self.land = land
+        self.index = index
         self.missing = missing          # (B,H,W) bool: treated area absent from the analyst's records
-        self.load = np.vstack([np.asarray(load_gs, np.float32),
-                               np.zeros((1, load_gs.shape[1]), np.float32)])   # row -1 -> 0
+        if index == "parcel":
+            self.load = np.asarray(load_gs, np.float32)
+        else:
+            self.load = np.vstack([np.asarray(load_gs, np.float32),
+                                   np.zeros((1, load_gs.shape[1]), np.float32)])   # row -1 -> 0
         self.bg = np.asarray(background, np.float32)
         self.noise_sd = noise_sd
         self.seed = seed
@@ -59,7 +65,8 @@ class SubstanceMaps:
     def __call__(self, b, s):
         if self._key != (b, s):
             L = self.land
-            ti = L.drift[b].astype(np.float32) * self.load[L.near_crop[b], s]
+            idx = L.near_parcel[b] if self.index == "parcel" else L.near_crop[b]
+            ti = L.drift[b].astype(np.float32) * self.load[idx, s]
             if self.missing is not None:
                 ti[self.missing[b]] = 0.0
             ti += self.bg[s]

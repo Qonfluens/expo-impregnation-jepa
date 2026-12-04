@@ -83,8 +83,12 @@ def deposit(land, block, x, y, load_gs, sub_idx, background):
     ix = np.clip((x / land.cell_m).astype(np.int64), 0, W - 1)
     iy = np.clip((y / land.cell_m).astype(np.int64), 0, H - 1)
     flat = (block * H + iy) * W + ix
-    g = land.near_crop.reshape(-1)[flat]
     dr = land.drift.reshape(-1)[flat].astype(np.float64)
-    ld = np.where(g >= 0, load_gs[np.maximum(g, 0), sub_idx], 0.0)
+    if getattr(land, "near_parcel", None) is not None:
+        # farms (impregnation/farms.py): load table per parcel, row 0 = no parcel
+        ld = load_gs[land.near_parcel.reshape(-1)[flat], sub_idx]
+    else:
+        g = land.near_crop.reshape(-1)[flat]
+        ld = np.where(g >= 0, load_gs[np.maximum(g, 0), sub_idx], 0.0)
     inside = (x >= 0) & (x < W * land.cell_m) & (y >= 0) & (y < H * land.cell_m)
     return np.where(inside, dr * ld, 0.0) + background

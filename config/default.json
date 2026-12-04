@@ -103,8 +103,20 @@
     "buffer_res_m": {"20": 1.0, "100": 1.0, "500": 5.0},
     "coarse": {"size_px": 64, "res_m": 8.0},
     "substance_channel": false,
-    "substance_map": {"date_sd_days": 0.0, "dates_known": true, "use": "crop",
-                      "load_log_sd": 0.0, "missing_share": 0.0, "missing_scale_m": 150.0}
+    "substance_map": {"source": "calendar",
+                      "date_sd_days": 0.0, "dates_known": true, "use": "crop",
+                      "load_log_sd": 0.0, "missing_share": 0.0, "missing_scale_m": 150.0,
+                      "sales": {"n_members": 16, "range_m": [200.0, 3000.0], "use_beta": [2.0, 2.0]}}
+  },
+
+  "farms": {
+    "enabled": false,
+    "commune_area_km2": 1.0,
+    "parcels_per_farm": 8,
+    "farm_range_m": 800.0,
+    "p_use": 0.6,
+    "dose_log_sd": 0.3,
+    "date_sd_days": 5.0
   },
 
   "pbk_check": {

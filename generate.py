@@ -41,6 +41,7 @@ sys.path.insert(0, str(HERE))
 from impregnation import __version__                                   # noqa: E402
 from impregnation.backends import detect                               # noqa: E402
 from impregnation.engine import TRAJ_CHANNELS, Engine, deposit         # noqa: E402
+from impregnation.farms import Farms                                    # noqa: E402
 from impregnation.features import (CHANNELS, SUB_CHANNEL, SubstanceMaps, extract_patches,  # noqa: E402
                                    analyst_deposit, mind_buffers, substance_buffers)
 from impregnation.landscape import add_observed_layers, build_landscape, gaussian_field  # noqa: E402
@@ -116,7 +117,7 @@ def load_config(a):
 
 
 # --------------------------------------------------------------------------
-def run_simulated(cfg, land, subst, mov, eng, sub_idx, nights, obs_maps=None):
+def run_simulated(cfg, land, subst, mov, eng, sub_idx, nights, obs_maps=None, load_fn=None):
     """Simplified MULOT, night after night (civil dusk to civil dawn)."""
     M = cfg["movement"]
     dtm = M["step_min"]
@@ -125,6 +126,7 @@ def run_simulated(cfg, land, subst, mov, eng, sub_idx, nights, obs_maps=None):
     bg = subst.background[sub_idx]
     st = {"dist": np.zeros(n), "dmax": np.zeros(n), "moving": np.zeros(n),
           "steps": 0, "returns": np.zeros(n), "pause": np.zeros(n)}
+    load_fn = load_fn or subst.load
     hr_from = max(0, len(nights) - 7)          # home range: convex polygon of the last 7 nights
     pos = []
     for night, (dusk, dawn) in enumerate(nights):
@@ -135,7 +137,7 @@ def run_simulated(cfg, land, subst, mov, eng, sub_idx, nights, obs_maps=None):
             if night >= hr_from:
                 pos.append(np.stack([mov.x, mov.y], 1).astype(np.float32))
             t = dusk + k * dtm
-            load = subst.load((t + 720 + dtm / 2) / 1440.0)      # day 0 = start day at 00:00
+            load = load_fn((t + 720 + dtm / 2) / 1440.0)          # day 0 = start day at 00:00
             out = state == NEST                                    # at the nest: not exposed
             dep = np.where(out, 0.0, deposit(land, mov.block, mov.x, mov.y, load, sub_idx, bg))
             dep_obs = np.where(out, 0.0, analyst_deposit(land, obs_maps, mov.block, mov.x, mov.y, sub_idx))
@@ -162,13 +164,14 @@ def run_simulated(cfg, land, subst, mov, eng, sub_idx, nights, obs_maps=None):
             "returns_per_night": st["returns"] / nn}
 
 
-def run_replay(cfg, land, subst, eng, sub_idx, times, xy, present, night_of, nest, obs_maps=None):
+def run_replay(cfg, land, subst, eng, sub_idx, times, xy, present, night_of, nest, obs_maps=None, load_fn=None):
     """Replay of real MULOT tracks: each record = a 10-min step at its position."""
     dtm = cfg["movement"]["step_min"]
     n = xy.shape[1]
     block = np.zeros(n, int)
     contact = cfg["pbk"]["contact_rate"]
     bg = subst.background[sub_idx]
+    load_fn = load_fn or subst.load
     code = land.code.reshape(-1)
     B, H, W = land.shape
     dist = np.zeros(n)
@@ -181,7 +184,7 @@ def run_replay(cfg, land, subst, eng, sub_idx, times, xy, present, night_of, nes
             prev = nest.copy()
         step = np.hypot(x - prev[:, 0], y - prev[:, 1])
         mv = present[k] & (step > 0)
-        load = subst.load((t + 720 + dtm / 2) / 1440.0)
+        load = load_fn((t + 720 + dtm / 2) / 1440.0)
         dep = np.where(present[k], deposit(land, block, x, y, load, sub_idx, bg), 0.0)
         dep_obs = np.where(present[k], analyst_deposit(land, obs_maps, block, x, y, sub_idx), 0.0)
         ix = np.clip((x / land.cell_m).astype(int), 0, W - 1)
@@ -269,6 +272,9 @@ def main():
     land = build_landscape(r_land, cfg, a.external_blocks)
     subst = Substances(r_sub, cfg, n_crops=land.G)
     add_observed_layers(r_land, land, subst.treatment_intensity(), cfg)
+    farms = None
+    if cfg.get("farms", {}).get("enabled"):
+        farms = Farms(np.random.default_rng([cfg["seed"], 9]), cfg, land, subst)   # own stream
     tick("landscape")
 
     P = cfg["patch"]
@@ -295,7 +301,18 @@ def main():
         # mean load of each (crop, substance) over the exposure window, as the analyst knows it
         SM = P.get("substance_map", {})
         r_an = np.random.default_rng([cfg["seed"], 8])           # own stream: the truth is unchanged
-        load_mean = subst.analyst_mean_load(r_an, cfg, SM)
+        source = SM.get("source", "calendar")
+        index = "crop"
+        if source == "calendar":                                # crop x substance calendar (degraded)
+            load_mean = subst.analyst_mean_load(r_an, cfg, SM)
+        elif farms is None:
+            sys.exit(f"patch.substance_map.source={source!r} needs farms.enabled=true")
+        elif source == "parcel_truth":                          # the true farm practice, per parcel
+            load_mean, index = farms.true_mean_load(cfg["nights"]), "parcel"
+        elif source == "sales":                                 # downscaled sales records (ensemble mean)
+            load_mean, index = farms.downscale(r_an, cfg, SM)[0], "parcel"
+        else:
+            sys.exit(f"unknown patch.substance_map.source {source!r}")
         missing = None
         if SM.get("missing_share", 0.0) > 0:
             sc = SM.get("missing_scale_m", 150.0) / land.cell_m
@@ -304,7 +321,7 @@ def main():
                 z = gaussian_field(r_an, land.shape[1:], sc)
                 missing[b] = z > np.quantile(z, 1.0 - SM["missing_share"])
         sub_maps = SubstanceMaps(land, load_mean, subst.background, cfg["landscape"]["ppp_obs_noise_sd"], cfg["seed"],
-                                 missing)
+                                 missing, index)
     channels = CHANNELS + ([SUB_CHANNEL] if sub_maps is not None else [])
     patches = coarse = None
     if not a.metadata_only:
@@ -328,14 +345,15 @@ def main():
     eng = Engine(n, 24 * cfg["nights"], pbk, cfg["pbk"]["conc_scale"], rec)
     obs_maps = sub_maps.stack(subst.n) if sub_maps is not None else None    # analyst world, along tracks
     if replay:
-        stats = run_replay(cfg, land, subst, eng, sub_idx, times, xy, present, night_of, nest_xy, obs_maps)
+        stats = run_replay(cfg, land, subst, eng, sub_idx, times, xy, present, night_of, nest_xy, obs_maps,
+                           farms.load if farms else None)
         start_date = None
     else:
         S = cfg["site"]
         nights = civil_nights(cfg["start_date"], cfg["nights"], S["lat"], S["lon"], S["utc_offset_h"],
                               cfg["movement"]["step_min"])
         mov = MulotLite(r_mov, cfg, land, block, nest_xy, sex)
-        stats = run_simulated(cfg, land, subst, mov, eng, sub_idx, nights, obs_maps)
+        stats = run_simulated(cfg, land, subst, mov, eng, sub_idx, nights, obs_maps, farms.load if farms else None)
         start_date = cfg["start_date"]
     t_end = 24 * 60 * cfg["nights"]
     B, H, W = land.shape
@@ -442,7 +460,8 @@ def main():
                "pbk_backend": "rpbk" if a.pbk_backend == "rpbk" else "python",
                "rpbk_check": check, "backends": back, "timing_s": timing,
                "total_s": round(time.perf_counter() - t_start, 2),
-               "external_blocks": a.external_blocks, "mulot_trajectories": a.mulot_trajectories}
+               "external_blocks": a.external_blocks, "mulot_trajectories": a.mulot_trajectories,
+               "farms": farms.summary() if farms else None}
     (out / "run_summary.json").write_text(json.dumps(summary, indent=2, default=str))
 
     print(f"{n} individuals, {len(land.blocks)} blocks, {cfg['nights']} nights "
