@@ -1,0 +1,36 @@
+== generate (2026-12-04T17:50:11Z)
+2000 individuals, 8 blocks, 30 nights (simplified MULOT) -> /tmp/data
+  patches (2000, 10, 128, 128), coarse (2000, 10, 64, 64), trajectories (2000, 720, 9), censored 25.3%
+  backends: rPBK=None spacemodR=None MULOT=absent
+  timing (s): landscape 20.93, nests_patches_buffers 50.1, movement_exposure_pbk 16.4, write 14.1 | total 101.54
+== two_encoders fold 3 (2026-12-04T17:51:53Z)
+fold 3: N=2000, S=6, channels ['hs', 'hedge', 'ppp_obs', 'log_resist', 'distract_1', 'distract_2', 'crop_ble', 'crop_mais', 'crop_colza', 'crop_tournesol']
+  fold 3 N=50 two_encoders seed 0: 152 s
+  fold 3 N=50 two_encoders seed 1: 87 s
+  fold 3 N=50 multi_output_cnn seed 0: 48 s
+  fold 3 N=50 multi_output_cnn seed 1: 55 s
+  fold 3 N=200 two_encoders seed 0: 193 s
+  fold 3 N=200 two_encoders seed 1: 149 s
+  fold 3 N=200 multi_output_cnn seed 0: 108 s
+  fold 3 N=200 multi_output_cnn seed 1: 95 s
+  fold 3 N=800 two_encoders seed 0: 538 s
+  fold 3 N=800 two_encoders seed 1: 542 s
+  fold 3 N=800 multi_output_cnn seed 0: 463 s
+  fold 3 N=800 multi_output_cnn seed 1: 291 s
+  fold 3 N=1500 two_encoders seed 0: 568 s
+  fold 3 N=1500 two_encoders seed 1: 589 s
+  fold 3 N=1500 multi_output_cnn seed 0: 535 s
+  fold 3 N=1500 multi_output_cnn seed 1: 546 s
+  fold 3 LOSO SUB01 two_encoders: 568 s, Spearman -0.02
+  fold 3 LOSO SUB01 multi_output_cnn: 451 s, Spearman 0.32
+  fold 3 LOSO SUB02 two_encoders: 613 s, Spearman 0.10
+  fold 3 LOSO SUB02 multi_output_cnn: 541 s, Spearman 0.28
+  fold 3 LOSO SUB03 two_encoders: 612 s, Spearman 0.50
+  fold 3 LOSO SUB03 multi_output_cnn: 506 s, Spearman 0.58
+  fold 3 LOSO SUB04 two_encoders: 551 s, Spearman 0.52
+  fold 3 LOSO SUB04 multi_output_cnn: 539 s, Spearman 0.56
+  fold 3 LOSO SUB05 two_encoders: 554 s, Spearman 0.10
+  fold 3 LOSO SUB05 multi_output_cnn: 541 s, Spearman 0.06
+  fold 3 LOSO SUB06 two_encoders: 546 s, Spearman -0.03
+  fold 3 LOSO SUB06 multi_output_cnn: 540 s, Spearman 0.02
+== exit 0 (2026-12-04T21:04:09Z)
