@@ -12,8 +12,9 @@ Model (diagram in MODELS.md):
 - substance embedding e_s = MLP(logKow, logKoa, log DT50): a substance is
   described by its chemistry, so the decoder can be asked about a substance
   never seen in training;
-- input encoder  z_in  = E_in(patch, sex): landscape context of the individual,
-  substance-blind (one latent per individual);
+- input encoder  z_in  = E_in(patch, sex, species): landscape context of the
+  individual, substance-blind (one latent per individual); the species is a
+  one-hot token (absent when the data hold a single species);
 - hair encoder   z_out = E_out({(y_s, censored_s, e_s)}): DeepSets over the
   measured panel (per-element MLP, mean pooling), with random masking of
   substances during training;
@@ -26,13 +27,15 @@ Model (diagram in MODELS.md):
     + w_var * VICReg variance(z_out)                    no collapse
   At test time only E_in and Dec are used.
 - ablation "multi-output CNN": the same E_in and Dec, prediction loss only.
-Baseline: per-substance Tobit on the 12 MIND buffers + sex.
+Baseline: per-substance Tobit on the 12 MIND buffers + sex (+ species).
 
 Per fold (test block k, the 6 other blocks except k+1 as pool, as run_cv.py),
 label budgets N (individuals with a measured panel, nested subsets, 20 % of
 them for early stopping). Option --loso: leave one substance out of the
 training panels and predict it on the test block (all budgets = whole pool).
-Outputs: fold_k/results.csv (fold, model, N, held_out, substance, metrics), done.json.
+Outputs: fold_k/results.csv (fold, model, N, held_out, substance, species,
+metrics; species "all" pools the test individuals, and with several species
+each species is also scored on its own), done.json.
 """
 from __future__ import annotations
 
@@ -67,19 +70,25 @@ def parse():
     p.add_argument("--w-var", type=float, default=1.0)
     p.add_argument("--mask", type=float, default=0.5, help="share of panel entries hidden from E_out")
     p.add_argument("--split-seed", type=int, default=20261203)
+    p.add_argument("--no-species", action="store_true",
+                   help="ablation: hide the species from every model (still scored per species)")
     p.add_argument("--threads", type=int, default=4)
     return p.parse_args()
 
 
 # ------------------------------------------------------------------ data
 class Panel:
-    def __init__(self, d):
+    def __init__(self, d, use_species=True):
         d = Path(d)
         with open(d / "metadata.csv") as fh:
             meta = list(csv.DictReader(fh))
         self.n = len(meta)
         self.block = np.array([int(r["block"]) for r in meta])
-        self.sex = np.array([1.0 if r["sex"] == "M" else 0.0 for r in meta], np.float32)
+        sex = np.array([1.0 if r["sex"] == "M" else 0.0 for r in meta], np.float32)
+        self.species = np.array([r.get("species", "") for r in meta])
+        self.species_names = sorted(set(self.species))
+        onehot = [(self.species == sp).astype(np.float32) for sp in self.species_names[1:]] if use_species else []
+        self.cov = np.column_stack([sex] + onehot).astype(np.float32)    # sex, species one-hot (first dropped)
         bufk = [k for k in meta[0] if k.split("_")[0] in ("habitat", "hedge", "ppp", "organic")
                 and not k.startswith("ppp_sub")]
         self.buf = np.array([[np.log1p(float(r[k])) if not k.startswith("organic") else float(r[k])
@@ -138,18 +147,18 @@ def cnn(c_in, c=(16, 32, 32)):
 
 
 class TwoEncoders(nn.Module):
-    def __init__(self, c_in, d=16, e=16):
+    def __init__(self, c_in, n_cov=1, d=16, e=16):
         super().__init__()
         self.sub = nn.Sequential(nn.Linear(3, e), nn.ReLU(), nn.Linear(e, e))
         self.cnn = cnn(c_in)
-        self.e_in = nn.Sequential(nn.Linear(32 + 1, 64), nn.ReLU(), nn.Linear(64, d))
+        self.e_in = nn.Sequential(nn.Linear(32 + n_cov, 64), nn.ReLU(), nn.Linear(64, d))
         self.phi = nn.Sequential(nn.Linear(2 + e, 64), nn.ReLU(), nn.Linear(64, 64), nn.ReLU())
         self.rho = nn.Sequential(nn.Linear(64, 64), nn.ReLU(), nn.Linear(64, d))
         self.bil = nn.Linear(e, d, bias=False)
         self.dec = nn.Sequential(nn.Linear(2 * d + e, 64), nn.ReLU(), nn.Linear(64, 2))
 
-    def encode_in(self, x, sex):
-        return self.e_in(torch.cat([self.cnn(x), sex[:, None]], 1))
+    def encode_in(self, x, cov):
+        return self.e_in(torch.cat([self.cnn(x), cov], 1))
 
     def encode_out(self, y, c, mask, es):
         """y, c, mask: (B, S); es: (S, e). Mean over the visible entries."""
@@ -180,7 +189,7 @@ def train(D, tr, va, seed, a, two=True, sub_mask=None):
     torch.manual_seed(seed)
     rng = np.random.default_rng(seed)
     S = D.S
-    m = TwoEncoders(D.patches.shape[1], a.d)
+    m = TwoEncoders(D.patches.shape[1], D.cov.shape[1], a.d)
     opt = torch.optim.AdamW(m.parameters(), lr=a.lr, weight_decay=1e-4)
     ym, ys = torch.from_numpy(D.y_mean), torch.from_numpy(D.y_sd)
     chem = torch.from_numpy(D.chem)
@@ -192,7 +201,7 @@ def train(D, tr, va, seed, a, two=True, sub_mask=None):
         return y, torch.from_numpy(D.cens[idx]), lo
 
     def loss_on(idx, train_mode=True):
-        x, sex = D.x(idx), torch.from_numpy(D.sex[idx])
+        x, sex = D.x(idx), torch.from_numpy(D.cov[idx])
         y, c, lo = tens(idx)
         es = m.sub(chem)
         w = allow[None].expand(len(idx), S).float()
@@ -219,7 +228,7 @@ def train(D, tr, va, seed, a, two=True, sub_mask=None):
         if (step + 1) % 25 == 0:
             m.eval()
             with torch.no_grad():
-                x, sex = D.x(va), torch.from_numpy(D.sex[va])
+                x, sex = D.x(va), torch.from_numpy(D.cov[va])
                 y, c, lo = tens(va)
                 mu, ls = m.decode(m.encode_in(x, sex), m.sub(chem))
                 v = float(tobit(mu, ls, y, c, lo, allow[None].expand(len(va), S).float()))
@@ -240,7 +249,7 @@ def predict(m, D, idx):
         es = m.sub(torch.from_numpy(D.chem))
         for i in range(0, len(idx), 256):
             b = idx[i:i + 256]
-            mu, ls = m.decode(m.encode_in(D.x(b), torch.from_numpy(D.sex[b])), es)
+            mu, ls = m.decode(m.encode_in(D.x(b), torch.from_numpy(D.cov[b])), es)
             out_mu.append(mu.numpy())
             out_s.append(np.exp(ls.numpy()))
     return np.concatenate(out_mu) * D.y_sd + D.y_mean, np.concatenate(out_s) * D.y_sd
@@ -279,11 +288,17 @@ def run_fold(a, D, k, nb, out, log):
     D.fit_scalers(pool)
     perm = np.random.default_rng([a.split_seed, k]).permutation(pool)
     rows = []
-    X = np.column_stack([D.buf, D.sex])
+    X = np.column_stack([D.buf, D.cov])
+    groups = [("all", np.ones(len(test), bool))]
+    if len(D.species_names) > 1:
+        groups += [(sp, D.species[test] == sp) for sp in D.species_names]
 
     def emit(model, nl, held, j, mu, sg):
-        rows.append({"fold": k, "model": model, "n_labels": nl, "held_out": held, "substance": D.subs[j],
-                     **scores(D, test, j, mu, sg)})
+        for g, sel in groups:
+            if sel.sum() < 5:
+                continue
+            rows.append({"fold": k, "model": model, "n_labels": nl, "held_out": held, "substance": D.subs[j],
+                         "species": g, **scores(D, test[sel], j, mu[sel], sg[sel])})
 
     for N in a.budgets:
         nl = len(perm) if N <= 0 or N >= len(perm) else N
@@ -318,8 +333,9 @@ def run_fold(a, D, k, nb, out, log):
                 m = train(D, tr, va, 7 + 100 * k + j, a, two=two, sub_mask=mask)
                 mu, sg = predict(m, D, test)
                 emit(name, nl, D.subs[j], j, mu[:, j], sg[:, j])
+                r_all = next(r for r in reversed(rows) if r["species"] == "all")
                 log(f"  fold {k} LOSO {D.subs[j]} {name}: {time.perf_counter() - t0:.0f} s, "
-                    f"Spearman {rows[-1]['spearman_true']:.2f}")
+                    f"Spearman {r_all['spearman_true']:.2f}")
     with open(out / "results.csv", "w", newline="") as fh:
         w = csv.DictWriter(fh, fieldnames=list(rows[0]))
         w.writeheader()
@@ -329,7 +345,7 @@ def run_fold(a, D, k, nb, out, log):
 def main():
     a = parse()
     torch.set_num_threads(a.threads)
-    D = Panel(a.data)
+    D = Panel(a.data, use_species=not a.no_species)
     nb = int(D.block.max()) + 1
     root = Path(a.out)
     root.mkdir(parents=True, exist_ok=True)

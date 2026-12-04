@@ -30,6 +30,8 @@ flowchart TB
         SUB["Synthetic substances<br/>logKow, logKoa, DT50, crop x substance calendar"] --> DEP
         FARM["Optional: farms and municipalities<br/>farm-specific use, dose, dates"] --> DEP
         L --> DEP["Deposit field<br/>drift footprint x load(t) + background"]
+        SP["Optional: species of each individual<br/>factors on range, intake, ke, khair"] --> MOV
+        SP --> PBK
         N --> MOV["Nightly movement<br/>simplified MULOT, 10-min steps"]
         L --> MOV
         MOV --> EXP["External exposure along the track"]
@@ -146,7 +148,36 @@ flowchart TB
     TP --> ENSM(["Ensemble of parcel loads:<br/>mean -> substance channel and buffers<br/>(spread available)"])
 ```
 
-## 7. Evaluation protocol: leave-one-block-out CV
+## 7. Two-encoder model (`learn/two_encoders.py`)
+
+No PBK step and no simulated track: an input encoder of the landscape and an encoder of the measured hair panel share a latent space; a decoder conditioned on the substance's chemistry predicts the hair concentration of any substance, including one never seen in training.
+
+```mermaid
+flowchart LR
+    subgraph IN["Input encoder (available in the field)"]
+        P(["Patch: habitat, hedges, roads,<br/>drift footprint of each crop<br/>(substance-blind)"]) --> C["CNN"]
+        SX(["Sex, species one-hot"]) --> EI
+        C --> EI["MLP -> z_in"]
+    end
+    subgraph SUBST["Substance token"]
+        CH(["logKow, logKoa, log DT50"]) --> ES["MLP -> e_s"]
+    end
+    subgraph OUT["Hair encoder (training only)"]
+        Y(["Measured panel: one value per substance,<br/>censored flag, some entries masked"]) --> PHI["Per-entry MLP of (y_s, censored, e_s)"]
+        PHI --> POOL["Mean over visible entries"]
+        POOL --> RHO["MLP -> z_out"]
+    end
+    ES --> PHI
+    EI --> DEC["Decoder Dec(z, e_s):<br/>MLP on [z, e_s, z x W e_s]<br/>-> mu_s, sigma_s"]
+    RHO --> DEC
+    ES --> DEC
+    DEC --> L["Tobit loss on the panel<br/>from z_in (prediction) and z_out (reconstruction)<br/>+ align z_in to z_out + variance term"]
+    EI -.->|"agreement"| RHO
+```
+
+At test time only the input encoder, the substance token and the decoder are used. Ablation: the same input encoder and decoder trained on the prediction loss only ("multi-output CNN").
+
+## 8. Evaluation protocol: leave-one-block-out CV
 
 ```mermaid
 flowchart LR

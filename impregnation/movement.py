@@ -36,7 +36,8 @@ MOVING, PAUSE, HOME, NEST = 0, 1, 2, 3
 
 
 class MulotLite:
-    def __init__(self, rng, cfg, land, block, nest_xy, sex):
+    def __init__(self, rng, cfg, land, block, nest_xy, sex, dist_factor=1.0, home_range_factor=1.0):
+        """dist_factor, home_range_factor: per-individual multipliers (species)."""
         M = cfg["movement"]
         self.rng, self.M, self.land = rng, M, land
         self.block = block
@@ -50,14 +51,14 @@ class MulotLite:
         self.dt = M["step_min"] * 60.0
         D = np.where(self.female, M["distance_night_F"], M["distance_night_M"])
         sig = np.sqrt(np.log(1 + M["cv_distance"] ** 2))
-        self.D = D * np.exp(rng.normal(-sig ** 2 / 2, sig, n))
+        self.D = D * np.exp(rng.normal(-sig ** 2 / 2, sig, n)) * dist_factor
         self.p_pause = np.where(self.female, M["p_pause_F"], M["p_pause_M"])
         Dp = M["pause_mean_steps"]
         s_pause = self.p_pause * Dp / (1 + self.p_pause * Dp)
         b, h = M["excursion_mean_h"], M["nest_halt_mean_min"]
         self.f_mobile = (1 - s_pause) * b / (b + h / 60.0)
         self.p_return = 1.0 / (6.0 * b)
-        A = np.where(self.female, M["home_range_F_m2"], M["home_range_M_m2"])
+        A = np.where(self.female, M["home_range_F_m2"], M["home_range_M_m2"]) * home_range_factor
         self.radius = M["k_radius"] * np.sqrt(A / np.pi)
         self.gamma = np.where(self.female, M["gamma_F"], M["gamma_M"])
         k = M["n_directions"]

@@ -58,7 +58,8 @@ class Engine:
         self.zero_until(t)
         r = contact * dep
         if self.panel is not None:
-            self.r_panel = (contact * dep_panel).reshape(-1)
+            cp = np.asarray(contact, float)
+            self.r_panel = ((cp[:, None] if cp.ndim == 1 else cp) * dep_panel).reshape(-1)
             if self.ext_panel is None:
                 self.ext_panel = np.zeros(dep_panel.shape)
             self.ext_panel += dep_panel * dt / 60.0

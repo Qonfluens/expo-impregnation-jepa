@@ -122,6 +122,16 @@
     "date_sd_days": 5.0
   },
 
+  "species_preset": "one",
+  "species_sets": {
+    "one": [{"name": "Apodemus sylvaticus", "share": 1.0}],
+    "two": [{"name": "Apodemus sylvaticus", "share": 0.5},
+            {"name": "Crocidura russula", "share": 0.5,
+             "note": "illustrative factors relative to the wood mouse, not calibrated: small home range, insectivore (soil invertebrates: higher intake per unit deposit), high metabolic rate (faster elimination)",
+             "distance_factor": 0.4, "home_range_factor": 0.05, "contact_factor": 2.0,
+             "ke_factor": 2.0, "khair_factor": 1.0}]
+  },
+
   "pbk_check": {
     "n_individuals": 8
   }

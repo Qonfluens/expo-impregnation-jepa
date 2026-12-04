@@ -117,12 +117,13 @@ def load_config(a):
 
 
 # --------------------------------------------------------------------------
-def run_simulated(cfg, land, subst, mov, eng, sub_idx, nights, obs_maps=None, load_fn=None):
+def run_simulated(cfg, land, subst, mov, eng, sub_idx, nights, obs_maps=None, load_fn=None, contact=None):
     """Simplified MULOT, night after night (civil dusk to civil dawn)."""
     M = cfg["movement"]
     dtm = M["step_min"]
     n = mov.n
-    contact = cfg["pbk"]["contact_rate"]
+    if contact is None:
+        contact = cfg["pbk"]["contact_rate"]
     bg = subst.background[sub_idx]
     st = {"dist": np.zeros(n), "dmax": np.zeros(n), "moving": np.zeros(n),
           "steps": 0, "returns": np.zeros(n), "pause": np.zeros(n)}
@@ -346,6 +347,20 @@ def main():
     tick("nests_patches_buffers")
 
     pbk = PBK(r_pbk, cfg, subst.logKow[sub_idx])
+    # species (config species_preset): per-individual factors on movement, intake and TK
+    sp_list = cfg["species_sets"][cfg["species_preset"]]
+    if len(sp_list) > 1:
+        sp_idx = np.random.default_rng([cfg["seed"], 12]).choice(
+            len(sp_list), n, p=np.array([sp["share"] for sp in sp_list]) / sum(sp["share"] for sp in sp_list))
+    else:
+        sp_idx = np.zeros(n, int)
+    sp_name = np.array([sp["name"] for sp in sp_list])[sp_idx]
+    sp_f = {k: np.array([sp.get(k, 1.0) for sp in sp_list])[sp_idx]
+            for k in ("distance_factor", "home_range_factor", "contact_factor", "ke_factor", "khair_factor")}
+    if replay and len(sp_list) > 1:
+        sys.exit("several species are not implemented for replayed tracks")
+    if len(sp_list) > 1:
+        pbk.set_rates(pbk.ke * sp_f["ke_factor"], pbk.khair * sp_f["khair_factor"])
     n_chk = min(cfg["pbk_check"]["n_individuals"], n) if a.pbk_backend == "auto" else 0
     # the profiles of the cross-check individuals are recorded in any case (cheap)
     rec = list(range(n)) if a.pbk_backend == "rpbk" else \
@@ -357,6 +372,8 @@ def main():
             sys.exit("measurement.panel is not implemented for replayed tracks")
         # hair of EVERY substance per individual; the primary substance uses the panel's rates
         panel = PBK.panel(np.random.default_rng([cfg["seed"], 10]), cfg, subst.logKow, n)
+        rep_f = lambda v: np.repeat(v, subst.n)                                  # noqa: E731
+        panel.set_rates(panel.ke * rep_f(sp_f["ke_factor"]), panel.khair * rep_f(sp_f["khair_factor"]))
         j = np.arange(n) * subst.n + sub_idx
         pbk.set_rates(panel.ke[j], panel.khair[j])
     eng = Engine(n, 24 * cfg["nights"], pbk, cfg["pbk"]["conc_scale"], rec, panel)
@@ -369,8 +386,9 @@ def main():
         S = cfg["site"]
         nights = civil_nights(cfg["start_date"], cfg["nights"], S["lat"], S["lon"], S["utc_offset_h"],
                               cfg["movement"]["step_min"])
-        mov = MulotLite(r_mov, cfg, land, block, nest_xy, sex)
-        stats = run_simulated(cfg, land, subst, mov, eng, sub_idx, nights, obs_maps, farms.load if farms else None)
+        mov = MulotLite(r_mov, cfg, land, block, nest_xy, sex, sp_f["distance_factor"], sp_f["home_range_factor"])
+        stats = run_simulated(cfg, land, subst, mov, eng, sub_idx, nights, obs_maps, farms.load if farms else None,
+                              cfg["pbk"]["contact_rate"] * sp_f["contact_factor"])
         start_date = cfg["start_date"]
     t_end = 24 * 60 * cfg["nights"]
     B, H, W = land.shape
@@ -424,7 +442,8 @@ def main():
         ii = np.arange(n)
         log_true, log_obs, cens, lod = pt[ii, sub_idx], po[ii, sub_idx], pc[ii, sub_idx], plod[ii, sub_idx]
         pext = eng.ext_panel / cfg["nights"]
-        panel_rows = [dict(id=i, block=int(block[i]), substance=subst.names[s_], log_conc_true=pt[i, s_],
+        panel_rows = [dict(id=i, block=int(block[i]), species=sp_name[i], substance=subst.names[s_],
+                           log_conc_true=pt[i, s_],
                            log_conc_obs=po[i, s_], is_censored=int(pc[i, s_]), lod=plod[i, s_],
                            ext_exposure_mean=pext[i, s_], ke_per_h=panel.ke[i * S_ + s_],
                            khair_per_h=panel.khair[i * S_ + s_])
@@ -440,7 +459,7 @@ def main():
     for i in range(n):
         s = sub_idx[i]
         row = dict(id=i, mulot_id=names[i] if names else "", block=int(block[i]),
-                   species="Apodemus sylvaticus", sex=sex[i],
+                   species=sp_name[i], sex=sex[i],
                    nest_x_m=nest_xy[i, 0], nest_y_m=nest_xy[i, 1], hs_nest=float(hs_nest[i]),
                    substance=subst.names[s], logKow=subst.logKow[s], logKoa=subst.logKoa[s],
                    DT50_days=subst.dt50[s])
