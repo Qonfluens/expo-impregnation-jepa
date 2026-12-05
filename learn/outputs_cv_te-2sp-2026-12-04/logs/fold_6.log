@@ -1,0 +1,40 @@
+== generate (2026-12-04T21:49:38Z)
+2000 individuals, 8 blocks, 30 nights (simplified MULOT) -> /tmp/data
+  patches (2000, 10, 128, 128), coarse (2000, 10, 64, 64), trajectories (2000, 720, 9), censored 25.9%
+  backends: rPBK=None spacemodR=None MULOT=absent
+  timing (s): landscape 35.29, nests_patches_buffers 88.38, movement_exposure_pbk 48.09, write 22.32 | total 194.09
+== two_encoders fold 6 (2026-12-04T21:52:55Z)
+fold 6: N=2000, S=6, channels ['hs', 'hedge', 'ppp_obs', 'log_resist', 'distract_1', 'distract_2', 'crop_ble', 'crop_mais', 'crop_colza', 'crop_tournesol']
+  fold 6 N=50 two_encoders seed 0: 331 s
+  fold 6 N=50 two_encoders seed 1: 224 s
+  fold 6 N=50 multi_output_cnn seed 0: 90 s
+  fold 6 N=50 multi_output_cnn seed 1: 89 s
+  fold 6 N=200 two_encoders seed 0: 347 s
+  fold 6 N=200 two_encoders seed 1: 382 s
+  fold 6 N=200 multi_output_cnn seed 0: 222 s
+  fold 6 N=200 multi_output_cnn seed 1: 309 s
+  fold 6 N=800 two_encoders seed 0: 877 s
+  fold 6 N=800 two_encoders seed 1: 817 s
+  fold 6 N=800 multi_output_cnn seed 0: 598 s
+  fold 6 N=800 multi_output_cnn seed 1: 735 s
+  fold 6 N=1500 two_encoders seed 0: 965 s
+  fold 6 N=1500 two_encoders seed 1: 993 s
+  fold 6 N=1500 multi_output_cnn seed 0: 783 s
+  fold 6 N=1500 multi_output_cnn seed 1: 940 s
+  fold 6 LOSO SUB01 two_encoders: 781 s, Spearman 0.27
+  fold 6 LOSO SUB01 multi_output_cnn: 948 s, Spearman 0.31
+  fold 6 LOSO SUB02 two_encoders: 945 s, Spearman -0.00
+  fold 6 LOSO SUB02 multi_output_cnn: 900 s, Spearman 0.67
+  fold 6 LOSO SUB03 two_encoders: 953 s, Spearman 0.45
+  fold 6 LOSO SUB03 multi_output_cnn: 781 s, Spearman 0.51
+  fold 6 LOSO SUB04 two_encoders: 933 s, Spearman 0.45
+  fold 6 LOSO SUB04 multi_output_cnn: 907 s, Spearman 0.12
+  fold 6 LOSO SUB05 two_encoders: 926 s, Spearman 0.05
+  fold 6 LOSO SUB05 multi_output_cnn: 806 s, Spearman 0.25
+  fold 6 LOSO SUB06 two_encoders: 951 s, Spearman -0.34
+  fold 6 LOSO SUB06 multi_output_cnn: 901 s, Spearman -0.36
+  fold 6 trained on Apodemus sylvaticus (746) two_encoders: 1691 s
+  fold 6 trained on Apodemus sylvaticus (746) multi_output_cnn: 1365 s
+  fold 6 trained on Crocidura russula (754) two_encoders: 1679 s
+  fold 6 trained on Crocidura russula (754) multi_output_cnn: 1384 s
+== exit 0 (2026-12-05T04:59:27Z)

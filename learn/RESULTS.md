@@ -253,9 +253,62 @@ The target trajectories now carry a 9th channel, `ext_deposit_obs`: the analyst'
 - All models are equal within noise here; the JEPA keeps a small lead at N = 50 except without a map.
 - Limits: one year (no purchase–application lag, no stock), municipalities much smaller than real ones (tiles of 4.9 km²), farm practice independent of the substance chemistry, sales without error, ensemble mean only (the spread is not used yet).
 
-## 13. Next steps
+## 13. Two-encoder model and a second species
 
-Done on 2026-12-04: substance-specific channel (section 8), seeds and heads (9), degraded maps (10), JEPA target view from the analyst map (11), farms and sales downscaling, first version (12), Stan inside the Scaleway image.
+Model: [MODELS.md](MODELS.md) section 7, code `learn/two_encoders.py`. Data: every individual has all 6 substances measured in hair (`measurement.panel`), the patches carry the drift footprint of each crop (`patch.crop_channels`, substance-blind), the model never sees a substance map nor a simulated track. N counts labelled individuals, each with 6 measurements, so N is not comparable with the one-substance-per-individual budgets of sections 2–12. Same 8-fold block CV; 2 network seeds averaged per model; reference: one Tobit per substance on the 12 MIND buffers + sex. Mean ± SD over folds of the mean over substances.
+
+```bash
+RUNNER=twoenc GEN_SET="measurement.panel=true patch.crop_channels=true" CV_ARGS="--loso" bash scaleway/submit.sh te-base-...
+RUNNER=twoenc GEN_SET="... species_preset=two" CV_ARGS="--loso --cross-species" bash scaleway/submit.sh te-2sp-...
+RUNNER=twoenc GEN_SET="... species_preset=two" CV_ARGS="--loso --no-species" bash scaleway/submit.sh te-2sp-nosp-...
+```
+
+**One species (wood mouse).** Within-substance Spearman with the true log concentration:
+
+| N | MIND buffers | Multi-output CNN | Two encoders |
+|---|---|---|---|
+| 50 | 0.49 ± 0.06 | 0.67 ± 0.11 | **0.74 ± 0.09** |
+| 200 | 0.58 ± 0.05 | **0.87 ± 0.03** | 0.85 ± 0.04 |
+| 800 | 0.60 ± 0.05 | **0.91 ± 0.02** | 0.89 ± 0.03 |
+| 1500 | 0.60 ± 0.05 | **0.91 ± 0.03** | 0.90 ± 0.03 |
+| substance left out (whole pool) | – | 0.30 ± 0.07 | 0.33 ± 0.09 |
+
+- The hair encoder helps only with few labels (N = 50: Spearman +0.06, RMSE 1.98 vs 2.23). From N = 200 the prediction-only network is as good or slightly better (RMSE 0.82 vs 0.94 at N = 1500). From N = 200 the two-encoder model has the better-calibrated intervals (90 % coverage 0.89–0.93 vs 0.83–0.90); at N = 50 it under-covers (0.83 vs 0.87).
+- The MIND buffers stop at 0.60: they carry no substance-specific information, while the networks learn the crop × substance pairing from the crop channels and the panel.
+- A substance never seen in training is not predicted: Spearman 0.3, RMSE 4.4, coverage of the 90 % interval 0.29–0.36. Five training substances described by three chemical descriptors are too few to learn the chemistry → crop and chemistry → hair mapping. A run with 12 substances is pending.
+
+**Two species** (`species_preset=two`): half *Apodemus sylvaticus*, half *Crocidura russula*. The shrew factors are illustrative, not calibrated: home range × 0.05, nightly distance × 0.4, intake per unit deposit × 2 (insectivore), ke × 2 (high metabolic rate), khair × 1. Intake and elimination partly cancel: the mean true log hair concentration differs by 0.33 between the species (5.13 vs 4.80; 22 % vs 27 % censored).
+
+| N | Model | Spearman, wood mouse | Spearman, shrew | RMSE pooled, species input | RMSE pooled, species hidden |
+|---|---|---|---|---|---|
+| 50 | Multi-output CNN | 0.63 | 0.60 | 2.42 | 2.43 |
+| 50 | Two encoders | 0.69 | 0.69 | 2.15 | 2.13 |
+| 1500 | Multi-output CNN | 0.91 | 0.87 | 0.83 | 0.93 |
+| 1500 | Two encoders | 0.89 | 0.86 | 0.97 | 1.00 |
+| 1500 | MIND buffers | 0.62 | 0.58 | 2.43 | 2.43 |
+
+- Mixing species costs little: pooled Spearman at N = 1500 0.89 (CNN) and 0.88 (two encoders), against 0.91 and 0.90 with one species. The shrew is ranked slightly worse (−0.03), plausibly because its exposure comes from a small area around the nest that the 1 m patch resolves less robustly than the wider range of the wood mouse.
+- The species input does not change the ranking (the Spearman of the no-species ablation is within 0.01); it corrects the level: pooled RMSE at N = 1500 0.83 vs 0.93 for the CNN. With this small level gap between species the gain is small; it would grow with species that differ more in level.
+- The ordering of the models is the same as with one species: the two encoders lead at N = 50, the CNN from N = 200.
+
+**Train on one species, predict the other** (`--cross-species`; the whole pool of one species, about 750 individuals, no species input; scored on each species of the held-out block):
+
+| Trained on → scored on | CNN Spearman | CNN RMSE | CNN coverage 90 % | Two encoders Spearman | Two encoders RMSE | Two encoders coverage 90 % |
+|---|---|---|---|---|---|---|
+| wood mouse → wood mouse | 0.91 | 0.82 | 0.90 | 0.89 | 0.97 | 0.92 |
+| shrew → wood mouse | 0.89 | 1.19 | 0.82 | 0.87 | 1.31 | 0.86 |
+| shrew → shrew | 0.86 | 0.88 | 0.90 | 0.86 | 1.00 | 0.93 |
+| wood mouse → shrew | 0.86 | 1.18 | 0.79 | 0.85 | 1.27 | 0.85 |
+
+- The ranking transfers almost entirely (loss ≤ 0.005 for the shrew, about 0.02 for the wood mouse): in this simulator both species are exposed by the same landscape features, only their weights and the level differ.
+- The level does not transfer: RMSE rises by about 0.3–0.4 and the 90 % intervals under-cover (0.79–0.86). A few labels of the target species, or a species token with traits (body mass, diet, home range) learned over several species, would be needed to fix the level.
+- Caveat: the transfer is easy by construction (same movement model with scaled parameters, same PBK with scaled rates). Species that differ in habitat use or activity rhythm would test it properly.
+
+Outputs: `outputs_cv_te-base-2026-12-04`, `outputs_cv_te-2sp-2026-12-04`, `outputs_cv_te-2sp-nosp-2026-12-04` (`fold_k/results.csv`, column `species`: `all` or the species scored).
+
+## 14. Next steps
+
+Done on 2026-12-04: substance-specific channel (section 8), seeds and heads (9), degraded maps (10), JEPA target view from the analyst map (11), farms and sales downscaling, first version (12), Stan inside the Scaleway image, two-encoder model and a second species (13).
 
 **A. Substance-specific inputs**
 
@@ -283,4 +336,4 @@ Done on 2026-12-04: substance-specific channel (section 8), seeds and heads (9),
 
 **D. Longer term**
 
-12. Two-encoder model without a mechanistic TK step. An input encoder on the landscape context (crop parcels, substance, species) and an output encoder on measured hair concentrations, trained to agree in a shared latent space, then decoded to hair with the censored likelihood. What already exists: `learn/` never calls a PBK model (the PBK lives only in the simulator), and the supervised CNN maps landscape to hair directly (Tobit). What is new: (a) substance and species as input tokens rather than chemistry covariates added afterwards in the GLM; (b) an encoder of the hair measurements themselves (censored values, multi-substance panels per individual), so that individuals with similar hair profiles are close in latent space; (c) a decoder that predicts hair for a substance never seen in training. Needs: several substances measured per individual and more than one species in the generator, a censoring-aware target encoder, and the oracles of section 2 as reference. Compare with JEPA + GLM and the CNN at equal label budget, under the same block CV.
+12. Two-encoder model, version 2 (version 1 in section 13): more substances for the left-out-substance test (12-substance run pending), species described by traits instead of a one-hot token, species that differ in habitat use and activity rhythm, a few target-species labels for cross-species transfer, and the hair encoder used as a pre-training stage on unlabelled panels.

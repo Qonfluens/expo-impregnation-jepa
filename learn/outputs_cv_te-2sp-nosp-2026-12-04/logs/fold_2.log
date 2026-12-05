@@ -1,0 +1,36 @@
+== generate (2026-12-04T21:49:41Z)
+2000 individuals, 8 blocks, 30 nights (simplified MULOT) -> /tmp/data
+  patches (2000, 10, 128, 128), coarse (2000, 10, 64, 64), trajectories (2000, 720, 9), censored 25.9%
+  backends: rPBK=None spacemodR=None MULOT=absent
+  timing (s): landscape 35.16, nests_patches_buffers 84.53, movement_exposure_pbk 36.9, write 23.05 | total 179.64
+== two_encoders fold 2 (2026-12-04T21:52:43Z)
+fold 2: N=2000, S=6, channels ['hs', 'hedge', 'ppp_obs', 'log_resist', 'distract_1', 'distract_2', 'crop_ble', 'crop_mais', 'crop_colza', 'crop_tournesol']
+  fold 2 N=50 two_encoders seed 0: 141 s
+  fold 2 N=50 two_encoders seed 1: 128 s
+  fold 2 N=50 multi_output_cnn seed 0: 90 s
+  fold 2 N=50 multi_output_cnn seed 1: 74 s
+  fold 2 N=200 two_encoders seed 0: 369 s
+  fold 2 N=200 two_encoders seed 1: 536 s
+  fold 2 N=200 multi_output_cnn seed 0: 248 s
+  fold 2 N=200 multi_output_cnn seed 1: 229 s
+  fold 2 N=800 two_encoders seed 0: 656 s
+  fold 2 N=800 two_encoders seed 1: 496 s
+  fold 2 N=800 multi_output_cnn seed 0: 429 s
+  fold 2 N=800 multi_output_cnn seed 1: 477 s
+  fold 2 N=1500 two_encoders seed 0: 731 s
+  fold 2 N=1500 two_encoders seed 1: 720 s
+  fold 2 N=1500 multi_output_cnn seed 0: 572 s
+  fold 2 N=1500 multi_output_cnn seed 1: 697 s
+  fold 2 LOSO SUB01 two_encoders: 765 s, Spearman 0.10
+  fold 2 LOSO SUB01 multi_output_cnn: 730 s, Spearman -0.00
+  fold 2 LOSO SUB02 two_encoders: 773 s, Spearman 0.15
+  fold 2 LOSO SUB02 multi_output_cnn: 448 s, Spearman 0.13
+  fold 2 LOSO SUB03 two_encoders: 733 s, Spearman 0.68
+  fold 2 LOSO SUB03 multi_output_cnn: 616 s, Spearman 0.61
+  fold 2 LOSO SUB04 two_encoders: 715 s, Spearman 0.40
+  fold 2 LOSO SUB04 multi_output_cnn: 672 s, Spearman 0.38
+  fold 2 LOSO SUB05 two_encoders: 747 s, Spearman 0.00
+  fold 2 LOSO SUB05 multi_output_cnn: 553 s, Spearman -0.01
+  fold 2 LOSO SUB06 two_encoders: 778 s, Spearman 0.52
+  fold 2 LOSO SUB06 multi_output_cnn: 685 s, Spearman 0.06
+== exit 0 (2026-12-05T02:00:06Z)

@@ -1,0 +1,33 @@
+fold 0: N=2000, S=6, channels ['hs', 'hedge', 'ppp_obs', 'log_resist', 'distract_1', 'distract_2', 'crop_ble', 'crop_mais', 'crop_colza', 'crop_tournesol']
+  fold 0 N=50 two_encoders seed 0: 64 s
+  fold 0 N=50 two_encoders seed 1: 63 s
+  fold 0 N=50 multi_output_cnn seed 0: 46 s
+  fold 0 N=50 multi_output_cnn seed 1: 65 s
+  fold 0 N=200 two_encoders seed 0: 199 s
+  fold 0 N=200 two_encoders seed 1: 155 s
+  fold 0 N=200 multi_output_cnn seed 0: 113 s
+  fold 0 N=200 multi_output_cnn seed 1: 108 s
+  fold 0 N=800 two_encoders seed 0: 517 s
+  fold 0 N=800 two_encoders seed 1: 507 s
+  fold 0 N=800 multi_output_cnn seed 0: 286 s
+  fold 0 N=800 multi_output_cnn seed 1: 403 s
+  fold 0 N=1500 two_encoders seed 0: 537 s
+  fold 0 N=1500 two_encoders seed 1: 552 s
+  fold 0 N=1500 multi_output_cnn seed 0: 496 s
+  fold 0 N=1500 multi_output_cnn seed 1: 537 s
+  fold 0 LOSO SUB01 two_encoders: 565 s, Spearman 0.04
+  fold 0 LOSO SUB01 multi_output_cnn: 539 s, Spearman 0.06
+  fold 0 LOSO SUB02 two_encoders: 553 s, Spearman 0.50
+  fold 0 LOSO SUB02 multi_output_cnn: 546 s, Spearman 0.54
+  fold 0 LOSO SUB03 two_encoders: 567 s, Spearman 0.74
+  fold 0 LOSO SUB03 multi_output_cnn: 548 s, Spearman 0.75
+  fold 0 LOSO SUB04 two_encoders: 566 s, Spearman 0.54
+  fold 0 LOSO SUB04 multi_output_cnn: 352 s, Spearman 0.41
+  fold 0 LOSO SUB05 two_encoders: 544 s, Spearman 0.22
+  fold 0 LOSO SUB05 multi_output_cnn: 547 s, Spearman 0.22
+  fold 0 LOSO SUB06 two_encoders: 562 s, Spearman 0.34
+  fold 0 LOSO SUB06 multi_output_cnn: 433 s, Spearman 0.22
+  fold 0 trained on Apodemus sylvaticus (750) two_encoders: 1093 s
+  fold 0 trained on Apodemus sylvaticus (750) multi_output_cnn: 963 s
+  fold 0 trained on Crocidura russula (750) two_encoders: 1071 s
+  fold 0 trained on Crocidura russula (750) multi_output_cnn: 744 s

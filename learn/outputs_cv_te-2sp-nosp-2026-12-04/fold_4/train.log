@@ -1,0 +1,29 @@
+fold 4: N=2000, S=6, channels ['hs', 'hedge', 'ppp_obs', 'log_resist', 'distract_1', 'distract_2', 'crop_ble', 'crop_mais', 'crop_colza', 'crop_tournesol']
+  fold 4 N=50 two_encoders seed 0: 121 s
+  fold 4 N=50 two_encoders seed 1: 131 s
+  fold 4 N=50 multi_output_cnn seed 0: 51 s
+  fold 4 N=50 multi_output_cnn seed 1: 63 s
+  fold 4 N=200 two_encoders seed 0: 276 s
+  fold 4 N=200 two_encoders seed 1: 264 s
+  fold 4 N=200 multi_output_cnn seed 0: 139 s
+  fold 4 N=200 multi_output_cnn seed 1: 135 s
+  fold 4 N=800 two_encoders seed 0: 476 s
+  fold 4 N=800 two_encoders seed 1: 521 s
+  fold 4 N=800 multi_output_cnn seed 0: 446 s
+  fold 4 N=800 multi_output_cnn seed 1: 367 s
+  fold 4 N=1500 two_encoders seed 0: 539 s
+  fold 4 N=1500 two_encoders seed 1: 547 s
+  fold 4 N=1500 multi_output_cnn seed 0: 584 s
+  fold 4 N=1500 multi_output_cnn seed 1: 502 s
+  fold 4 LOSO SUB01 two_encoders: 518 s, Spearman 0.17
+  fold 4 LOSO SUB01 multi_output_cnn: 596 s, Spearman 0.02
+  fold 4 LOSO SUB02 two_encoders: 546 s, Spearman 0.42
+  fold 4 LOSO SUB02 multi_output_cnn: 492 s, Spearman 0.47
+  fold 4 LOSO SUB03 two_encoders: 561 s, Spearman 0.79
+  fold 4 LOSO SUB03 multi_output_cnn: 600 s, Spearman 0.81
+  fold 4 LOSO SUB04 two_encoders: 555 s, Spearman 0.19
+  fold 4 LOSO SUB04 multi_output_cnn: 576 s, Spearman 0.34
+  fold 4 LOSO SUB05 two_encoders: 565 s, Spearman 0.24
+  fold 4 LOSO SUB05 multi_output_cnn: 599 s, Spearman 0.17
+  fold 4 LOSO SUB06 two_encoders: 545 s, Spearman 0.36
+  fold 4 LOSO SUB06 multi_output_cnn: 574 s, Spearman 0.18
