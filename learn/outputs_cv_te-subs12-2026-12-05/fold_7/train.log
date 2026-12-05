@@ -1,0 +1,41 @@
+fold 7: N=2000, S=12, channels ['hs', 'hedge', 'ppp_obs', 'log_resist', 'distract_1', 'distract_2', 'crop_ble', 'crop_mais', 'crop_colza', 'crop_tournesol']
+  fold 7 N=50 two_encoders seed 0: 187 s
+  fold 7 N=50 two_encoders seed 1: 113 s
+  fold 7 N=50 multi_output_cnn seed 0: 60 s
+  fold 7 N=50 multi_output_cnn seed 1: 61 s
+  fold 7 N=200 two_encoders seed 0: 352 s
+  fold 7 N=200 two_encoders seed 1: 355 s
+  fold 7 N=200 multi_output_cnn seed 0: 180 s
+  fold 7 N=200 multi_output_cnn seed 1: 149 s
+  fold 7 N=800 two_encoders seed 0: 355 s
+  fold 7 N=800 two_encoders seed 1: 345 s
+  fold 7 N=800 multi_output_cnn seed 0: 332 s
+  fold 7 N=800 multi_output_cnn seed 1: 322 s
+  fold 7 N=1500 two_encoders seed 0: 393 s
+  fold 7 N=1500 two_encoders seed 1: 382 s
+  fold 7 N=1500 multi_output_cnn seed 0: 370 s
+  fold 7 N=1500 multi_output_cnn seed 1: 375 s
+  fold 7 LOSO SUB01 two_encoders: 383 s, Spearman -0.21
+  fold 7 LOSO SUB01 multi_output_cnn: 361 s, Spearman -0.24
+  fold 7 LOSO SUB02 two_encoders: 377 s, Spearman 0.87
+  fold 7 LOSO SUB02 multi_output_cnn: 357 s, Spearman 0.87
+  fold 7 LOSO SUB03 two_encoders: 354 s, Spearman 0.30
+  fold 7 LOSO SUB03 multi_output_cnn: 336 s, Spearman -0.15
+  fold 7 LOSO SUB04 two_encoders: 363 s, Spearman 0.86
+  fold 7 LOSO SUB04 multi_output_cnn: 349 s, Spearman 0.84
+  fold 7 LOSO SUB05 two_encoders: 371 s, Spearman 0.04
+  fold 7 LOSO SUB05 multi_output_cnn: 359 s, Spearman -0.42
+  fold 7 LOSO SUB06 two_encoders: 419 s, Spearman -0.34
+  fold 7 LOSO SUB06 multi_output_cnn: 379 s, Spearman -0.31
+  fold 7 LOSO SUB07 two_encoders: 383 s, Spearman 0.70
+  fold 7 LOSO SUB07 multi_output_cnn: 367 s, Spearman -0.52
+  fold 7 LOSO SUB08 two_encoders: 383 s, Spearman -0.34
+  fold 7 LOSO SUB08 multi_output_cnn: 353 s, Spearman -0.30
+  fold 7 LOSO SUB09 two_encoders: 377 s, Spearman 0.71
+  fold 7 LOSO SUB09 multi_output_cnn: 366 s, Spearman 0.72
+  fold 7 LOSO SUB10 two_encoders: 405 s, Spearman 0.03
+  fold 7 LOSO SUB10 multi_output_cnn: 386 s, Spearman -0.18
+  fold 7 LOSO SUB11 two_encoders: 379 s, Spearman -0.51
+  fold 7 LOSO SUB11 multi_output_cnn: 364 s, Spearman -0.55
+  fold 7 LOSO SUB12 two_encoders: 371 s, Spearman 0.02
+  fold 7 LOSO SUB12 multi_output_cnn: 356 s, Spearman 0.56

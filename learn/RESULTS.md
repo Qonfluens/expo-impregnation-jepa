@@ -275,7 +275,21 @@ RUNNER=twoenc GEN_SET="... species_preset=two" CV_ARGS="--loso --no-species" bas
 
 - The hair encoder helps only with few labels (N = 50: Spearman +0.06, RMSE 1.98 vs 2.23). From N = 200 the prediction-only network is as good or slightly better (RMSE 0.82 vs 0.94 at N = 1500). From N = 200 the two-encoder model has the better-calibrated intervals (90 % coverage 0.89–0.93 vs 0.83–0.90); at N = 50 it under-covers (0.83 vs 0.87).
 - The MIND buffers stop at 0.60: they carry no substance-specific information, while the networks learn the crop × substance pairing from the crop channels and the panel.
-- A substance never seen in training is not predicted: Spearman 0.3, RMSE 4.4, coverage of the 90 % interval 0.29–0.36. Five training substances described by three chemical descriptors are too few to learn the chemistry → crop and chemistry → hair mapping. A run with 12 substances is pending.
+- A substance never seen in training is not predicted: Spearman 0.3, RMSE 4.4, coverage of the 90 % interval 0.29–0.36. Five training substances described by three chemical descriptors are too few to learn the chemistry → hair mapping (see the 12-substance run below).
+
+**Twelve substances** (`substances.n=12`, 7 folds: fold 6 exceeded the 8 h job limit). Within-substance Spearman:
+
+| N | MIND buffers | Multi-output CNN | Two encoders |
+|---|---|---|---|
+| 50 | 0.26 ± 0.05 | 0.47 ± 0.05 | **0.59 ± 0.11** |
+| 200 | 0.34 ± 0.07 | **0.75 ± 0.06** | 0.74 ± 0.05 |
+| 800 | 0.37 ± 0.07 | **0.84 ± 0.04** | 0.77 ± 0.04 |
+| 1500 | 0.38 ± 0.07 | **0.86 ± 0.04** | 0.77 ± 0.04 |
+| substance left out | – | 0.11 ± 0.13 | 0.19 ± 0.09 |
+
+- More substances make every model worse at a given N (more crop × substance pairings to learn) and widen the gap at N = 50 in favour of the two encoders (0.59 vs 0.47).
+- The two encoders plateau at 0.77 from N = 800 while the CNN keeps improving (RMSE 1.28 vs 0.79 at N = 1500): with 12 substances the alignment of z_in on the hair encoder (d = 16) constrains the input encoder. Their intervals stay the best calibrated (coverage 0.93–0.96).
+- The left-out substance is still not predicted, and twice as many training substances do not help. This is by construction: in the simulator which crop receives which substance is drawn independently of the chemistry (`impregnation/substances.py`), so logKow, logKoa and DT50 cannot tell the decoder where an unseen substance is applied. The two encoders' intervals are wider and cover better (0.50 vs 0.26), but the ranking is near zero.
 
 **Two species** (`species_preset=two`): half *Apodemus sylvaticus*, half *Crocidura russula*. The shrew factors are illustrative, not calibrated: home range × 0.05, nightly distance × 0.4, intake per unit deposit × 2 (insectivore), ke × 2 (high metabolic rate), khair × 1. Intake and elimination partly cancel: the mean true log hair concentration differs by 0.33 between the species (5.13 vs 4.80; 22 % vs 27 % censored).
 
@@ -304,7 +318,7 @@ RUNNER=twoenc GEN_SET="... species_preset=two" CV_ARGS="--loso --no-species" bas
 - The level does not transfer: RMSE rises by about 0.3–0.4 and the 90 % intervals under-cover (0.79–0.86). A few labels of the target species, or a species token with traits (body mass, diet, home range) learned over several species, would be needed to fix the level.
 - Caveat: the transfer is easy by construction (same movement model with scaled parameters, same PBK with scaled rates). Species that differ in habitat use or activity rhythm would test it properly.
 
-Outputs: `outputs_cv_te-base-2026-12-04`, `outputs_cv_te-2sp-2026-12-04`, `outputs_cv_te-2sp-nosp-2026-12-04` (`fold_k/results.csv`, column `species`: `all` or the species scored).
+Outputs: `outputs_cv_te-base-2026-12-04`, `outputs_cv_te-subs12-2026-12-05`, `outputs_cv_te-2sp-2026-12-04`, `outputs_cv_te-2sp-nosp-2026-12-04` (`fold_k/results.csv`, column `species`: `all` or the species scored).
 
 ## 14. Next steps
 
@@ -336,4 +350,4 @@ Done on 2026-12-04: substance-specific channel (section 8), seeds and heads (9),
 
 **D. Longer term**
 
-12. Two-encoder model, version 2 (version 1 in section 13): more substances for the left-out-substance test (12-substance run pending), species described by traits instead of a one-hot token, species that differ in habitat use and activity rhythm, a few target-species labels for cross-species transfer, and the hair encoder used as a pre-training stage on unlabelled panels.
+12. Two-encoder model, version 2 (version 1 in section 13): a substance token that includes its authorised uses (crops, number of applications), which are public, so that the left-out-substance test becomes possible; a wider latent or a weaker alignment term for many substances; species described by traits instead of a one-hot token, species that differ in habitat use and activity rhythm, a few target-species labels for cross-species transfer, and the hair encoder used as a pre-training stage on unlabelled panels.
