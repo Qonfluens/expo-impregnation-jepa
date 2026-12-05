@@ -10,6 +10,9 @@ Rscript learn/fit_stan_cv.R                   # censored GLMs on every fold and 
 # JEPA seed robustness (6 seeds, selection rule, ensemble, MLP head)
 .venv/bin/python learn/run_cv.py --variants honest --seeds 0 1 2 3 4 5 --no-cnn --out learn/outputs_cv_seeds
 .venv/bin/python learn/eval_seeds.py --cv learn/outputs_cv_seeds
+# two-encoder model (hair panel per individual, crop channels; options --loso, --cross-species, --no-species)
+.venv/bin/python generate.py --no-r --set measurement.panel=true patch.crop_channels=true --out data/panel
+.venv/bin/python learn/two_encoders.py --data data/panel --loso
 # one fold per Scaleway Serverless Job (see scaleway/): bash scaleway/setup.sh; bash scaleway/submit.sh <prefix>
 # single split (test block 7), quicker
 .venv/bin/python learn/train_jepa.py          # Part A: 3 seeds, ~7.5 min CPU (4 threads)

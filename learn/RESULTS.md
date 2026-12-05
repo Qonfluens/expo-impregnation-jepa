@@ -322,7 +322,7 @@ Outputs: `outputs_cv_te-base-2026-12-04`, `outputs_cv_te-subs12-2026-12-05`, `ou
 
 ## 14. Next steps
 
-Done on 2026-12-04: substance-specific channel (section 8), seeds and heads (9), degraded maps (10), JEPA target view from the analyst map (11), farms and sales downscaling, first version (12), Stan inside the Scaleway image, two-encoder model and a second species (13).
+Done on 2026-12-04/05: substance-specific channel (section 8), seeds and heads (9), degraded maps (10), JEPA target view from the analyst map (11), farms and sales downscaling, first version (12), Stan inside the Scaleway image, two-encoder model and a second species (13).
 
 **A. Substance-specific inputs**
 
@@ -346,8 +346,10 @@ Done on 2026-12-04: substance-specific channel (section 8), seeds and heads (9),
 
 6. Replay real MULOT/GAMA tracks and spacemodR landscapes through the same CV (the design runner supports external scenarios; they need at least two blocks).
 7. Scaleway: the organisation quota is 100 parallel jobs; submit scenarios in batches. cmdstanr/CmdStan remains an option locally when disk space allows.
-8. Site logbook entry and figures for sections 8–12; benchmark figures in the site.
+8. Site logbook entry and figures for sections 8–13; benchmark figures in the site; add the two-encoder model to the benchmark figure (`tools/make_benchmark.py`, which needs a common label unit: the panel counts individuals with 6 measurements).
+9. Two-encoder jobs take 2–8 h per fold on 4 vCPU (12 substances: fold 6 exceeded 8 h and is missing). Split a fold into several jobs (label budgets, LOSO, cross-species) or reduce `--steps`; rerun fold 6 of the 12-substance scenario if all 8 folds are needed.
+10. The JEPA pipeline (`run_cv.py`, `fit_stan_cv.R`) ignores the species: add it as a covariate (GLM) and a token (CNN, JEPA head) before running two-species scenarios there.
 
 **D. Longer term**
 
-12. Two-encoder model, version 2 (version 1 in section 13): a substance token that includes its authorised uses (crops, number of applications), which are public, so that the left-out-substance test becomes possible; a wider latent or a weaker alignment term for many substances; species described by traits instead of a one-hot token, species that differ in habitat use and activity rhythm, a few target-species labels for cross-species transfer, and the hair encoder used as a pre-training stage on unlabelled panels.
+11. Two-encoder model, version 2 (version 1 in section 13): a substance token that includes its authorised uses (crops, number of applications), which are public, so that the left-out-substance test becomes possible; a wider latent or a weaker alignment term for many substances; species described by traits instead of a one-hot token, species that differ in habitat use and activity rhythm, a few target-species labels for cross-species transfer, and the hair encoder used as a pre-training stage on unlabelled panels.

@@ -11,9 +11,10 @@ Logbook and figures: [qonfluens.github.io/expo-impregnation-jepa](https://qonflu
 ## Repository structure
 
 - `generate.py` generates synthetic landscape blocks, nightly trajectories, external exposure series, PBK internal and hair concentrations (left-censored at the LOD), raster patches around each nest (128 m at 1 m, and 512 m at 8 m), and fixed-radius buffer summaries.
-- `impregnation/` holds the simulation modules: `landscape.py`, `movement.py`, `twilight.py`, `engine.py`, `pbk.py`, `substances.py`, `features.py`, `mulot_io.py`, `backends.py`.
-- `config/default.json` sets the default simulation and feature-extraction parameters; `config/design_oat.json` defines the simulation design.
-- `learn/` contains the training and evaluation pipeline: `run_cv.py` and `train_jepa.py`, `jepa/`, `stan/glm_censored.stan`, `fit_stan_cv.R` and `fit_stan_glm.R`, with results and the benchmark in `RESULTS.md` and diagrams of every model in `MODELS.md`.
+- `impregnation/` holds the simulation modules: `landscape.py`, `movement.py`, `twilight.py`, `engine.py`, `pbk.py`, `substances.py`, `features.py`, `farms.py` (farms, municipalities, sales records and their downscaling), `mulot_io.py`, `backends.py`.
+- `config/default.json` sets the default simulation and feature-extraction parameters (including the optional substance map, farms, hair panel and second species, all off by default); `config/design_oat.json` defines the simulation design.
+- `learn/` contains the training and evaluation pipeline: `run_cv.py` and `train_jepa.py`, `jepa/`, `stan/glm_censored.stan`, `fit_stan_cv.R` and `fit_stan_glm.R`, `eval_seeds.py`, and the two-encoder model `two_encoders.py`, with results and the benchmark in `RESULTS.md` and diagrams of every model in `MODELS.md`.
+- `scaleway/` runs one CV fold per Scaleway Serverless Job (`setup.sh`, `submit.sh`, `fetch.sh`).
 - `R/` provides optional bridges: `pbk_rpbk.R` cross-checks the PBK against rPBK, `export_spacemodR_layers.R` exports real landscape layers.
 - `tools/` gathers helpers: `check_outputs.py` compares movement with published wood mouse data, `mulot_site_to_block.py` converts a MULOT/GAMA site, `run_design.py` runs the simulation design, `make_site_figures.py` builds the logbook figures.
 
@@ -65,7 +66,8 @@ Sibling tools are optional: they are looked up through `RPBK_PATH`, `SPACEMODR_P
 
 - **Simulated benchmark.** Default runs use synthetic landscapes, synthetic chemical properties and application schedules, and simplified movement (no nest relocation, no refuge for males).
 - **Spatial scale mismatch.** The 1 m raster patch (128 × 128 px around the nest) captures fine structure, whereas buffers extend to 500 m; method comparisons mix the effect of the method and of the spatial extent.
-- **Next steps.** Leave-one-block-out cross-validation, non-privileged target views by default, equal label budgets for supervised and Bayesian models, and extension to other species or datasets.
+- **Second species.** The optional second species (*Crocidura russula*) is the wood mouse model with scaled movement, intake and toxicokinetic parameters; the factors are illustrative, not calibrated.
+- **Next steps.** See [NEXT.md](NEXT.md) and section 14 of [learn/RESULTS.md](learn/RESULTS.md).
 
 ## License
 
