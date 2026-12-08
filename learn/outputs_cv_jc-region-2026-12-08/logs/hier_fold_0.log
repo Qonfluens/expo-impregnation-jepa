@@ -1,0 +1,41 @@
+2026/12/08 21:21:31 NOTICE: Config file "/root/.config/rclone/rclone.conf" not found - using defaults
+2026/12/08 21:21:32 NOTICE: Config file "/root/.config/rclone/rclone.conf" not found - using defaults
+fold 0 N=  50 hier   ensemble: within 0.615 cov90 0.91 rmse 2.86 lpd -1.835 | rhat 1.018 div 0 tau 0.92 (103 s)
+fold 0 N=  50 pooled ensemble: within 0.478 cov90 0.90 rmse 2.96 lpd -2.040 | rhat 1.009 div 0 tau NA (71 s)
+fold 0 N= 100 hier   ensemble: within 0.778 cov90 0.86 rmse 2.15 lpd -1.763 | rhat 1.009 div 1 tau 1.00 (113 s)
+fold 0 N= 100 pooled ensemble: within 0.505 cov90 0.92 rmse 2.85 lpd -2.004 | rhat 1.008 div 0 tau NA (72 s)
+fold 0 N= 200 hier   ensemble: within 0.808 cov90 0.85 rmse 1.81 lpd -1.575 | rhat 1.017 div 1 tau 0.86 (141 s)
+fold 0 N= 200 pooled ensemble: within 0.514 cov90 0.94 rmse 2.68 lpd -1.950 | rhat 1.009 div 0 tau NA (75 s)
+fold 0 N= 400 hier   ensemble: within 0.831 cov90 0.82 rmse 1.74 lpd -1.529 | rhat 1.010 div 0 tau 0.95 (254 s)
+fold 0 N= 400 pooled ensemble: within 0.540 cov90 0.94 rmse 2.64 lpd -1.928 | rhat 1.008 div 0 tau NA (83 s)
+fold 0 N= 800 hier   ensemble: within 0.843 cov90 0.85 rmse 1.69 lpd -1.493 | rhat 1.020 div 0 tau 1.13 (618 s)
+fold 0 N= 800 pooled ensemble: within 0.551 cov90 0.94 rmse 2.60 lpd -1.913 | rhat 1.013 div 0 tau NA (113 s)
+fold 0 N=1500 hier   ensemble: within 0.853 cov90 0.85 rmse 1.64 lpd -1.464 | rhat 1.006 div 0 tau 1.59 (1320 s)
+fold 0 N=1500 pooled ensemble: within 0.549 cov90 0.95 rmse 2.57 lpd -1.897 | rhat 1.011 div 0 tau NA (142 s)
+              model   head n_labels spearman_within_substance coverage90_true
+ jepacrops_ensemble   hier       50                     0.615           0.908
+ jepacrops_ensemble   hier      100                     0.778           0.860
+ jepacrops_ensemble   hier      200                     0.808           0.852
+ jepacrops_ensemble   hier      400                     0.831           0.820
+ jepacrops_ensemble   hier      800                     0.843           0.852
+ jepacrops_ensemble   hier     1500                     0.853           0.852
+ jepacrops_ensemble pooled       50                     0.478           0.900
+ jepacrops_ensemble pooled      100                     0.505           0.916
+ jepacrops_ensemble pooled      200                     0.514           0.940
+ jepacrops_ensemble pooled      400                     0.540           0.944
+ jepacrops_ensemble pooled      800                     0.551           0.944
+ jepacrops_ensemble pooled     1500                     0.549           0.948
+ width90 rmse_true lpd_mean tau_mean divergences
+    9.32      2.86    -1.83    0.922           0
+    6.47      2.15    -1.76    1.001           1
+    5.63      1.81    -1.57    0.857           1
+    5.27      1.74    -1.53    0.954           0
+    5.17      1.69    -1.49    1.127           0
+    5.04      1.64    -1.46    1.594           0
+    9.40      2.96    -2.04       NA           0
+    9.64      2.85    -2.00       NA           0
+    9.71      2.68    -1.95       NA           0
+   10.00      2.64    -1.93       NA           0
+    9.79      2.60    -1.91       NA           0
+    9.72      2.57    -1.90       NA           0
+== exit 0 (2026-12-08T22:14:23Z)

@@ -105,7 +105,7 @@ flowchart LR
     HD -->|"many labels"| NL["Tobit MLP<br/>16 hidden units, early stopping"]
 ```
 
-**Crop-resolved target and per-substance slopes** (RESULTS section 15). Variant `crops`: the target view also holds `crop_fp_<crop>`, the drift footprint of each crop along the track (substance-blind). Head `inter`: the frozen features × [1, one-hot substance], i.e. one slope per substance and feature, shrunk towards the common slope. Fine-tuning (`--finetune`): the selected seed's context encoder initialises the supervised CNN below.
+**Crop-resolved target and per-substance slopes** (RESULTS section 15). Variant `crops`: the target view also holds `crop_fp_<crop>`, the drift footprint of each crop along the track (substance-blind). Head `inter`: the frozen features × [1, one-hot substance], i.e. one slope per substance and feature, shrunk towards the common slope. Fine-tuning (`--finetune`): the selected seed's context encoder initialises the supervised CNN below. The same head as a full Bayesian model, with the shrinkage tau estimated per latent dimension: `stan/glm_censored_hier.stan`, `fit_stan_hier.R` (RESULTS section 16).
 
 ```mermaid
 flowchart LR

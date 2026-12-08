@@ -421,3 +421,58 @@ GEN_SET="$BASE" CV_ARGS="$CV" bash scaleway/submit.sh jc-exact-...
 2. A target that keeps both pieces of information: the substance's own deposit and the per-crop footprints, with a wider latent (d = 16) or a latent split into a substance part and a crop part; check that the exact-calendar case no longer pays for it at N = 50.
 3. Rerun the farm scenarios (section 12) with the crops target: there the deposit varies between farms of the same crop, which per-crop footprints cannot express.
 4. Choose the target without labels: compare the two variants' validation prediction loss or effective rank, and check whether that choice matches the better variant.
+
+## 16. Hierarchical per-substance head in Stan
+
+Follow-up of section 15. The `inter` head of section 15 was a MAP fit with a fixed shrinkage (tau = 0.5): good rankings, but 90 % intervals that held the true value only 39 % of the time at N = 50. Here the same idea is fitted as a full Bayesian model (`stan/glm_censored_hier.stan`, `fit_stan_hier.R`):
+
+    mu_i = alpha + a[s_i] + X_i beta + Z_i delta[s_i]
+    a[s] ~ normal(0, tau_a),   delta[s, k] ~ normal(0, tau[k])
+    tau_a ~ half-normal(0, y_scale),   tau[k] ~ half-normal(0, 0.5 y_scale)
+
+X = (s_hat of the crops variant, chemistry, sex), Z = s_hat; the shrinkage tau is estimated per latent dimension, and MCMC (rstan, 4 chains × 500 draws) carries the uncertainty of the ~60 parameters into the predictions. One fit per seed; the ensemble pools the posterior draws of the 6 seeds (its interval includes the disagreement between seeds). Control: the same covariates with one common slope (`pooled`, `glm_censored.stan`). 1,152 fits on Scaleway (`RUNNER=hier`, 16 jobs, ~50 min each, reading the embeddings of section 15 from the bucket). Max R-hat 1.04, min bulk ESS 101; 5 (regional) and 48 (exact) divergent transitions out of about 576,000 draws per scenario.
+
+Within-substance Spearman / 90 % coverage of the true value / mean log predictive density, ensemble of 6 seeds, mean over 8 folds:
+
+**Regional use only (`jc-region`)**
+
+| head on the crops latent | N = 50 | N = 200 | N = 1,500 |
+|---|---|---|---|
+| **Stan, per-substance slopes, tau estimated** | **0.67 / 0.93 / −1.92** | **0.83 / 0.93 / −1.58** | 0.87 / 0.92 / −1.46 |
+| MAP, per-substance slopes, tau = 0.5 (section 15) | 0.65 / 0.39 / −13.1 | 0.84 / 0.82 / −1.67 | 0.87 / 0.90 / −1.46 |
+| Stan, common slope | 0.45 / 0.93 / −2.22 | 0.53 / 0.95 / −2.12 | 0.55 / 0.95 / −2.07 |
+| CNN (reference) | 0.47 / 0.84 / −2.50 | 0.76 / 0.90 / −1.91 | **0.88 / 0.96 / −1.35** |
+
+**Exact calendar (`jc-exact`)**
+
+| model | N = 50 | N = 200 | N = 1,500 |
+|---|---|---|---|
+| Stan, per-substance slopes (crops latent) | 0.71 / 0.93 / −1.87 | 0.84 / 0.91 / −1.56 | 0.87 / 0.91 / −1.44 |
+| MAP, per-substance slopes, tau = 0.5 | 0.66 / 0.38 / −15.5 | 0.84 / 0.81 / −1.71 | 0.87 / 0.89 / −1.44 |
+| honest latent, linear head (section 15) | **0.83 / 0.82 / −1.69** | 0.84 / 0.91 / −1.46 | 0.85 / 0.94 / −1.43 |
+| CNN | 0.70 / 0.73 / −2.63 | 0.79 / 0.92 / −1.75 | **0.89 / 0.98 / −1.32** |
+
+**Reading**
+
+- **Calibration is fixed.** The 90 % intervals hold the true value 91–93 % of the time at every budget, against 38–39 % for the MAP head at N = 50. The log predictive density at N = 50 goes from −13 to −1.9: the MAP head was not only too narrow, it was confidently wrong on some individuals. The cause was the point estimate, not the model: with ~60 parameters and 50 censored values, a single best fit underestimates the noise; averaging over the posterior does not.
+- **The rankings do not change** (0.67 vs 0.65 at N = 50, hierarchical ahead in 4 of 8 folds; equal from N = 200). The hierarchy brings honest uncertainty, not a better point prediction.
+- **Against the CNN**, under regional use, the JEPA with this head ranks better in 8 of 8 folds at N = 50 and N = 200, and its mean predictive density is better (−1.92 vs −2.50 at N = 50). From N = 800 the CNN catches up; at N = 1,500 it is ahead on every metric on average, and on ranking in 7 of 8 folds.
+- **The per-substance slopes are what matters, not the Bayesian fit**: with a common slope the same Stan model stays at 0.45–0.55. The gain of section 15 is confirmed with the uncertainty properly accounted for.
+- **What tau says.** The posterior mean of the slope deviations grows with the labels (mean over dimensions 0.97 at N = 50, 1.39 at N = 1,500, the largest dimension near 3, on a log scale where y has SD ≈ 3): the data ask for strongly substance-specific slopes on some latent dimensions, i.e. the crop × substance pairing. At N = 50 tau stays close to its prior (half-normal mean ≈ 1.2): with so few labels the prior sets the amount of shrinkage, and a prior-sensitivity check is needed before relying on the N = 50 intervals.
+- Pooling the draws of the 6 seeds is better than a single seed (0.67 vs 0.64 for the mean seed at N = 50, coverage 0.93 vs 0.90).
+- With an exact calendar the conclusion of section 15 is unchanged: the honest latent with a linear head stays best at N = 50 (0.83), but its intervals under-cover (0.82); fitting it in Stan as well would give the fair comparison.
+
+Outputs: `outputs_cv_jc-{region,exact}-2026-12-08/stan_hier_crops_{results,summary}.csv` and `fold_k/stan_hier_crops.csv` (per seed and ensemble; diagnostics and tau posterior means).
+
+```bash
+RUNNER=hier CV_ARGS="variant=crops" bash scaleway/submit.sh jc-region-2026-12-08   # reads the fold outputs in the bucket
+bash scaleway/fetch.sh jc-region-2026-12-08
+Rscript learn/fit_stan_hier.R cv=learn/outputs_cv_jc-region-2026-12-08 meta=data/jc-region-2026-12-08/metadata.csv variant=crops
+```
+
+**Next, for the JEPA** (updates the list of section 15)
+
+1. Prior sensitivity of tau at small N (half-normal scale 0.25, 0.5, 1 × y_scale) and the honest latent in Stan, for a calibrated comparison in the exact-calendar case.
+2. A target that keeps both the substance's own deposit and the per-crop footprints (section 15, item 2), now with this head.
+3. Farm scenarios (section 12) with the crops target and this head.
+4. Label-free choice of the target.
