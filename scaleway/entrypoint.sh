@@ -3,7 +3,9 @@
 # Environment:
 #   FOLD      test block (0..7)
 #   GEN_SET   generate.py --set overrides (default: patch.substance_channel=true)
-#   RUNNER    cv (default: run_cv.py + fit_stan_cv.R) or twoenc (learn/two_encoders.py, no Stan)
+#   RUNNER    cv (default: run_cv.py + fit_stan_cv.R), twoenc (learn/two_encoders.py, no Stan) or
+#             hier (learn/fit_stan_hier.R on a fold already in the bucket under PREFIX; no generation;
+#             CV_ARGS = its options, e.g. "variant=crops"; uploads fold_k/stan_hier_*.csv only)
 #   CV_ARGS   extra arguments of the runner (e.g. "--seeds 0 1 2")
 #   NCORES    torch threads and Stan chains in parallel (default: all cores)
 #   BUCKET, PREFIX  destination s3://BUCKET/PREFIX/ (if BUCKET is empty, nothing is copied)
@@ -15,6 +17,24 @@ OUT=/tmp/out
 mkdir -p "$OUT/cv" "$OUT/data" "$OUT/logs"
 LOG="$OUT/logs/fold_${FOLD}.log"
 cd /opt/expo
+if [ "${RUNNER:-cv}" = "hier" ]; then
+  export RCLONE_CONFIG_SCW_TYPE=s3 RCLONE_CONFIG_SCW_PROVIDER=Scaleway RCLONE_CONFIG_SCW_ENV_AUTH=true \
+         RCLONE_CONFIG_SCW_REGION=fr-par RCLONE_CONFIG_SCW_ENDPOINT=s3.fr-par.scw.cloud
+  P="scw:$BUCKET/${PREFIX:?PREFIX}"
+  LOG="$OUT/logs/hier_fold_${FOLD}.log"
+  {
+    rclone copy "$P/cv/fold_$FOLD" "$OUT/cv/fold_$FOLD" &&
+    rclone copy "$P/data/metadata.csv" /tmp/data &&
+    # shellcheck disable=SC2086
+    Rscript learn/fit_stan_hier.R cv="$OUT/cv" meta=/tmp/data/metadata.csv folds="$FOLD" cores="$NC" ${CV_ARGS:-}
+  } > "$LOG" 2>&1
+  status=$?
+  echo "== exit $status ($(date -u +%FT%TZ))" >> "$LOG"
+  cat "$LOG"
+  rclone copy "$OUT/cv/fold_$FOLD" "$P/cv/fold_$FOLD/" --include "stan_hier_*.csv" || status=1
+  rclone copy "$OUT/logs" "$P/logs/" || status=1
+  exit "$status"
+fi
 {
   echo "== generate ($(date -u +%FT%TZ))"
   # shellcheck disable=SC2086
