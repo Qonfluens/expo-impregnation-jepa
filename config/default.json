@@ -112,6 +112,10 @@
                       "sales": {"n_members": 16, "range_m": [200.0, 3000.0], "use_beta": [2.0, 2.0]}}
   },
 
+  "tracks": {
+    "crop_channels": false
+  },
+
   "farms": {
     "enabled": false,
     "commune_area_km2": 1.0,

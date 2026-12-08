@@ -18,6 +18,9 @@ PRIVILEGED_CHANNELS = ["c_central", "c_hair"]          # internal concentrations
 # deposit along the track: "true" = from the simulator's true deposit field (ext_deposit);
 # "analyst" = read from the analyst's map (ext_deposit_obs), what a simulator fed with real inputs records
 DEPOSIT_CHANNELS = {"true": "ext_deposit", "analyst": "ext_deposit_obs"}
+# optional (generate.py --set tracks.crop_channels=true): drift footprint of each crop along the
+# track, substance-blind. Only the "crops" JEPA variant puts them in its target view.
+CROP_TRACK_PREFIX = "crop_fp_"
 
 
 def read_meta(path):
@@ -110,7 +113,7 @@ class Prepared:
         self.tab_names = [n for n, k in zip(names, keep) if k]
         tab = tab[:, keep]
         self.tab = ((tab - tab[tr].mean(0)) / tab[tr].std(0)).astype(np.float32)
-        # ---- trajectories [N, T, 8] -> transformed, standardised -> [N, 8, T]
+        # ---- trajectories [N, T, C] -> transformed, standardised -> [N, C, T]
         tj = np.load(d / "trajectories.npy").astype(np.float32)
         ch = json.loads((d / "trajectories_channels.json").read_text())["channels"]
         tj[:, :, ch.index("x_rel_m")] /= 50.0
@@ -118,7 +121,8 @@ class Prepared:
         if target_deposit not in DEPOSIT_CHANNELS or DEPOSIT_CHANNELS[target_deposit] not in ch:
             raise ValueError(f"target_deposit={target_deposit!r}: channel not in the data (regenerate with generate.py)")
         self.target_deposit = target_deposit
-        for c in ("ext_deposit", "c_central", "c_hair", "ext_deposit_obs"):
+        self.crop_track_channels = [c for c in ch if c.startswith(CROP_TRACK_PREFIX)]
+        for c in ["ext_deposit", "c_central", "c_hair", "ext_deposit_obs"] + self.crop_track_channels:
             if c not in ch:
                 continue
             k = ch.index(c)

@@ -174,11 +174,13 @@ def linear_probe(Xtr, ytr, Xte, lam=1.0):
     return np.column_stack([np.ones(len(Xte)), (Xte - mu) / sd]) @ beta
 
 
-def train_supervised(D, a, seed, target, log, train_idx=None, val_idx=None, steps=None):
+def train_supervised(D, a, seed, target, log, train_idx=None, val_idx=None, steps=None, init_enc=None,
+                     enc_lr_mult=1.0):
     """Same E_theta + linear head. Default: all training blocks, `sup_epochs` epochs,
     early stopping on the validation block. With train_idx / val_idx / steps (label
     budget, run_cv.py): `steps` gradient steps on train_idx, the model is evaluated
-    25 times and the best one on val_idx is kept."""
+    25 times and the best one on val_idx is kept. init_enc: state dict of a pre-trained
+    context encoder (JEPA fine-tuning), trained with learning rate lr x enc_lr_mult."""
     torch.manual_seed(seed)
     rng = np.random.default_rng(seed)
     tr_idx = D.split.train if train_idx is None else np.asarray(train_idx)
@@ -186,7 +188,13 @@ def train_supervised(D, a, seed, target, log, train_idx=None, val_idx=None, step
     yv = D.y_obs if target == "obs" else D.y_true
     model = Supervised(D.tab.shape[1], a.d, yv[tr_idx].mean(), yv[tr_idx].std(), coarse=D.use_coarse,
                        n_in=D.patches.shape[1])
-    opt = torch.optim.AdamW(model.parameters(), lr=a.lr, weight_decay=1e-4)
+    if init_enc is not None:
+        model.enc.load_state_dict(init_enc)
+        rest = [q for nm, q in model.named_parameters() if not nm.startswith("enc.")]
+        opt = torch.optim.AdamW([{"params": model.enc.parameters(), "lr": a.lr * enc_lr_mult},
+                                 {"params": rest, "lr": a.lr}], weight_decay=1e-4)
+    else:
+        opt = torch.optim.AdamW(model.parameters(), lr=a.lr, weight_decay=1e-4)
     y = torch.from_numpy(yv)
     cens = torch.from_numpy(D.cens)
     lod = torch.from_numpy(D.log_lod)

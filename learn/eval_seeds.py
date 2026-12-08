@@ -11,7 +11,13 @@ individuals of each fold (same nested subsets as fit_stan_cv.R and the CNN):
 - linear   Tobit MAP with the priors of stan/glm_censored.stan (the posterior
            mean of the Stan GLM is close to it; MCMC is not repeated here);
 - mlp      Tobit MLP (one hidden layer of 16, weight decay), 80/20 early
-           stopping inside the N labels, mean of 5 restarts.
+           stopping inside the N labels, mean of 5 restarts;
+- inter    (--inter) linear Tobit MAP with one slope per substance: features
+           x [1, one-hot substance], i.e. a substance intercept and, for every
+           feature, the deviation of each substance's slope from the common slope,
+           with prior SD --tau x the SD of the main slopes (shrinkage towards a
+           common slope). This is the smallest head that can express "this
+           feature matters for that substance only".
 Representations:
 - jepa_s<k>       each seed;
 - jepa_selected   the seed with the largest effective rank of s_hat on the
@@ -21,6 +27,10 @@ Representations:
                   seeds are not aligned: predictions are averaged, not s_hat);
 - jepa_concat     s_hat of all seeds side by side;
 - mind            the 12 MIND buffers (reference, same heads).
+Every JEPA variant found in jepa_embeddings.csv is evaluated: "honest" under the
+names above, another variant v as jepa<v>_* (e.g. jepacrops_ensemble).
+Already-predicted models (no head): cnn (cnn_predictions.csv) and the fine-tuned
+JEPA, ft_<variant> (ft_predictions.csv), when the files exist.
 Outputs in --cv: seeds_results.csv (fold x model x head x N), seeds_summary.csv.
 """
 from __future__ import annotations
@@ -47,6 +57,9 @@ def parse():
     p.add_argument("--meta", default=str(HERE.parent / "data" / "metadata.csv"))
     p.add_argument("--budgets", type=int, nargs="+", default=[50, 100, 200, 400, 800, 0])
     p.add_argument("--no-mlp", action="store_true")
+    p.add_argument("--inter", action="store_true", help="add the per-substance slope head")
+    p.add_argument("--tau", type=float, default=0.5, help="prior SD of slope deviations / SD of main slopes")
+    p.add_argument("--no-concat", action="store_true", help="skip the concatenation of seeds")
     p.add_argument("--restarts", type=int, default=5)
     p.add_argument("--threads", type=int, default=4)
     return p.parse_args()
@@ -59,22 +72,42 @@ def stdz(X, rows):
     return (X[:, keep] - m[keep]) / s[keep]
 
 
-def tobit_linear(X, y, cens, llod, tr):
-    """MAP of glm_censored.stan; returns (mu for all rows, sigma)."""
+def tobit_linear(X, y, cens, llod, tr, X_dev=None, tau=0.5):
+    """MAP of glm_censored.stan; returns (mu for all rows, sigma). X_dev: extra
+    columns (not re-standardised) with prior SD tau x y_scale instead of y_scale."""
     Xs = stdz(X, tr)
+    k_main = Xs.shape[1]
+    if X_dev is not None:
+        Xs = np.column_stack([Xs, X_dev])
     A, yt, ct, lt = Xs[tr], y[tr], cens[tr], llod[tr]
     k = A.shape[1]
     y_loc, y_scale = yt.mean(), yt.std(ddof=1)
+    psd = np.r_[np.full(k_main, y_scale), np.full(k - k_main, tau * y_scale)]
 
     def nlp(th):
         a, b, ls = th[0], th[1:k + 1], th[k + 1]
         s = np.exp(ls)
         mu = a + A @ b
         ll = np.where(ct, norm.logcdf((lt - mu) / s), norm.logpdf(yt, mu, s))
-        lp = norm.logpdf(a, y_loc, 2 * y_scale) + norm.logpdf(b, 0, y_scale).sum() - s / y_scale + ls
+        lp = norm.logpdf(a, y_loc, 2 * y_scale) + norm.logpdf(b, 0, psd).sum() - s / y_scale + ls
         return -(ll.sum() + lp)
 
-    r = minimize(nlp, np.r_[y_loc, np.zeros(k), np.log(y_scale)], method="L-BFGS-B")
+    def grad(th):
+        a, b, ls = th[0], th[1:k + 1], th[k + 1]
+        s = np.exp(ls)
+        mu = a + A @ b
+        z = (lt - mu) / s
+        # d log-lik / d mu and / d log sigma
+        mills = np.exp(np.minimum(norm.logpdf(z) - norm.logcdf(z), 50.0))
+        r_ = (yt - mu) / s
+        dmu = np.where(ct, -mills / s, r_ / s)
+        dls = np.where(ct, -mills * z, r_ ** 2 - 1)
+        g_a = dmu.sum() - (a - y_loc) / (2 * y_scale) ** 2
+        g_b = A.T @ dmu - b / psd ** 2
+        g_ls = dls.sum() - s / y_scale + 1
+        return -np.r_[g_a, g_b, g_ls]
+
+    r = minimize(nlp, np.r_[y_loc, np.zeros(k), np.log(y_scale)], jac=grad, method="L-BFGS-B")
     return r.x[0] + Xs @ r.x[1:k + 1], float(np.exp(r.x[k + 1]))
 
 
@@ -155,9 +188,20 @@ def main():
     buf = sorted(k for k in m if k.split("_")[0] in ("habitat", "hedge", "ppp", "organic")
                  and not k.startswith("ppp_sub"))
     mind = np.column_stack([np.log1p(m[k]) if not k.startswith("organic") else m[k] for k in buf])
-    heads = ["linear"] + ([] if a.no_mlp else ["mlp"])
+    sub_names = np.unique(m["substance"])
+    onehot = (m["substance"][:, None] == sub_names[None, :]).astype(float)
+    heads = ["linear"] + (["inter"] if a.inter else []) + ([] if a.no_mlp else ["mlp"])
     rows = []
     root = Path(a.cv)
+
+    def read_pred(path, key):
+        out = {}
+        if path.exists():
+            with open(path) as fh:
+                for r in csv.DictReader(fh):
+                    out.setdefault((r.get("variant", ""), int(r["n_labels"])), []).append(r)
+        return out
+
     for fd in sorted(root.glob("fold_*")):
         if not (fd / "done.json").exists():
             continue
@@ -167,44 +211,63 @@ def main():
         with open(fd / "label_subsets.csv") as fh:
             perm = [row[int(r["id"])] for r in sorted(csv.DictReader(fh), key=lambda r: int(r["rank"]))]
         perm = np.array(perm)
-        emb = {}
+        emb = {}                                    # variant -> seed -> (n, d)
         with open(fd / "jepa_embeddings.csv") as fh:
             for r in csv.DictReader(fh):
-                if r["variant"] != "honest":
-                    continue
-                s = int(r["seed"])
-                if s not in emb:
-                    emb[s] = np.full((n, 8), np.nan)
-                emb[s][row[int(r["id"])]] = [float(r[f"shat_{q + 1}"]) for q in range(8)]
-        seeds = sorted(emb)
-        rank_val = {s: info["jepa"][f"honest_seed{s}"]["last_val_eff_rank"] for s in seeds}
-        sel = max(seeds, key=lambda s: rank_val[s])
-        print(f"fold {k}: seeds {seeds}, val eff. rank "
-              + ", ".join(f"{s}:{rank_val[s]:.2f}" for s in seeds) + f" -> selected {sel}", flush=True)
+                v, s_ = r["variant"], int(r["seed"])
+                d = sum(1 for c in r if c.startswith("shat_"))
+                e = emb.setdefault(v, {}).setdefault(s_, np.full((n, d), np.nan))
+                e[row[int(r["id"])]] = [float(r[f"shat_{q + 1}"]) for q in range(d)]
+        sel = {}
+        for v, ev in emb.items():
+            seeds = sorted(ev)
+            rank_val = {s_: info["jepa"][f"{v}_seed{s_}"]["last_val_eff_rank"] for s_ in seeds}
+            sel[v] = max(seeds, key=lambda s_: rank_val[s_])
+            print(f"fold {k} {v}: seeds {seeds}, val eff. rank "
+                  + ", ".join(f"{s_}:{rank_val[s_]:.2f}" for s_ in seeds) + f" -> selected {sel[v]}", flush=True)
+        given = {("cnn", nl): g for (_, nl), g in read_pred(fd / "cnn_predictions.csv", "").items()}
+        given.update({(f"ft_{v}", nl): g for (v, nl), g in read_pred(fd / "ft_predictions.csv", "").items()})
         for N in a.budgets:
             nl = len(perm) if N <= 0 or N >= len(perm) else N
             tr = np.sort(perm[:nl])
             for h in heads:
-                fit = (lambda X: tobit_linear(X, y, cens, llod, tr)) if h == "linear" else \
-                      (lambda X: tobit_mlp(X, y, cens, llod, tr, seed=k * 1000 + nl, restarts=a.restarts))
-                per = {}
-                for s in seeds:
-                    per[s] = fit(np.column_stack([emb[s], chem]))
-                res = {f"jepa_s{s}": per[s] for s in seeds}
-                res["jepa_selected"] = per[sel]
-                res["jepa_ensemble"] = (np.mean([per[s][0] for s in seeds], 0),
-                                        float(np.sqrt(np.mean([per[s][1] ** 2 for s in seeds]))))
-                res["jepa_concat"] = fit(np.column_stack([emb[s] for s in seeds] + [chem]))
+                def fit(X):
+                    if h == "linear":
+                        return tobit_linear(X, y, cens, llod, tr)
+                    if h == "inter":
+                        Xs = stdz(X, tr)
+                        dev = np.column_stack([onehot] + [Xs * onehot[:, [j]] for j in range(onehot.shape[1])])
+                        return tobit_linear(X, y, cens, llod, tr, X_dev=dev, tau=a.tau)
+                    return tobit_mlp(X, y, cens, llod, tr, seed=k * 1000 + nl, restarts=a.restarts)
+                res = {}
+                for v, ev in emb.items():
+                    pre = "jepa" if v == "honest" else f"jepa{v}"
+                    seeds = sorted(ev)
+                    per = {s_: fit(np.column_stack([ev[s_], chem])) for s_ in seeds}
+                    res.update({f"{pre}_s{s_}": per[s_] for s_ in seeds})
+                    res[f"{pre}_selected"] = per[sel[v]]
+                    res[f"{pre}_ensemble"] = (np.mean([per[s_][0] for s_ in seeds], 0),
+                                              float(np.sqrt(np.mean([per[s_][1] ** 2 for s_ in seeds]))))
+                    if not a.no_concat and h != "inter":
+                        res[f"{pre}_concat"] = fit(np.column_stack([ev[s_] for s_ in seeds] + [chem]))
                 res["mind"] = fit(np.column_stack([mind, chem]))
                 res["chem"] = fit(chem)
                 for name, (mu, sg) in res.items():
                     rows.append({"fold": k, "model": name, "head": h, "n_labels": nl,
-                                 "selected_seed": sel if name == "jepa_selected" else "",
+                                 "selected_seed": sel.get("honest", "") if name == "jepa_selected" else "",
                                  **score(m, test, mu[test], sg)})
                 print(f"  N={nl:4d} {h:6s} within-substance: " + "  ".join(
-                    f"{nm} {r['spearman_within_substance']:.3f}" for nm, r in
-                    ((r_["model"], r_) for r_ in rows[-len(res):])
-                    if nm in ("jepa_selected", "jepa_ensemble", "jepa_concat", "mind")), flush=True)
+                    f"{r_['model']} {r_['spearman_within_substance']:.3f}" for r_ in rows[-len(res):]
+                    if r_["model"].endswith(("_selected", "_ensemble")) or r_["model"] == "mind"), flush=True)
+            for (name, nl_), g in given.items():
+                if nl_ != nl:
+                    continue
+                mu = np.full(n, np.nan)
+                for r in g:
+                    mu[row[int(r["id"])]] = float(r["pred"])
+                rows.append({"fold": k, "model": name, "head": "own", "n_labels": nl, "selected_seed": "",
+                             **score(m, test, mu[test], float(g[0]["sigma"]))})
+                print(f"  N={nl:4d} own    {name} {rows[-1]['spearman_within_substance']:.3f}", flush=True)
     with open(root / "seeds_results.csv", "w", newline="") as fh:
         w = csv.DictWriter(fh, fieldnames=list(rows[0]))
         w.writeheader()

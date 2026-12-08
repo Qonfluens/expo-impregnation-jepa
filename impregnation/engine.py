@@ -15,18 +15,22 @@ TRAJ_CHANNELS = ["x_rel_m", "y_rel_m", "hs", "hedge", "active",
 # ext_deposit_obs: the deposit an analyst's map gives at the same positions (substance map
 # if patch.substance_channel, else ppp_obs; time-averaged). It does not drive the PBK: it is
 # what a movement simulator fed with real inputs would record, for the JEPA target view.
+# Optional extra channels (config tracks.crop_channels): crop_fp_<crop>, the drift footprint of
+# each conventional crop at the position (substance-blind; the crop register is public).
 
 
 class Engine:
-    def __init__(self, n, n_bins, pbk, conc_scale, record_ids=(), panel=None):
+    def __init__(self, n, n_bins, pbk, conc_scale, record_ids=(), panel=None, extra=()):
         """panel: optional PBK of n x S (individual, substance) pairs, flattened
-        i * S + s, driven by the deposit of every substance at the same positions."""
+        i * S + s, driven by the deposit of every substance at the same positions.
+        extra: names of extra time-averaged channels, appended after TRAJ_CHANNELS."""
         self.n, self.T = n, n_bins
+        self.channels = list(TRAJ_CHANNELS) + list(extra)
         self.pbk, self.scale = pbk, conc_scale
         self.panel = panel
         self.r_panel = None
         self.ext_panel = None
-        self.traj = np.zeros((n, n_bins, len(TRAJ_CHANNELS)), np.float32)
+        self.traj = np.zeros((n, n_bins, len(self.channels)), np.float32)
         self.cnt = np.zeros(n_bins, np.int64)
         self.t = 0
         self.ext_tot = np.zeros(n)
@@ -52,9 +56,9 @@ class Engine:
                     p.append((self.t / 60.0, 0.0))
             self._advance(np.zeros(self.n), t1)
 
-    def step(self, t, dt, rel_xy, hs, hedge, moving, dep, contact=1.0, dep_obs=None, dep_panel=None):
+    def step(self, t, dt, rel_xy, hs, hedge, moving, dep, contact=1.0, dep_obs=None, dep_panel=None, extra=None):
         """One step [t, t+dt) at the position reached; dep = external deposit;
-        dep_panel (n, S) = deposit of every substance (panel only)."""
+        dep_panel (n, S) = deposit of every substance (panel only); extra (n, k) = extra channels."""
         self.zero_until(t)
         r = contact * dep
         if self.panel is not None:
@@ -73,6 +77,8 @@ class Engine:
         self.traj[:, b, 5] += dep
         if dep_obs is not None:
             self.traj[:, b, 8] += dep_obs
+        if extra is not None:
+            self.traj[:, b, 9:] += extra
         self.cnt[b] += 1
         self.ext_tot += dep * dt / 60.0
         self._advance(r, t + dt)
@@ -83,12 +89,12 @@ class Engine:
         tr = self.traj
         has = self.cnt > 0
         tr[:, has, 2:6] /= self.cnt[has][None, :, None]
-        tr[:, has, 8] /= self.cnt[has][None, :]
+        tr[:, has, 8:] /= self.cnt[has][None, :, None]
         tr[:, ~has, 0:2] = 0.0
         tr[:, ~has, 2] = hs_nest[:, None]
         tr[:, ~has, 3] = hedge_nest[:, None]
         tr[:, ~has, 4:6] = 0.0
-        tr[:, ~has, 8] = 0.0
+        tr[:, ~has, 8:] = 0.0
         return tr
 
 
@@ -108,3 +114,16 @@ def deposit(land, block, x, y, load_gs, sub_idx, background):
         ld = np.where(g >= 0, load_gs[np.maximum(g, 0), sub_idx], 0.0)
     inside = (x >= 0) & (x < W * land.cell_m) & (y >= 0) & (y < H * land.cell_m)
     return np.where(inside, dr * ld, 0.0) + background
+
+
+def crop_footprint(land, block, x, y):
+    """Drift footprint of each conventional crop at (x, y): (n, G), drift x [nearest treated crop = g]."""
+    B, H, W = land.shape
+    ix = np.clip((x / land.cell_m).astype(np.int64), 0, W - 1)
+    iy = np.clip((y / land.cell_m).astype(np.int64), 0, H - 1)
+    flat = (block * H + iy) * W + ix
+    dr = land.drift.reshape(-1)[flat].astype(np.float32)
+    g = land.near_crop.reshape(-1)[flat]
+    inside = (x >= 0) & (x < W * land.cell_m) & (y >= 0) & (y < H * land.cell_m)
+    fp = dr[:, None] * (g[:, None] == np.arange(land.G)[None, :])
+    return np.where(inside[:, None], fp, 0.0).astype(np.float32)

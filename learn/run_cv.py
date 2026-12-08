@@ -17,7 +17,14 @@ Per fold:
     honest      target view without c_central / c_hair (seeds --seeds)
     privileged  target view with them: positive control, leaks the labels
     multiscale  honest + 512 m coarse patch in the context encoder
+    crops       honest + drift footprint of each crop along the track (crop_fp_*,
+                data generated with tracks.crop_channels=true; substance-blind)
   The frozen s_hat of every individual of the pool and of the test block is saved.
+  The crop_fp_* channels are left out of every target view except "crops".
+- fine-tuning (--finetune VARIANT ...), one per budget: the context encoder of the
+  seed selected by the rule fixed in advance (largest effective rank of s_hat on the
+  validation block, no label) initialises the supervised CNN, which is then trained
+  exactly like the CNN below (encoder learning rate x --ft-lr-mult).
 - supervised CNN (Tobit on log_conc_obs), one per budget: trained on 80 % of the
   N labelled individuals, early-stopped on the other 20 % (min 10); the
   validation block is never used, so the CNN sees exactly N labels.
@@ -49,11 +56,15 @@ def parse():
     p.add_argument("--data", default=str(HERE.parent / "data"))
     p.add_argument("--out", default=str(HERE / "outputs_cv"))
     p.add_argument("--folds", type=int, nargs="+", help="test blocks (default: all)")
-    p.add_argument("--seeds", type=int, nargs="+", default=[0, 1], help="seeds of the honest JEPA")
+    p.add_argument("--seeds", type=int, nargs="+", default=[0, 1], help="seeds of the honest and crops JEPA variants")
     p.add_argument("--budgets", type=int, nargs="+", default=[50, 100, 200, 400, 800, 0],
                    help="label budgets (0 = whole training pool)")
     p.add_argument("--variants", nargs="+", default=["honest", "privileged", "multiscale"])
     p.add_argument("--no-cnn", action="store_true")
+    p.add_argument("--finetune", nargs="*", default=[], metavar="VARIANT",
+                   help="fine-tune the selected seed of these JEPA variants on each label budget")
+    p.add_argument("--ft-lr-mult", type=float, default=0.3,
+                   help="learning rate of the pre-trained encoder relative to --lr when fine-tuning")
     p.add_argument("--target-deposit", choices=["true", "analyst"], default="true",
                    help="deposit channel of the JEPA target view: from the true deposit field, or read "
                         "from the analyst's map along the same tracks (ext_deposit_obs)")
@@ -95,14 +106,19 @@ def run_fold(a, k, n_blocks, out, log):
     # ------------------------------------------------------------- JEPA variants
     runs = []
     for v in a.variants:
-        runs += [(v, s) for s in (a.seeds if v == "honest" else a.seeds[:1])]
-    emb = []
+        runs += [(v, s) for s in (a.seeds if v in ("honest", "crops") else a.seeds[:1])]
+    if "crops" in a.variants and not D.crop_track_channels:
+        raise SystemExit("variant crops: no crop_fp_* track channels (generate with tracks.crop_channels=true)")
+    emb, encoders = [], {}
     for v, seed in runs:
         ts = time.perf_counter()
         D.use_coarse = v == "multiscale"
-        D.set_target_view(() if v == "privileged" else PRIVILEGED_CHANNELS)
+        drop = list(D.crop_track_channels) if v != "crops" else []
+        D.set_target_view(drop + ([] if v == "privileged" else PRIVILEGED_CHANNELS))
         log(f"  fold {k}: JEPA {v} seed {seed} (target {D.target_channels})")
         enc, pred, ema, hist = train_jepa(D, a, seed, log)
+        if v in a.finetune:
+            encoders[(v, seed)] = {q: t.clone() for q, t in enc.state_dict().items()}
         sh, _ = embed(D, enc, pred, ema, rows_idx)
         diag = collapse_diag(sh[len(pool):])
         info["jepa"][f"{v}_seed{seed}"] = {"test_eff_rank": diag["eff_rank"], "test_min_var": diag["min_var"],
@@ -115,9 +131,9 @@ def run_fold(a, k, n_blocks, out, log):
     if emb:
         write_csv(out / "jepa_embeddings.csv", emb)
 
-    # ------------------------------------------------- supervised CNN, label budgets
-    if not a.no_cnn:
-        pr_rows = []
+    # ------------------------------ supervised CNN and fine-tuned JEPA, label budgets
+    def budget_runs(name, init=None):
+        rows, inf = [], {}
         for N in a.budgets:
             n_lab = len(pool) if N <= 0 or N >= len(pool) else N
             lab = perm[:n_lab]
@@ -126,14 +142,29 @@ def run_fold(a, k, n_blocks, out, log):
             sh_lab = r2.permutation(lab)
             ts = time.perf_counter()
             pr, sigma = train_supervised(D, a, 0, "obs", log, train_idx=sh_lab[n_va:], val_idx=sh_lab[:n_va],
-                                         steps=a.sup_steps)
-            info["cnn"][str(n_lab)] = {"sigma": sigma, "seconds": round(time.perf_counter() - ts, 1)}
-            log(f"  fold {k}: CNN Tobit, {n_lab} labels ({n_lab - n_va} fit + {n_va} early stopping), "
-                f"{info['cnn'][str(n_lab)]['seconds']} s")
+                                         steps=a.sup_steps, init_enc=init, enc_lr_mult=a.ft_lr_mult)
+            inf[str(n_lab)] = {"sigma": sigma, "seconds": round(time.perf_counter() - ts, 1)}
+            log(f"  fold {k}: {name} Tobit, {n_lab} labels ({n_lab - n_va} fit + {n_va} early stopping), "
+                f"{inf[str(n_lab)]['seconds']} s")
             for i in test:
-                pr_rows.append({"fold": k, "n_labels": n_lab, "seed": 0, "id": int(ids[i]),
-                                "pred": f"{pr[i]:.6g}", "sigma": f"{sigma:.6g}"})
+                rows.append({"fold": k, "n_labels": n_lab, "seed": 0, "id": int(ids[i]),
+                             "pred": f"{pr[i]:.6g}", "sigma": f"{sigma:.6g}"})
+        return rows, inf
+
+    D.set_target_view(PRIVILEGED_CHANNELS)          # the CNN does not read the target view
+    if not a.no_cnn:
+        pr_rows, info["cnn"] = budget_runs("CNN")
         write_csv(out / "cnn_predictions.csv", pr_rows)
+    if a.finetune:
+        ft_rows, info["finetune"] = [], {}
+        for v in a.finetune:
+            seeds_v = [s for (vv, s) in encoders if vv == v]
+            sel = max(seeds_v, key=lambda s: info["jepa"][f"{v}_seed{s}"]["last_val_eff_rank"])
+            log(f"  fold {k}: fine-tuning JEPA {v}, selected seed {sel} (largest validation effective rank)")
+            rows, inf = budget_runs(f"fine-tuned JEPA {v}", encoders[(v, sel)])
+            ft_rows += [{"variant": v, "selected_seed": sel, **r} for r in rows]
+            info["finetune"][v] = {"selected_seed": sel, **inf}
+        write_csv(out / "ft_predictions.csv", ft_rows)
     return info
 
 

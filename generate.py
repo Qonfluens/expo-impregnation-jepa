@@ -40,7 +40,7 @@ sys.path.insert(0, str(HERE))
 
 from impregnation import __version__                                   # noqa: E402
 from impregnation.backends import detect                               # noqa: E402
-from impregnation.engine import TRAJ_CHANNELS, Engine, deposit         # noqa: E402
+from impregnation.engine import Engine, crop_footprint, deposit         # noqa: E402
 from impregnation.farms import Farms                                    # noqa: E402
 from impregnation.features import (CHANNELS, SUB_CHANNEL, SubstanceMaps, extract_patches,  # noqa: E402
                                    analyst_deposit, mind_buffers, substance_buffers)
@@ -117,7 +117,8 @@ def load_config(a):
 
 
 # --------------------------------------------------------------------------
-def run_simulated(cfg, land, subst, mov, eng, sub_idx, nights, obs_maps=None, load_fn=None, contact=None):
+def run_simulated(cfg, land, subst, mov, eng, sub_idx, nights, obs_maps=None, load_fn=None, contact=None,
+                  crop_tracks=False):
     """Simplified MULOT, night after night (civil dusk to civil dawn)."""
     M = cfg["movement"]
     dtm = M["step_min"]
@@ -149,7 +150,9 @@ def run_simulated(cfg, land, subst, mov, eng, sub_idx, nights, obs_maps=None, lo
                                       for s in range(subst.n)], 1)
             eng.step(t, dtm, np.stack([mov.x - mov.nest[:, 0], mov.y - mov.nest[:, 1]], 1),
                      mov.hs_at(mov.x, mov.y, night), mov.hedge_at(mov.x, mov.y), moved, dep, contact, dep_obs,
-                     dep_panel)
+                     dep_panel,
+                     np.where(out[:, None], 0.0, crop_footprint(land, mov.block, mov.x, mov.y)) if crop_tracks
+                     else None)
             st["pause"] += state == 1
         st["dist"] += mov.dist_night
         st["dmax"] = np.maximum(st["dmax"], mov.max_d_nest)
@@ -171,7 +174,8 @@ def run_simulated(cfg, land, subst, mov, eng, sub_idx, nights, obs_maps=None, lo
             "returns_per_night": st["returns"] / nn}
 
 
-def run_replay(cfg, land, subst, eng, sub_idx, times, xy, present, night_of, nest, obs_maps=None, load_fn=None):
+def run_replay(cfg, land, subst, eng, sub_idx, times, xy, present, night_of, nest, obs_maps=None, load_fn=None,
+               crop_tracks=False):
     """Replay of real MULOT tracks: each record = a 10-min step at its position."""
     dtm = cfg["movement"]["step_min"]
     n = xy.shape[1]
@@ -199,7 +203,8 @@ def run_replay(cfg, land, subst, eng, sub_idx, times, xy, present, night_of, nes
         flat = iy * W + ix
         night = int(night_of[k])
         eng.step(int(t), dtm, np.stack([x - nest[:, 0], y - nest[:, 1]], 1),
-                 land.hs_at_flat(flat, night), code[flat] == land.c_hedge, mv, dep, contact, dep_obs)
+                 land.hs_at_flat(flat, night), code[flat] == land.c_hedge, mv, dep, contact, dep_obs, None,
+                 np.where(present[k][:, None], crop_footprint(land, block, x, y), 0.0) if crop_tracks else None)
         dist += np.where(present[k], step, 0)
         dmax = np.maximum(dmax, np.where(present[k], np.hypot(x - nest[:, 0], y - nest[:, 1]), 0))
         moving += mv
@@ -376,11 +381,13 @@ def main():
         panel.set_rates(panel.ke * rep_f(sp_f["ke_factor"]), panel.khair * rep_f(sp_f["khair_factor"]))
         j = np.arange(n) * subst.n + sub_idx
         pbk.set_rates(panel.ke[j], panel.khair[j])
-    eng = Engine(n, 24 * cfg["nights"], pbk, cfg["pbk"]["conc_scale"], rec, panel)
+    crop_tracks = bool(cfg.get("tracks", {}).get("crop_channels"))
+    eng = Engine(n, 24 * cfg["nights"], pbk, cfg["pbk"]["conc_scale"], rec, panel,
+                 [f"crop_fp_{c}" for c in cfg["landscape"]["crops"]] if crop_tracks else ())
     obs_maps = sub_maps.stack(subst.n) if sub_maps is not None else None    # analyst world, along tracks
     if replay:
         stats = run_replay(cfg, land, subst, eng, sub_idx, times, xy, present, night_of, nest_xy, obs_maps,
-                           farms.load if farms else None)
+                           farms.load if farms else None, crop_tracks)
         start_date = None
     else:
         S = cfg["site"]
@@ -388,7 +395,7 @@ def main():
                               cfg["movement"]["step_min"])
         mov = MulotLite(r_mov, cfg, land, block, nest_xy, sex, sp_f["distance_factor"], sp_f["home_range_factor"])
         stats = run_simulated(cfg, land, subst, mov, eng, sub_idx, nights, obs_maps, farms.load if farms else None,
-                              cfg["pbk"]["contact_rate"] * sp_f["contact_factor"])
+                              cfg["pbk"]["contact_rate"] * sp_f["contact_factor"], crop_tracks)
         start_date = cfg["start_date"]
     t_end = 24 * 60 * cfg["nights"]
     B, H, W = land.shape
@@ -502,7 +509,7 @@ def main():
              "note": "physical units; standardise with mean/std (computed on all individuals: "
                      "recompute on the training blocks only for a clean CV); zero outside the tile"}, indent=2))
     (out / "trajectories_channels.json").write_text(json.dumps(
-        {"shape": list(traj.shape), "channels": TRAJ_CHANNELS, "time_step_h": 1,
+        {"shape": list(traj.shape), "channels": eng.channels, "time_step_h": 1,
          "t0": "noon of the start day (local time); bins = clock hours; night bins average the 10-min "
                "steps between civil dusk and dawn, other bins = day at the nest",
          "start_date": start_date,
