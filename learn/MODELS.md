@@ -105,6 +105,19 @@ flowchart LR
     HD -->|"many labels"| NL["Tobit MLP<br/>16 hidden units, early stopping"]
 ```
 
+**Crop-resolved target and per-substance slopes** (RESULTS section 15). Variant `crops`: the target view also holds `crop_fp_<crop>`, the drift footprint of each crop along the track (substance-blind). Head `inter`: the frozen features × [1, one-hot substance], i.e. one slope per substance and feature, shrunk towards the common slope. Fine-tuning (`--finetune`): the selected seed's context encoder initialises the supervised CNN below.
+
+```mermaid
+flowchart LR
+    TR(["Track: position, habitat, hedge, activity,<br/>deposit from the analyst map"]) --> TV["Target view"]
+    CF(["Footprint of each crop along the track<br/>(crop register, substance-blind)"]) -->|"variant crops"| TV
+    TV --> JE["JEPA pre-training"]
+    JE --> SH(["Frozen s_hat"])
+    SH --> IH["inter head: s_hat x one-hot substance<br/>slopes shrunk to a common slope"]
+    SUB(["Substance of the individual"]) --> IH
+    JE -.->|"--finetune"| FT["Supervised CNN initialised<br/>from the context encoder"]
+```
+
 ## 4. Supervised CNN (Tobit)
 
 Same context encoder as the JEPA, trained end to end on the labels only.

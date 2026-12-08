@@ -338,7 +338,7 @@ Done on 2026-12-04/05: substance-specific channel (section 8), seeds and heads (
 
 **B. Learning**
 
-3. **Let the JEPA learn the crop × substance pairing honestly.** Under "regional use only" the CNN learns it from the labels and the JEPA cannot (section 11). Options: substance as an input token interacting with the patch inside the context encoder; fine-tune the pre-trained encoder on the labels (semi-supervised) instead of freezing it; compare with the CNN at equal budgets.
+3. **Let the JEPA learn the crop × substance pairing honestly.** *Done in section 15: crop-resolved target + per-substance slopes; fine-tuning does not help.* Under "regional use only" the CNN learns it from the labels and the JEPA cannot (section 11). Options: substance as an input token interacting with the patch inside the context encoder; fine-tune the pre-trained encoder on the labels (semi-supervised) instead of freezing it; compare with the CNN at equal budgets.
 4. **Seed ensemble in the Stan GLM** (the ensemble is currently scored with a Tobit MAP head): GLM on the concatenated seeds with a shrinkage prior, or averaging of the per-seed posterior predictions.
 5. Fixed analytical LOD; more substances and more crops; leave-one-substance-out evaluation (also tests whether the CNN's learnt crop × substance pairing transfers).
 
@@ -353,3 +353,71 @@ Done on 2026-12-04/05: substance-specific channel (section 8), seeds and heads (
 **D. Longer term**
 
 11. Two-encoder model, version 2 (version 1 in section 13): a substance token that includes its authorised uses (crops, number of applications), which are public, so that the left-out-substance test becomes possible; a wider latent or a weaker alignment term for many substances; species described by traits instead of a one-hot token, species that differ in habitat use and activity rhythm, a few target-species labels for cross-species transfer, and the hair encoder used as a pre-training stage on unlabelled panels.
+
+## 15. Can the JEPA learn which crop receives which substance?
+
+Follow-up of section 14, item B.3. Under "regional use only" (section 11) the JEPA fell behind the CNN (0.41 vs 0.71 at N = 200). Two bottlenecks were possible:
+
+1. **The target.** A JEPA latent only holds what its target view asks it to predict. With a regional map, the deposit read along the track is the same function of the drift footprint for every crop, so nothing pushes the latent to tell "time near rapeseed" from "time near maize".
+2. **The head.** Even with such a latent, a linear head on (s_hat, chemistry) cannot say "the rapeseed dimension matters for substance 3 only": that is an interaction.
+
+**What was added** (code: `generate.py`, `impregnation/engine.py`, `learn/run_cv.py`, `learn/eval_seeds.py`):
+
+- `tracks.crop_channels`: four track channels `crop_fp_<crop>`, the drift footprint of each conventional crop at the animal's position, hour by hour. Substance-blind; a movement simulator fed with the public crop register produces them. Off by default (generator output unchanged byte for byte).
+- JEPA variant `crops`: the honest analyst target view (section 11) plus these four channels. Six seeds, ensemble of the per-seed predictions as before.
+- Head `inter` (`eval_seeds.py --inter`): linear Tobit MAP with, for every feature, one slope per substance shrunk towards the common slope (prior SD of the deviations = 0.5 × prior SD of the main slopes), plus a substance intercept.
+- Fine-tuning (`run_cv.py --finetune honest crops`): the context encoder of the seed chosen by the label-free rule (largest validation effective rank) initialises the supervised CNN, trained on the N labels like the CNN, encoder learning rate × 0.3.
+- Every model's patch carries the four crop channels (`patch.crop_channels`), so the CNN sees the same inputs.
+
+Two scenarios, 8 folds each, Scaleway (16 jobs, 1.2–2.7 h each): `jc-region` (map: regional use only) and `jc-exact` (map: exact calendar, control). Within-substance Spearman, mean ± SD over folds:
+
+**Regional use only (`jc-region`)**
+
+| model | head | N = 50 | N = 200 | N = 1,500 |
+|---|---|---|---|---|
+| MIND buffers | linear | 0.38 ± 0.13 | 0.49 ± 0.07 | 0.50 ± 0.08 |
+| JEPA honest target | linear | 0.35 ± 0.15 | 0.40 ± 0.13 | 0.43 ± 0.12 |
+| JEPA honest target | inter | 0.34 ± 0.15 | 0.41 ± 0.14 | 0.49 ± 0.13 |
+| JEPA crops target | linear | 0.45 ± 0.12 | 0.53 ± 0.07 | 0.55 ± 0.07 |
+| **JEPA crops target** | **inter** | **0.65 ± 0.09** | **0.84 ± 0.03** | 0.87 ± 0.03 |
+| JEPA crops target | MLP | 0.48 ± 0.08 | 0.71 ± 0.11 | 0.87 ± 0.03 |
+| CNN | – | 0.47 ± 0.10 | 0.76 ± 0.03 | **0.88 ± 0.03** |
+| fine-tuned JEPA, honest | – | 0.39 ± 0.19 | 0.74 ± 0.06 | 0.86 ± 0.02 |
+| fine-tuned JEPA, crops | – | 0.41 ± 0.12 | 0.74 ± 0.04 | 0.86 ± 0.02 |
+
+**Exact calendar (`jc-exact`, control)**
+
+| model | head | N = 50 | N = 200 | N = 1,500 |
+|---|---|---|---|---|
+| JEPA honest target | linear | **0.83 ± 0.05** | **0.84 ± 0.04** | 0.85 ± 0.04 |
+| JEPA crops target | linear | 0.55 ± 0.08 | 0.59 ± 0.07 | 0.59 ± 0.06 |
+| JEPA crops target | inter | 0.66 ± 0.11 | 0.84 ± 0.04 | 0.87 ± 0.03 |
+| CNN | – | 0.70 ± 0.05 | 0.79 ± 0.07 | **0.89 ± 0.02** |
+| fine-tuned JEPA, honest | – | 0.71 ± 0.13 | 0.83 ± 0.06 | 0.88 ± 0.03 |
+
+**Reading**
+
+- **Both bottlenecks were real.** Changing the head alone does nothing (honest target: 0.40 → 0.41 at N = 200). Changing the target alone helps a little (0.40 → 0.53). Changing both gives 0.84: the crop-resolved latent holds the exposure to each crop, and the per-substance slopes learn from the labels which crop counts for which substance. In the 2 × 2 grid, the gain comes from the combination.
+- **With crops target + inter head, the JEPA becomes the most label-efficient model under regional use.** It beats the CNN in 7 of 8 folds at N = 50 (0.65 vs 0.47) and in 8 of 8 at N = 200 (0.84 vs 0.76); at N = 1,500 the CNN catches up (0.88 vs 0.87, the JEPA ahead in 2 of 8 folds). Section 11's diagnosis is reversed: the JEPA can learn the pairing, as long as the target separates the crops and the head can express the interaction.
+- **The target decides what the 8 latent dimensions keep.** With an exact calendar, the honest target with a linear head stays best at small N (0.83 at N = 50): its latent holds the substance's own deposit, which the map already gives. The crops target spends its dimensions on per-crop footprints and ignores the map, so it needs labels to rebuild the pairing (0.66 at N = 50; equal from N = 200). Its result is the same whether the map is exact or regional (0.65 vs 0.66). Neither target is best everywhere.
+- **Concatenating both latents is not free** (check on the saved embeddings, 6 seeds, not in the CSV files): with the inter head at N = 50, 16 dimensions × 6 substances overfit (Spearman 0.62 regional / 0.72 exact, 90 % coverage 0.05); with a linear head it behaves like the honest target (0.42 / 0.82).
+- **The inter head is badly calibrated with few labels.** 90 % coverage at N = 50 is 0.39 (crops), 0.49 (honest); at N = 200 it is 0.82, at N = 1,500 0.90. With about 60 parameters for 50 censored values, the MAP underestimates sigma. Rankings are usable at N = 50, intervals are not. A full Bayesian fit with the shrinkage estimated (hierarchical slopes in Stan, as in `fit_stan_cv.R`) is the obvious fix.
+- **Fine-tuning does little better than the CNN trained from scratch**: no gain under regional use (0.74 vs 0.76 at N = 200, 0.86 vs 0.88 at N = 1,500), a small one with the exact calendar (0.83 vs 0.79 at N = 200), whichever target was used in pre-training. At small N it does worse than the frozen encoder with a good head. Here the pre-training is useful as a frozen representation, not as an initialisation.
+- The label-free seed rule picks the same seed of the crops variant in 6 of 8 folds (seed 2), while it varies for the honest variant. Selecting one seed costs 0.03–0.12 against the ensemble with the inter head (0.53 vs 0.65 at N = 50): keep the ensemble.
+
+Outputs: `outputs_cv_jc-region-2026-12-08`, `outputs_cv_jc-exact-2026-12-08` (`seeds_summary.csv`, `seeds_results.csv`, `fold_k/{cnn,ft}_predictions.csv`; Stan fits of the honest variant in `fold_k/stan_results.csv`).
+
+```bash
+BASE="patch.substance_channel=true patch.crop_channels=true tracks.crop_channels=true"
+CV="--variants honest crops --seeds 0 1 2 3 4 5 --finetune honest crops --target-deposit analyst"
+GEN_SET="$BASE patch.substance_map.use=region" CV_ARGS="$CV" bash scaleway/submit.sh jc-region-...
+GEN_SET="$BASE" CV_ARGS="$CV" bash scaleway/submit.sh jc-exact-...
+.venv/bin/python learn/eval_seeds.py --cv learn/outputs_cv_jc-region-... --meta data/jc-region-.../metadata.csv --inter
+```
+
+**Next, for the JEPA**
+
+1. Hierarchical Bayesian head (per-substance slopes, shrinkage estimated) in Stan: fixes the calibration of the inter head at small N and replaces the fixed tau = 0.5.
+2. A target that keeps both pieces of information: the substance's own deposit and the per-crop footprints, with a wider latent (d = 16) or a latent split into a substance part and a crop part; check that the exact-calendar case no longer pays for it at N = 50.
+3. Rerun the farm scenarios (section 12) with the crops target: there the deposit varies between farms of the same crop, which per-crop footprints cannot express.
+4. Choose the target without labels: compare the two variants' validation prediction loss or effective rank, and check whether that choice matches the better variant.
