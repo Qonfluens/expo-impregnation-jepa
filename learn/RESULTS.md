@@ -476,3 +476,53 @@ Rscript learn/fit_stan_hier.R cv=learn/outputs_cv_jc-region-2026-12-08 meta=data
 2. A target that keeps both the substance's own deposit and the per-crop footprints (section 15, item 2), now with this head.
 3. Farm scenarios (section 12) with the crops target and this head.
 4. Label-free choice of the target.
+
+## 17. Prior sensitivity of the hierarchical head, and the honest latent in Stan
+
+Follow-up of section 16 (its items 1). Two questions: (a) at N = 50 the posterior of tau stayed close to its prior; do the predictions depend on that prior? (b) With an exact calendar, the honest latent with a linear MAP head was best at N = 50 but under-covered; does it stay best once fitted in Stan? `fit_stan_hier.R` now takes `tau_scale` (scale of the half-normal prior on tau, in units of y_scale; 0.5 in section 16). 32 Scaleway jobs (`RUNNER=hier`), reading the embeddings of section 15 from the bucket:
+
+```bash
+RUNNER=hier CV_ARGS="variant=crops tau_scale=0.25,1,2 budgets=50,100,200,400 pooled=0" bash scaleway/submit.sh jc-region-2026-12-08
+RUNNER=hier CV_ARGS="variant=honest" bash scaleway/submit.sh jc-region-2026-12-08
+```
+
+**(a) Prior scale of tau, crops latent, hierarchical head** (ensemble of 6 seeds, mean over 8 folds; within-substance Spearman / 90 % coverage / interval width / lpd / posterior mean of tau)
+
+| scenario, N | tau_scale 0.25 | 0.5 (section 16) | 1 | 2 |
+|---|---|---|---|---|
+| regional, 50 | 0.67 / 0.93 / 9.3 / −1.91 / 0.63 | 0.67 / 0.93 / 10.3 / −1.92 / 0.97 | 0.67 / 0.94 / 11.5 / −1.94 / 1.37 | 0.67 / 0.94 / 12.6 / −1.96 / 1.75 |
+| regional, 200 | 0.83 / 0.93 / 6.2 / −1.58 / 0.67 | 0.83 / 0.93 / 6.3 / −1.58 / 0.86 | 0.83 / 0.93 / 6.3 / −1.58 / 1.02 | 0.83 / 0.92 / 6.3 / −1.58 / 1.12 |
+| exact, 50 | 0.70 / 0.93 / 9.0 / −1.86 / 0.62 | 0.71 / 0.93 / 9.9 / −1.87 / 0.97 | 0.70 / 0.94 / 11.2 / −1.90 / 1.39 | 0.70 / 0.94 / 12.4 / −1.92 / 1.80 |
+| exact, 200 | 0.84 / 0.92 / 5.7 / −1.56 / 0.66 | 0.84 / 0.92 / 5.7 / −1.56 / 0.85 | 0.84 / 0.92 / 5.8 / −1.56 / 1.00 | 0.84 / 0.92 / 5.8 / −1.56 / 1.09 |
+
+- **The rankings and the coverage do not depend on the prior** (Spearman within ±0.01, coverage 0.93–0.94 at N = 50 for scales 0.25 to 2). The conclusions of section 16 hold.
+- **tau itself is not identified at N = 50**: its posterior mean follows the prior (0.63 → 1.75 when the prior scale goes 0.25 → 2). With 50 labels and 8 substances, there are about 6 labels per substance, too few to measure how much the slopes differ. What the data do pin down is the prediction: a wider prior gives wider intervals (9.3 → 12.6 on the log scale) with the same coverage and an almost equal lpd (−1.91 → −1.96), so a tighter prior is slightly better, not worse. From N = 200 the prior no longer matters (width 6.2–6.3, tau 0.67–1.12).
+- **Sampling** gets harder with a wide prior: 2 / 3 / 37 / 272 divergent transitions (regional, N ≤ 400, all seeds and folds) for scales 0.25 / 0.5 / 1 / 2, and 15 / 41 / 189 / 252 with the exact calendar. Scale 0.5 (default) or 0.25 is the right choice.
+
+**(b) Honest latent in Stan** (same metrics, ensemble of 6 seeds; `pooled` = common slope, i.e. the Bayesian version of the linear head of section 15)
+
+| model | N = 50 | N = 200 | N = 400 | N = 1,500 |
+|---|---|---|---|---|
+| *Exact calendar* | | | | |
+| honest, common slope | **0.83 / 0.93 / −1.61** | **0.84 / 0.95 / −1.47** | 0.84 / 0.95 / −1.45 | 0.85 / 0.95 / −1.44 |
+| honest, per-substance slopes | 0.82 / 0.94 / −1.68 | 0.83 / 0.94 / −1.45 | 0.84 / 0.93 / −1.42 | 0.85 / 0.93 / −1.37 |
+| crops, per-substance slopes (section 16) | 0.71 / 0.93 / −1.87 | 0.84 / 0.92 / −1.56 | 0.85 / 0.91 / −1.51 | **0.87** / 0.91 / −1.44 |
+| honest, linear MAP head (section 15) | 0.83 / 0.82 / −1.69 | 0.84 / 0.91 / −1.46 | | 0.85 / 0.94 / −1.43 |
+| *Regional use only* | | | | |
+| honest, common slope | 0.35 / 0.90 / −2.30 | 0.40 / 0.95 / −2.16 | 0.41 / 0.94 / −2.15 | 0.43 / 0.95 / −2.13 |
+| honest, per-substance slopes | 0.35 / 0.90 / −2.28 | 0.43 / 0.93 / −2.13 | 0.46 / 0.94 / −2.10 | 0.48 / 0.94 / −2.07 |
+| crops, per-substance slopes (section 16) | **0.67 / 0.93 / −1.92** | **0.83 / 0.93 / −1.58** | **0.85 / 0.92 / −1.53** | **0.87 / 0.92 / −1.46** |
+
+- **With an exact calendar the honest latent stays best at small N, now with calibrated intervals**: common slope, N = 50: 0.83, coverage 0.93 (0.82 for the MAP head), lpd −1.61. It beats the crops latent with per-substance slopes in 8 of 8 folds at N = 50, on ranking and on lpd. The crops latent catches up at N = 200 and ranks better from N = 400 (5 of 8 folds; 7 of 8 at N = 1,500), but its lpd stays equal or worse. The analyst's map then carries the pairing; the honest target already holds it, and a common slope is enough.
+- **Under regional use the honest latent cannot recover the pairing, whatever the head**: per-substance slopes add only 0.05 (0.43 → 0.48 at N = 1,500). What is missing is in the latent, not in the head (section 15).
+- So the choice of target depends on how precise the analyst's map is: **honest + common slope** when the map knows which crop receives which substance, **crops + per-substance slopes** when it does not. In both cases the Stan head gives calibrated intervals (coverage 0.90–0.95 at every N).
+- Diagnostics: the common-slope fits are clean (no divergence). The honest latent with per-substance slopes mixes badly with the exact calendar (272 divergences, R-hat up to 1.6 for some seeds): its tau goes towards 0 (0.35–0.70), the classical funnel. It is not needed there (the common slope is as good), but its exact-calendar numbers are less reliable than the others.
+
+Outputs: `outputs_cv_jc-{region,exact}-2026-12-08/stan_hier_{crops_tau0.25,crops_tau1,crops_tau2,honest}_{results,summary}.csv` and the per-fold `fold_k/stan_hier_*.csv`. (The job logs of this section overwrote each other in the bucket; the committed `logs/hier_fold_k.log` are those of section 16. `scaleway/entrypoint.sh` now names the hier logs after the variant and options.)
+
+**Next, for the JEPA** (replaces the list of section 16)
+
+1. A target that keeps both the substance's own deposit and the per-crop footprints (d = 16 or a split latent), to get the honest result with an exact map and the crops result without, from a single pre-training.
+2. Label-free choice between the two targets (e.g. effective rank or predictive fit of the self-supervised task), if the combined target does not settle it.
+3. Farm scenarios (section 12) with the crops target and the hierarchical head.
+4. A head that switches between common and per-substance slopes by itself (e.g. a horseshoe or regularised prior on tau), so that the honest latent does not need a separate common-slope fit.

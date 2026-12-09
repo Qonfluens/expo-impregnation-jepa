@@ -21,7 +21,8 @@ if [ "${RUNNER:-cv}" = "hier" ]; then
   export RCLONE_CONFIG_SCW_TYPE=s3 RCLONE_CONFIG_SCW_PROVIDER=Scaleway RCLONE_CONFIG_SCW_ENV_AUTH=true \
          RCLONE_CONFIG_SCW_REGION=fr-par RCLONE_CONFIG_SCW_ENDPOINT=s3.fr-par.scw.cloud
   P="scw:$BUCKET/${PREFIX:?PREFIX}"
-  LOG="$OUT/logs/hier_fold_${FOLD}.log"
+  TAG=$(printf %s "${CV_ARGS:-}" | tr -c "A-Za-z0-9.,=" "_" | tr -d "=")
+  LOG="$OUT/logs/hier_fold_${FOLD}${TAG:+_$TAG}.log"
   {
     rclone copy "$P/cv/fold_$FOLD" "$OUT/cv/fold_$FOLD" &&
     rclone copy "$P/data/metadata.csv" /tmp/data &&
