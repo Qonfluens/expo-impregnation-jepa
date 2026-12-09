@@ -1,357 +1,929 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="fr">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>expo-impregnation-jepa — logbook</title>
-<meta name="description" content="Research logbook: simulated wood mice in a pesticide-exposed landscape, movement, PBK and hair biomarker, JEPA representation and censored Bayesian GLM.">
+<title>expo-impregnation-jepa — Prédire l'imprégnation de la faune sauvage dans un paysage agricole</title>
+<meta name="description" content="Présentation d'un prototype de recherche sur données simulées : déplacement du mulot sylvestre, exposition aux pesticides, biomarqueur poil, apprentissage auto-supervisé (JEPA) et régression bayésienne censurée.">
 <link rel="icon" href="assets/favicon.png">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
-<header>
-  <div class="wrap">
-    <a href="https://github.com/Qonfluens"><img src="assets/qonfluens-logo.png" alt="Qonfluens"></a>
-    <nav>
-      <a href="#about">About</a>
-      <a href="#logbook">Logbook</a>
-      <a href="https://github.com/Qonfluens/expo-impregnation-jepa">Code</a>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="https://github.com/Qonfluens" aria-label="Qonfluens sur GitHub">
+      <img src="assets/qonfluens-logo.png" alt="Qonfluens">
+    </a>
+    <nav aria-label="Navigation principale">
+      <a href="#projet">Le projet</a>
+      <a href="#donnees">Données</a>
+      <a href="#modeles">Modèles</a>
+      <a href="#protocole">Évaluation</a>
+      <a href="#resultats">Résultats</a>
+      <a href="#bilan">Bilan</a>
+      <a href="#pistes">Pistes</a>
+      <a class="nav-ext" href="https://github.com/Qonfluens/expo-impregnation-jepa">Code</a>
     </nav>
   </div>
 </header>
 
 <main class="wrap">
 
-<section class="intro">
-  <h1>Placing simulated individuals in an exposome to predict their impregnation</h1>
-  <p class="sub">A research logbook of the <code>expo-impregnation-jepa</code> prototype.</p>
-  <p class="notice">All data shown here are simulated: synthetic landscapes and synthetic substances.</p>
+<section class="hero">
+  <p class="kicker">Prototype de recherche · Faune sauvage et pesticides</p>
+  <h1>Prédire l'imprégnation d'un animal à partir du paysage qui l'entoure</h1>
+  <p class="lead">Comment estimer la quantité de pesticide accumulée dans les poils d'un petit mammifère sauvage, en ne connaissant que l'endroit où il vit, les cultures voisines et quelques mesures de terrain ? Cette page présente la démarche, les modèles testés et ce que les simulations montrent à ce stade.</p>
+  <p class="notice"><strong>Toutes les données présentées ici sont simulées.</strong> Les paysages, les substances chimiques, les trajectoires des animaux et les concentrations dans les poils sont fabriqués par ordinateur. Ce prototype sert à comparer des méthodes et à vérifier leurs limites, pas à produire des résultats de terrain.</p>
 </section>
 
-<section id="about">
-  <h2>About</h2>
-  <p>We are developing a method on the wood mouse (<em>Apodemus sylvaticus</em>) that places simulated individuals in a landscape exposed to plant protection products and infers their internal impregnation, as measured in hair.</p>
-  <ul class="pipeline">
-    <li>1 m landscape</li>
-    <li>nests</li>
-    <li>nightly movement</li>
-    <li>external exposure</li>
-    <li>PBK: gut → central → hair</li>
-    <li>censored hair concentration</li>
-  </ul>
-  <ul class="pipeline">
-    <li class="learn">landscape patch + chemistry</li>
-    <li class="learn">JEPA encoder (self-supervised)</li>
-    <li class="learn">censored Bayesian GLM (Stan)</li>
-  </ul>
-  <p>Movement follows a simplified, vectorised version of the MULOT individual-based model (Qonfluens, manuscript in preparation). The PBK model follows the conventions of <a href="https://github.com/Qonfluens/rPBK">rPBK</a>, with one-way incorporation into hair.</p>
-  <p><strong>Why the wood mouse?</strong> It lives in treated agricultural landscapes and carries a keratin biomarker (hair). Its behaviour is simple enough to be simulated credibly, and in simulation the “truth” is under control, so each modelling choice can be tested against it.</p>
+<!-- 1. LE PROJET EN DEUX MINUTES -->
+<section id="projet">
+  <h2>Le projet en deux minutes</h2>
+  <p>Dans un paysage agricole, un mulot sylvestre (<em>Apodemus sylvaticus</em>) quitte son nid chaque nuit pour chercher sa nourriture. Il longe les haies, traverse les bordures de champs, entre dans des parcelles traitées ou non. Au fil des semaines, les substances qu'il croise passent dans son organisme et une petite fraction se fixe dans ses poils. Le poil fonctionne comme un carnet discret de ce que l'animal a rencontré pendant le mois écoulé.</p>
+  <p>Sur le terrain, prélever et analyser des poils demande du temps et ne peut se faire que sur un nombre limité d'animaux. La question posée par ce prototype est simple : si l'on mesure un pesticide chez quelques dizaines ou quelques centaines de mulots, peut-on prédire l'imprégnation d'autres individus vivant dans un autre paysage, en s'appuyant sur des cartes agricoles ? Et peut-on fournir une marge d'erreur honnête autour de chaque prédiction ?</p>
+  <p>Pour répondre proprement, nous travaillons d'abord dans un monde entièrement simulé. L'intérêt d'un simulateur est que la « vérité » est connue pour chaque animal, même lorsque la mesure simulée est bruitée ou trop faible pour être quantifiée. On peut ainsi soumettre plusieurs familles de modèles aux mêmes données, dégrader volontairement les cartes pour imiter ce qu'un analyste connaît réellement, et mesurer avec précision ce qui fait gagner ou perdre en qualité.</p>
+  <p>Une idée centrale du projet consiste à utiliser le simulateur de déplacement lui-même pour préparer un modèle d'apprentissage avant même de voir la moindre mesure de poil. C'est le principe d'une architecture de type <strong>JEPA</strong> (un réseau qui apprend à résumer le paysage autour d'un nid pour prédire ce que l'animal va rencontrer au cours de ses déplacements), couplée à un modèle statistique bayésien qui quantifie l'incertitude.</p>
 </section>
 
-<section id="logbook">
-  <h2>Logbook</h2>
-  <ul class="toc">
-    <li><a href="#e-2026-12-09-synthesis">2026-12-09 — Where we stand: what the simulations establish, and what they do not</a></li>
-    <li><a href="#e-2026-12-09-pairing">2026-12-08/09 — The JEPA learns which crop receives which substance, with calibrated intervals</a></li>
-    <li><a href="#e-2026-12-05-maps">2026-12-04/05 — What an analyst can know: substance maps, farms and sales records</a></li>
-    <li><a href="#e-2026-12-03-cv">2026-12-03 — Critique: honest target view, block cross-validation, equal label budgets</a></li>
-    <li><a href="#e-2026-12-03">2026-12-03 — Prototype v0.2: generator and first JEPA → Stan results</a></li>
-  </ul>
+<!-- 2. COMMENT ON FABRIQUE LES DONNÉES -->
+<section id="donnees">
+  <h2>Comment on fabrique les données</h2>
+  <p>Le jeu de données de référence compte 2 000 mulots répartis dans 8 paysages indépendants de 250 individus chacun. Chaque animal est suivi pendant 30 nuits à partir du 1<sup>er</sup> mai, par pas de 10 minutes entre le crépuscule et l'aube. Le paysage est décrit au mètre près : parcelles de 4 cultures agricoles, parcelles en agriculture biologique, haies, routes et aptitude de l'habitat. Six substances synthétiques sont réparties sur les cultures (douze dans une variante dédiée).</p>
+  <p>Le déplacement nocturne repose sur une version simplifiée et vectorisée du modèle individu-centré MULOT (Qonfluens, manuscrit en préparation). Au fil de sa trajectoire, l'animal accumule une exposition externe proportionnelle aux dépôts présents sur les parcelles et leurs bordures. Cette exposition alimente ensuite un <strong>modèle toxicocinétique (PBK)</strong> — un modèle mathématique qui suit le passage de la substance de l'intestin vers l'organisme puis son incorporation à sens unique dans le poil — construit selon les conventions de <a href="https://github.com/Qonfluens/rPBK">rPBK</a>.</p>
+  <p>Au bout de 30 jours, on simule l'analyse chimique du poil en ajoutant un bruit de mesure et une <strong>censure</strong> : lorsque la concentration est trop basse pour être quantifiée (25 % des échantillons par défaut), l'appareil ne renvoie pas de valeur exacte mais indique seulement que la mesure est sous le seuil de détection. Parallèlement, le simulateur fabrique des cartes « vues par l'analyste », plus ou moins dégradées par rapport à la réalité simulée.</p>
 
-  <!-- New entries go here, newest first. Copy an <article class="entry"> block. -->
+  <figure class="diagram-box">
+    <img class="diagram" src="figures/models/simulator.svg" alt="Chaîne du simulateur" loading="lazy">
+    <figcaption>Chaîne complète du simulateur. La partie supérieure produit la vérité cachée ; la partie inférieure génère les entrées partielles et les mesures censurées fournies aux modèles.</figcaption>
+  </figure>
 
-  <article class="entry" id="e-2026-12-09-synthesis">
-    <p class="date">2026-12-09</p>
-    <h2>Where we stand: what the simulations establish, and what they do not</h2>
-    <p><span class="tag">synthesis</span><span class="tag">study design</span></p>
+  <div class="figure-pair">
+    <figure class="img-box">
+      <img src="figures/individuals.svg" alt="Deux mulots simulés : habitat et dépôt observé autour du nid, avec leurs positions nocturnes">
+      <figcaption><strong>Deux mulots simulés dans leur paysage.</strong> Pour chaque individu (une ligne), la carte de gauche montre la qualité de l'habitat autour du nid (cercle blanc) et celle de droite le dépôt de pesticide observé. Les points représentent les positions horaires moyennes au cours des 30 nuits actives. <em>(Légendes de la figure en anglais : Habitat = habitat, Observed deposit = dépôt observé.)</em></figcaption>
+    </figure>
+    <figure class="img-box">
+      <img src="figures/hair_kinetics.svg" alt="Évolution de la concentration dans le poil de deux mulots sur 30 jours, échelle logarithmique">
+      <figcaption><strong>Accumulation dans le poil sur 30 jours.</strong> Courbes de concentration (échelle logarithmique) pour les deux mêmes individus. Seule la valeur finale au jour 30 sert de mesure de terrain pour entraîner et tester les modèles. <em>(Légendes en anglais : Hair concentration = concentration dans le poil, Day = jour.)</em></figcaption>
+    </figure>
+  </div>
 
-    <p>Ten days of simulation experiments, summarised for a reader who has not followed them. The three entries below give the details; every number comes from <a href="https://github.com/Qonfluens/expo-impregnation-jepa/blob/main/learn/RESULTS.md"><code>learn/RESULTS.md</code></a> (sections 8–17).</p>
+  <p>Les trajectoires simulées restent proches des ordres de grandeur publiés pour le mulot sylvestre : 382 m parcourus par nuit chez les femelles et 977 m chez les mâles (littérature : 300–500 et 820–1 370 m), pour un pas moyen de 14,5 m en 10 minutes (littérature : 11,4–19 m). Le domaine vital des mâles (1,11 ha contre 1,22–2,11 ha) et leur part d'intervalles actifs (0,74 contre 0,774–0,827) sont légèrement plus bas, en raison d'une simplification assumée : dans ce prototype, un animal ne change pas de nid.</p>
+</section>
 
-    <h3>The question</h3>
-    <p>We measure a pesticide in the hair of a few wild wood mice. Can we predict the impregnation of <em>other</em> individuals, from where they live and what is applied around them? And can we say how sure we are? In the simulator the true concentration of every individual is known, so each method can be scored against the truth on landscapes it has never seen.</p>
+<!-- 3. LES MODÈLES -->
+<section id="modeles">
+  <h2>Les modèles testés</h2>
+  <p>Pour savoir si une méthode complexe apporte un vrai bénéfice, il faut la comparer à des approches plus simples et à des plafonds théoriques. Six briques de modélisation ont été construites et évaluées dans le prototype. <a class="subtle-link" href="https://github.com/Qonfluens/expo-impregnation-jepa/blob/main/learn/MODELS.md">Détails techniques des architectures (en anglais)</a>.</p>
 
-    <div class="notice">
-      <p><strong>How to read the numbers.</strong></p>
-      <ul>
-        <li><strong>Within-substance Spearman</strong> (0 to 1): how well a model ranks the individuals exposed to the <em>same</em> substance. 0 = no better than chance, 1 = perfect order. It is the share of the ranking that comes from the landscape, not from chemistry.</li>
-        <li><strong>N</strong>: number of individuals with a measured hair concentration (labels) used to fit the model. 50 is a small field campaign, 1,500 a very large one.</li>
-        <li><strong>90 % coverage</strong>: how often the 90 % prediction interval contains the true value. It should be close to 0.90; much lower means the model is over-confident.</li>
-        <li><strong>Block cross-validation</strong>: the landscape is cut into 8 blocks; each block is predicted by a model fitted on the others, as a new site would be.</li>
-        <li><strong>Oracle</strong>: a model given the true mean exposure of each animal, which no field study can observe. It marks the ceiling (0.92).</li>
-      </ul>
-    </div>
+  <figure class="diagram-box legend-box">
+    <img class="diagram" src="figures/models/legend.svg" alt="Légende des schémas" loading="lazy">
+    <figcaption>Légende des schémas : les données sont en bas, l'information monte vers le haut ; les encodeurs sont des trapèzes, plus larges du côté de l'entrée ; le coût d'entraînement est en haut. Les couleurs indiquent le rôle de chaque bloc.</figcaption>
+  </figure>
 
-    <h3>Five lessons</h3>
-    <ol>
-      <li><strong>Knowing which substance reaches which parcel matters most.</strong> Without that information every model stays near 0.5 (0.1–0.3 when farms differ in their practice). With an exact crop × substance calendar, they reach 0.76–0.88, close to the ceiling of 0.92. The exact application dates hardly matter; doses matter a little; <strong>missing treated parcels</strong> cost the most (about −0.2).</li>
-      <li><strong>Inside a crop, what each farm does is worth about 0.3 of Spearman</strong> (0.44 → 0.72). Sales records spread over a municipality recover almost none of it (+0.00 to +0.03), because farms work parcels outside their own municipality.</li>
-      <li><strong>Self-supervised pre-training pays when labels are scarce.</strong> A JEPA encoder learns from unlabelled landscapes and simulated movement, then a small statistical model is fitted on the labels. With 50 to 200 labelled animals it is the best or joint-best model in every scenario where the map says which crop receives which substance. It also learns which crop receives which substance when the map does not say so (0.67 against 0.47 for a supervised network at N = 50). From about 800 labels a supervised network catches up.</li>
-      <li><strong>Honest uncertainty needs a fully Bayesian head.</strong> With 50 labels, a single best fit gives 90 % intervals that contain the truth only 39 % of the time. The same model fitted by MCMC in Stan, averaging over all plausible parameter values, gives 93 %, at every label budget. The supervised network under-covers with few labels (0.73–0.84).</li>
-      <li><strong>The measurement side is not what limits the prediction</strong> in this simulator. Analytical noise, 10–50 % of values below the detection limit, elimination rate and hair turnover leave the ranking unchanged. Within a substance, hair concentrations span about 3.5 orders of magnitude, almost all of it from external exposure.</li>
-    </ol>
-
-    <h3>What this implies for a field study</h3>
-    <ul>
-      <li><strong>Put the effort on treatment information at parcel or farm level</strong> (which product, which parcel, which farm) rather than on exact dates or on finer municipal sales.</li>
-      <li><strong>A few tens to a few hundred labelled animals</strong> are enough for the pre-trained model to reach its plateau (the JEPA curves are flat from N ≈ 200). Beyond that, extra animals mostly narrow the intervals.</li>
-      <li><strong>Several independent sites</strong>: the variation between landscapes is larger than any measurement factor (Spearman 0.46 against 0.61 between two simulated landscapes with the same settings).</li>
-      <li><strong>Kinetic data</strong> (serial hair or blood samples) if toxicokinetic parameters are to be estimated: a single endpoint hair concentration does not inform them.</li>
-      <li><strong>A real analytical limit of detection</strong>, which will censor some substances much more than others.</li>
-    </ul>
-
-    <h3>What the simulations do not show yet</h3>
-    <ul>
-      <li><strong>Everything is simulated.</strong> The spread of external exposure is probably too wide; it is the first quantity to calibrate on field data, and the lessons on noise and censoring depend on it.</li>
-      <li>4 crops and 6 substances (12 in one run). A substance never seen in training is not predicted, by construction: in the simulator, the crops a substance is used on are drawn independently of its chemistry.</li>
-      <li>One species with simplified movement (a second, illustrative shrew in one run). The ranking transfers between species; the level does not.</li>
-      <li>The self-supervised target must suit the map: no single target is best whether the map is exact or coarse. Choosing it without labels is open.</li>
-      <li>The analyst maps are degraded versions of the simulated truth; real crop registers and sales records will have other errors.</li>
-    </ul>
+  <article class="model-card">
+    <h3>1. GLM MIND : la référence par zones tampons</h3>
+    <p>C'est l'approche classique en écologie du paysage. Autour de chaque nid, on trace trois cercles de 20, 100 et 500 m de rayon et on calcule des moyennes simples : surface d'habitat favorable, longueur de haies, part d'agriculture biologique et dépôt moyen observé (plus le dépôt propre à la substance quand une carte spécifique existe). Ces douze à quinze variables, jointes au sexe de l'animal et aux propriétés chimiques de la substance, entrent dans un <strong>modèle linéaire généralisé (GLM)</strong> : une régression statistique qui relie chaque variable à la concentration dans le poil. Le modèle est ajusté de façon bayésienne dans Stan pour tenir compte proprement des valeurs censurées sous le seuil de détection et produire des intervalles d'incertitude.</p>
+    <img class="diagram" src="figures/models/mind.svg" alt="Schéma du GLM MIND" loading="lazy">
   </article>
 
+  <article class="model-card">
+    <h3>2. JEPA : pré-entraînement sans mesure, puis tête statistique</h3>
+    <p>L'architecture <strong>JEPA</strong> sépare le problème en deux étapes. Lors d'un pré-entraînement <em>auto-supervisé</em> — c'est-à-dire sans aucune mesure de concentration dans le poil — un encodeur lit la carte fine de 128 × 128 m autour du nid (plus les propriétés chimiques et le sexe) et apprend à prédire un résumé de ce que vivra l'animal le long de sa trajectoire simulée pendant 30 jours. Des termes mathématiques empêchent ce résumé de 8 nombres de s'effondrer vers une réponse constante. Une fois cette étape terminée, l'encodeur est figé : il ne fournit plus que 8 variables synthétiques, calculées à partir de la carte seule.</p>
+    <p>Dans la seconde étape, on ajuste une petite « tête » statistique sur les animaux réellement mesurés. Plusieurs variantes ont été testées selon la richesse de la carte agricole. Quand la carte indique quelle culture reçoit quelle substance, une cible dite « honnête » (dépôt lu sur la carte de l'analyste le long du trajet) et une pente commune suffisent. Quand la carte indique seulement qu'une substance est utilisée quelque part dans la région, on ajoute à la cible l'empreinte de chaque culture le long du trajet (sans aucune information sur les pesticides) et on autorise la tête statistique à estimer une pente propre à chaque substance, dans un modèle bayésien hiérarchique sous Stan (un GLMM : les pentes par substance sont des effets aléatoires autour d'une pente commune) qui partage l'information entre substances.</p>
+    <img class="diagram" src="figures/models/jepa_pretraining.svg" alt="Pré-entraînement du JEPA" loading="lazy">
+    <p class="diagram-note">Après le pré-entraînement, l'encodeur est figé et ses 8 variables passent dans une tête statistique ajustée sur les animaux mesurés :</p>
+    <img class="diagram" src="figures/models/jepa_head.svg" alt="Têtes statistiques du JEPA" loading="lazy">
+  </article>
 
-  <article class="entry" id="e-2026-12-09-pairing">
-    <p class="date">2026-12-08 – 2026-12-09</p>
-    <h2>The JEPA learns which crop receives which substance, with calibrated intervals</h2>
-    <p><span class="tag">JEPA</span><span class="tag">Stan</span><span class="tag">calibration</span></p>
+  <article class="model-card">
+    <h3>3. CNN supervisé : apprentissage direct de bout en bout</h3>
+    <p>Le <strong>réseau de neurones convolutif (CNN)</strong> supervisé utilise exactement la même architecture de lecture d'image que l'encodeur de contexte du JEPA, mais sans pré-entraînement ni trajectoire simulée. Il regarde directement la carte locale de 128 × 128 m autour du nid, la chimie de la substance et le sexe, et ajuste tous ses poids d'un seul coup sur les animaux mesurés, avec une fonction de perte adaptée aux données censurées (modèle Tobit). Un cinquième des animaux mesurés lui sert à décider quand arrêter l'entraînement pour éviter le surapprentissage.</p>
+    <img class="diagram" src="figures/models/cnn.svg" alt="Schéma du CNN supervisé" loading="lazy">
+  </article>
 
-    <p>RESULTS sections 15–17. Starting point: when the analyst only knows that a substance is used <em>somewhere in the region</em> (not on which crop), the JEPA fell behind the supervised CNN (0.41 against 0.71 at N = 200). The CNN learned from the labels that, say, substance 3 is applied on rapeseed; the JEPA could not.</p>
+  <article class="model-card">
+    <h3>4. Oracles : des plafonds, pas des modèles</h3>
+    <p>Pour savoir si un score de 0,75 est bon ou médiocre, il faut connaître le maximum atteignable. Les « oracles » sont des régressions censurées auxquelles on donne des grandeurs internes du simulateur impossibles à observer sur le terrain : la vraie exposition externe moyenne subie par l'animal au fil de ses 30 nuits (premier oracle), puis en plus ses vraies constantes biologiques d'élimination et d'incorporation dans le poil (second oracle). Ils fixent simplement le plafond contre lequel on mesure les vrais modèles.</p>
+    <img class="diagram" src="figures/models/oracles.svg" alt="Schéma des oracles" loading="lazy">
+  </article>
 
-    <h3>Two bottlenecks</h3>
-    <p>A JEPA has two parts. During pre-training, an encoder reads the landscape around the nest (the <em>context</em>) and learns to predict a summary of the animal's simulated month (the <em>target</em>): where it went, what it was exposed to. Its 8-number summary ŝ is then frozen, and a small statistical model (the <em>head</em>) maps ŝ and the substance's chemistry to the hair concentration, using the labels.</p>
-    <ul>
-      <li><strong>The target decides what ŝ keeps.</strong> With a regional map, the deposit read along the track looks the same near every crop, so nothing pushes ŝ to tell “time near rapeseed” from “time near maize”. We added four track channels: the drift footprint of each crop at the animal's position, hour by hour (no substance information, only the public crop map). This is the <em>crop-resolved</em> target.</li>
-      <li><strong>The head must be able to say “this dimension matters for substance 3 only”.</strong> A linear head with one slope per feature cannot. We gave each substance its own slopes, pulled towards a common slope (partial pooling): substances that behave alike share information, those that differ are allowed to.</li>
-    </ul>
+  <article class="model-card">
+    <h3>5. Modèle à deux encodeurs : raisonner sur un panel de substances</h3>
+    <p>Dans une analyse multi-résidus réelle, on ne dose pas une seule molécule par animal mais tout un panel de substances dans le même échantillon de poils. Ce modèle n'utilise ni trajectoire simulée ni carte de pesticide : il reçoit uniquement la carte des cultures autour du nid (aveugle aux traitements). Un premier encodeur lit le paysage, un second lit le panel mesuré dans les poils (pendant l'entraînement uniquement), et tous deux projettent l'animal dans un espace commun. Un décodeur combine ce résumé avec la fiche chimique de n'importe quelle substance pour en prédire la concentration. Il est comparé à un CNN multi-sorties sans encodeur de poils.</p>
+    <img class="diagram" src="figures/models/two_encoders.svg" alt="Modèle à deux encodeurs" loading="lazy">
+  </article>
 
-    <figure>
-      <img src="figures/pairing.svg" alt="Within-substance Spearman against the number of labelled individuals, for MIND buffers, the CNN and three JEPA variants, under a regional map and an exact crop calendar">
-      <figcaption>Ranking of held-out individuals against the label budget (mean of 8 folds; dotted line: oracle). Left: the map only says which substances are used in the region. Right: the map gives the exact crop × substance calendar.</figcaption>
-    </figure>
+  <article class="model-card">
+    <h3>6. Désagrégation des ventes communales : passer de la commune à la parcelle</h3>
+    <p>En pratique, on dispose rarement du détail des traitements parcelle par parcelle, mais plutôt de registres de ventes agrégés par commune d'achat. Pour tester ce cas réaliste, le simulateur regroupe les parcelles en exploitations agricoles rattachées à une commune (59 % des parcelles d'une exploitation se situent dans une commune voisine). L'algorithme de désagrégation redistribue ensuite les ventes annuelles de chaque commune sur les parcelles alentour en fonction de la distance, de la surface, de la culture et des usages autorisés, sur 16 tirages plausibles dont on prend la moyenne pour nourrir le GLM MIND, le JEPA et le CNN.</p>
+    <img class="diagram" src="figures/models/downscaling.svg" alt="Désagrégation des ventes" loading="lazy">
+  </article>
 
-    <p><strong>Left panel.</strong> Changing only the head does nothing; changing only the target helps a little (dashed, 0.53 at N = 200). Changing both gives 0.67 at N = 50 and 0.83 at N = 200. The JEPA then ranks better than the CNN in 8 folds out of 8 up to N = 200; the CNN catches up at about 800 labels and leads at 1,500.</p>
-    <p><strong>Right panel.</strong> When the map already gives the pairing, the original target with one common slope is best with few labels (0.83 at N = 50, in 8 folds of 8): its ŝ keeps the deposit of the animal's own substance, which is what matters. The crop-resolved target ignores the map and has to relearn the pairing from labels; it catches up at N ≈ 200–400. <strong>The right target depends on what the analyst's map knows.</strong></p>
+  <h3>Comparaison d'ensemble des modèles</h3>
+  <p>Le schéma et le tableau ci-dessous résument ce que chaque approche utilise comme information et la manière dont elle s'appuie sur les mesures de terrain.</p>
 
-    <h3>From good rankings to honest intervals</h3>
-    <p>The first version of the per-substance head was a single best fit (MAP): about 60 parameters estimated from 50 labels, a third of them below the detection limit. Such a fit adapts too closely to the data and underestimates the noise. We refitted the same model in Stan by MCMC (4 chains, 6 encoder seeds pooled, 1,152 fits on Scaleway), so that predictions average over all parameter values compatible with the data.</p>
+  <figure class="diagram-box">
+    <img class="diagram" src="figures/models/overview.svg" alt="Comparaison des modèles" loading="lazy">
+    <figcaption>Positionnement des quatre familles de modèles évaluables sur le terrain selon les sources d'information qu'elles mobilisent.</figcaption>
+  </figure>
 
-    <figure>
-      <img src="figures/calibration.svg" alt="90 percent coverage and log predictive density against the number of labels, for the MAP head, the Stan head and the CNN">
-      <figcaption>Regional map. Left: share of held-out individuals whose true value lies in the 90 % interval (dotted line: the nominal 0.90). Right: mean log predictive density, which penalises both wrong and over-confident predictions; the MAP head scores −13 at N = 50.</figcaption>
-    </figure>
-
-    <table>
-      <thead><tr><th>Crop-resolved target, regional map</th><th class="n">N = 50</th><th class="n">N = 200</th><th class="n">N = 1,500</th></tr></thead>
+  <div class="table-wrap">
+    <table class="compare">
+      <thead>
+        <tr>
+          <th>Modèle</th>
+          <th>Entrées utilisées à la prédiction</th>
+          <th>Apprend sans mesure de poil ?</th>
+          <th>Rôle des mesures de poil (N)</th>
+          <th>Comportement observé dans ce prototype</th>
+        </tr>
+      </thead>
       <tbody>
-        <tr class="hl"><td>Per-substance slopes, Stan: Spearman / coverage</td><td class="n">0.67 / 0.93</td><td class="n">0.83 / 0.93</td><td class="n">0.87 / 0.92</td></tr>
-        <tr><td>Per-substance slopes, single best fit</td><td class="n">0.65 / 0.39</td><td class="n">0.84 / 0.82</td><td class="n">0.87 / 0.90</td></tr>
-        <tr><td>Common slope, Stan</td><td class="n">0.45 / 0.93</td><td class="n">0.53 / 0.95</td><td class="n">0.55 / 0.95</td></tr>
-        <tr><td>Supervised CNN</td><td class="n">0.47 / 0.84</td><td class="n">0.76 / 0.90</td><td class="n">0.88 / 0.96</td></tr>
+        <tr>
+          <td><strong>GLM MIND (Stan)</strong></td>
+          <td>Moyennes dans des cercles de 20, 100 et 500 m + chimie + sexe</td>
+          <td>Non</td>
+          <td>Ajuste toute la régression</td>
+          <td>Référence simple et bien calibrée ; plafonne vite quand la carte est incomplète ou sans lien culture × substance.</td>
+        </tr>
+        <tr>
+          <td><strong>JEPA + tête Stan</strong></td>
+          <td>Carte 128 × 128 m + chimie + sexe</td>
+          <td>Oui (via trajectoires simulées sur la carte de l'analyste)</td>
+          <td>Ajuste uniquement une petite tête statistique sur 8 dimensions</td>
+          <td>Meilleur ou co-meilleur avec peu d'animaux mesurés (50 à 200), avec des intervalles honnêtes en version Stan. Le choix de la cible dépend de la précision de la carte.</td>
+        </tr>
+        <tr>
+          <td><strong>CNN supervisé</strong></td>
+          <td>Carte 128 × 128 m + chimie + sexe</td>
+          <td>Non</td>
+          <td>Entraîne l'ensemble du réseau de neurones</td>
+          <td>En retrait à faible effectif et intervalles trop étroits à N = 50 ; rattrape puis dépasse les autres à partir de ~800–1 500 animaux.</td>
+        </tr>
+        <tr>
+          <td><strong>Deux encodeurs</strong></td>
+          <td>Carte des cultures (sans carte de substance) + chimie + sexe/espèce</td>
+          <td>Non (aligne paysage et panel mesuré pendant l'entraînement)</td>
+          <td>Nécessite un panel complet de substances par individu</td>
+          <td>Devance le CNN multi-sorties à N = 50 individus ; rattrapé dès N = 200 ; plafonne avec 12 substances.</td>
+        </tr>
+        <tr>
+          <td><strong>Oracles</strong></td>
+          <td>Vraie exposition externe (+ constantes biologiques)</td>
+          <td>Non (plafond théorique)</td>
+          <td>Ajuste une régression sur la vérité simulée</td>
+          <td>Non utilisables sur le terrain ; indiquent la limite supérieure (0,92 par culture ; 0,81 avec variabilité entre exploitations).</td>
+        </tr>
       </tbody>
     </table>
+  </div>
+</section>
 
-    <div class="takeaway">
-      <p><strong>The Bayesian fit fixes the calibration, not the ranking.</strong> Ranks are unchanged; intervals go from 39 % to 93 % coverage at N = 50. The gain in ranking comes from the per-substance slopes (common slope: 0.45–0.55).</p>
-      <p><strong>Is the result driven by the prior?</strong> The amount of pooling between substances (τ) has a prior. With 50 labels its estimate follows the prior: about 6 labels per substance cannot measure how different the slopes are. But the predictions do not depend on it. With a prior 2 times tighter or 4 times wider, Spearman stays at 0.67 and coverage at 0.93–0.94; only the interval width changes (9.3 to 12.6 on the log scale). Wide priors make sampling harder (up to 272 divergent transitions); the default is kept.</p>
+<!-- 4. COMMENT ON JUGE UN MODÈLE -->
+<section id="protocole">
+  <h2>Comment on juge un modèle</h2>
+  <p>Évaluer un modèle sur les animaux qui ont servi à l'entraîner ne prouve rien : un réseau de neurones peut simplement mémoriser les lieux. Nous utilisons donc une <strong>validation croisée par blocs</strong>. Les 8 paysages simulés sont indépendants. À tour de rôle, on met de côté un paysage entier (250 animaux) qui sert uniquement au test, un deuxième bloc sert au contrôle technique du JEPA sans aucune mesure de poil, et les 6 paysages restants forment la réserve d'entraînement. L'opération est répétée 8 fois pour que chaque paysage soit prédit en aveugle.</p>
+
+  <figure class="diagram-box">
+    <img class="diagram" src="figures/models/cv.svg" alt="Validation croisée par blocs" loading="lazy">
+    <figcaption>Protocole de validation croisée par blocs. Tous les modèles reçoivent exactement les mêmes N animaux mesurés dans chaque pli.</figcaption>
+  </figure>
+
+  <p>Pour comparer les modèles sur un pied d'égalité, on fait varier le <strong>nombre d'animaux mesurés (N)</strong> tirés dans les 6 blocs d'entraînement : 50 animaux représentent une petite campagne de terrain, 200 une campagne moyenne, et 1 500 une campagne très importante. Tous les modèles reçoivent exactement le même sous-ensemble d'individus mesurés. Sur le bloc caché, leurs prédictions sont comparées à la <em>vraie</em> concentration logarithmique dans le poil (non censurée) à l'aide de deux critères principaux.</p>
+  <p>Le premier est la <strong>corrélation de rang à substance égale</strong> (Spearman intra-substance). Ce score va de 0 à 1 : il vaut 1 si le modèle classe parfaitement les animaux exposés à la même substance du moins imprégné au plus imprégné, et 0 s'il ne fait pas mieux que le hasard. Calculer ce rang au sein de chaque substance évite un biais classique : distinguer une molécule très concentrée d'une autre très diluée est facile à partir de la chimie seule ; le score à substance égale isole ce que le paysage apporte vraiment.</p>
+  <p>Le second critère est la <strong>couverture des intervalles à 90 %</strong>. Quand un modèle annonce une fourchette censée contenir la vraie valeur 9 fois sur 10, on vérifie la proportion réelle d'animaux du bloc caché dont la concentration tombe dans cette fourchette. Un chiffre proche de 90 % indique une incertitude honnête ; un chiffre très inférieur (comme 40 % ou 75 %) signifie que le modèle est trop sûr de lui.</p>
+</section>
+
+<!-- 5. RÉSULTATS -->
+<section id="resultats">
+  <h2>Résultats</h2>
+  <p>Tous les chiffres présentés dans cette section proviennent de la validation croisée sur 8 blocs indépendants, résumés dans <a href="https://github.com/Qonfluens/expo-impregnation-jepa/blob/main/learn/RESULTS.md"><code>learn/RESULTS.md</code></a> et <a href="https://github.com/Qonfluens/expo-impregnation-jepa/blob/main/learn/outputs_benchmark.csv"><code>learn/outputs_benchmark.csv</code></a>. Pour chaque graphique, une couleur fixe identifie chaque modèle, et les barres horizontales ou verticales indiquent la dispersion (écart-type) d'un bloc à l'autre.</p>
+
+  <div class="callout-warn">
+    <strong>Point de vigilance méthodologique.</strong> Dans les premières versions du prototype (sections 2 à 10 de <code>RESULTS.md</code>), la trajectoire cible du JEPA lisait le <em>vrai</em> dépôt simulé, dont la moyenne coïncide parfaitement avec l'oracle d'exposition (corrélation de rang de 1,00). Ces premiers résultats du JEPA étaient donc optimistes. Tous les graphiques ci-dessous utilisent la version corrigée (sections 11 à 17), où la cible lit uniquement la carte disponible pour l'analyste.
+  </div>
+
+  <!-- Graphique 1 -->
+  <div class="result-block">
+    <h3>1. Ce qui compte le plus : savoir quelle culture reçoit quelle substance</h3>
+    <p>Dans cette première série d'expériences, toutes les parcelles d'une même culture reçoivent le même traitement dans la réalité simulée. On garde exactement les mêmes paysages, animaux et poils, et on dégrade uniquement la carte fournie aux modèles : calendrier exact, dates inconnues, erreurs de date ou de dose, 30 % de parcelles traitées oubliées, ou simple connaissance régionale sans savoir quelle culture est traitée.</p>
+    <div class="chart-card">
+      <div class="chart-header">
+        <div class="chart-title">Classement à substance égale selon la qualité de la carte agricole</div>
+        <div class="seg-control" role="group" aria-label="Nombre d'animaux mesurés">
+          <button type="button" class="seg-btn" data-chart="crop" data-n="50">N = 50</button>
+          <button type="button" class="seg-btn is-active" data-chart="crop" data-n="200">N = 200</button>
+          <button type="button" class="seg-btn" data-chart="crop" data-n="1500">N = 1 500</button>
+        </div>
+      </div>
+      <div id="legend-crop" class="chart-legend"></div>
+      <div id="chart-crop" class="chart-svg-wrap"></div>
+      <p class="chart-note">Moyenne ± écart-type sur 8 blocs indépendants (<code>outputs_benchmark.csv</code>, section 11). Ici, le JEPA utilise sa cible standard (carte de l'analyste) et une pente commune ; la ligne verticale pointillée marque l'oracle d'exposition externe (0,92).</p>
     </div>
+    <p class="takeaway"><strong>À retenir :</strong> les dates exactes d'application comptent peu à l'échelle du mois, mais oublier des parcelles traitées ou ignorer quelle culture reçoit le produit fait chuter la prédiction ; avec seulement 50 animaux mesurés, le JEPA devance nettement le GLM MIND et le CNN dès que la carte indique le lien culture × substance.</p>
+  </div>
 
-    <p>Two things did not help. Fine-tuning the pre-trained encoder on the labels (instead of freezing it) does about as well as the CNN trained from scratch: here pre-training is useful as a frozen representation, not as a starting point. Concatenating both targets' summaries (16 dimensions × 6 substances) overfits with 50 labels.</p>
-
-    <h3>Next</h3>
-    <ul>
-      <li>One target that keeps both the substance's own deposit and the per-crop footprints, so that a single pre-training works with exact and coarse maps.</li>
-      <li>A rule to choose the target without labels.</li>
-      <li>The farm scenarios below with the crop-resolved target and the Bayesian head.</li>
-    </ul>
-  </article>
-
-
-  <article class="entry" id="e-2026-12-05-maps">
-    <p class="date">2026-12-04 – 2026-12-05</p>
-    <h2>What an analyst can know: substance maps, farms and sales records</h2>
-    <p><span class="tag">simulation design</span><span class="tag">exposure maps</span><span class="tag">JEPA</span></p>
-
-    <p>RESULTS sections 8–12. The critique of the previous entry pointed to one gap: the landscape inputs summed every product into one “treatment intensity” map, whereas an animal's exposure to a substance depends on the crops treated <em>with that substance</em>. This entry tests that hypothesis, then asks how good the substance map has to be.</p>
-
-    <h3>1. The substance map closes most of the gap</h3>
-    <p>We added a 7th landscape channel: the deposit of the animal's own substance, built from the crop × substance × date calendar. With it, MIND buffers go from 0.49 to 0.76 at N = 200, and the CNN from 0.43 to 0.82, against a ceiling of 0.92. Most of the gap came from the missing substance information.</p>
-
-    <h3>2. A correction: the earlier JEPA target contained the answer</h3>
-    <p>The JEPA target view read the <em>true</em> deposit along the simulated track. Its mean is exactly the oracle exposure (rank correlation 1.00). The JEPA results of the earlier entries were therefore optimistic. From here on, the target reads the <em>analyst's map</em> along the track, as a movement simulator fed with real inputs would. Without a substance map, the JEPA then brings nothing over the buffers (0.47 against 0.49 at N = 200). The seed instability seen earlier also disappears; we now average 6 encoder seeds.</p>
-
-    <h3>3. How good must the map be?</h3>
-    <p>Same landscapes, animals and hair values; only the analyst's map changes.</p>
-    <figure>
-      <img src="figures/maps.svg" alt="Within-substance Spearman of MIND buffers, JEPA and CNN for eight analyst-map scenarios at 50 and 200 labels">
-      <figcaption>Ranking of held-out individuals under eight analyst maps (mean of 8 folds; black tick: oracle). The JEPA target reads the analyst's map, never the truth.</figcaption>
-    </figure>
-    <ul>
-      <li><strong>Dates do not matter</strong> at the scale of a month: assuming uniform dates over the season is as good as the exact calendar. Date errors of 10 days or dose errors of a factor 2.7 cost 0.03–0.05.</li>
-      <li><strong>Missing treated parcels are the most damaging</strong> (30 % missing: about −0.2 for every model).</li>
-      <li><strong>With 50 labels the JEPA leads</strong> wherever the map carries the crop × substance information: +0.12 to +0.19 over the buffers and +0.06 to +0.15 over the CNN. With 1,500 labels the CNN is better.</li>
-      <li><strong>Regional use only</strong> (the map does not say which crop): buffers and this JEPA fail, the CNN learns the pairing from the labels. The previous entry solves this case for the JEPA.</li>
-    </ul>
-
-    <h3>4. Farms and sales records</h3>
-    <p>In reality, farmers growing the same crop do not all use the same products. We grouped parcels into farms based in small municipalities; each farm uses each authorised substance or not, with its own dose and dates. 59 % of a farm's parcels lie outside its seat municipality. Sales are recorded per municipality of the buyer, as in real sales registers. Three analyst maps: the crop-level calendar, sales downscaled to the parcels (an ensemble of 16 plausible allocations), and the true practice of each parcel (best case).</p>
-    <figure>
-      <img src="figures/farms.svg" alt="Within-substance Spearman of the three models under four maps when practice varies between farms">
-      <figcaption>When practice varies between farms (oracle: 0.81).</figcaption>
-    </figure>
-    <div class="takeaway">
-      <p><strong>Farm heterogeneity becomes the limiting factor</strong>: crop-level knowledge gives 0.37–0.44, the true parcel practice 0.69–0.76. <strong>Downscaled sales recover almost nothing</strong> of that gap (+0.00 to +0.03), because a municipality's sales say little about its own parcels. Larger municipalities or more compact farms help a little (0.45–0.48). Information on what each farm does is worth more than any refinement of the downscaling.</p>
+  <!-- Graphique 2 -->
+  <div class="result-block">
+    <h3>2. Quand chaque exploitation agricole fait différemment</h3>
+    <p>Sur le terrain, deux agriculteurs cultivant la même espèce n'utilisent pas toujours les mêmes produits ni les mêmes doses. Nous avons donc regroupé les parcelles en exploitations agricoles dotées de pratiques propres, puis testé si la désagrégation des ventes communales permettait de retrouver ces différences. Dans ce cadre, 59 % des parcelles d'une exploitation se situent hors de la commune où siège l'exploitation.</p>
+    <div class="chart-card">
+      <div class="chart-header">
+        <div class="chart-title">Classement à substance égale avec variabilité entre exploitations</div>
+        <div class="seg-control" role="group" aria-label="Nombre d'animaux mesurés pour le scénario exploitations">
+          <button type="button" class="seg-btn" data-chart="farm" data-n="50">N = 50</button>
+          <button type="button" class="seg-btn is-active" data-chart="farm" data-n="200">N = 200</button>
+          <button type="button" class="seg-btn" data-chart="farm" data-n="1500">N = 1 500</button>
+        </div>
+      </div>
+      <div id="legend-farm" class="chart-legend"></div>
+      <div id="chart-farm" class="chart-svg-wrap"></div>
+      <p class="chart-note">Moyenne ± écart-type sur 8 blocs (<code>outputs_benchmark.csv</code>, section 12). Le trait noir sur chaque ligne indique l'oracle propre au scénario. * Les deux scénarios « Communes de 3 km² » et « Fermes compactes » modifient la géographie simulée : ils se comparent à leur propre oracle (0,82 et 0,81), pas directement aux autres lignes.</p>
     </div>
+    <p class="takeaway"><strong>À retenir :</strong> connaître la pratique de chaque exploitation vaut environ 0,3 point de corrélation de rang (passage d'environ 0,44 à 0,72), mais redistribuer les ventes communales n'en récupère presque rien (+0,00 à +0,03), car une grande partie des parcelles est cultivée hors de la commune d'achat.</p>
+  </div>
 
-    <h3>5. Two encoders, a second species</h3>
-    <p>RESULTS section 13. Every animal now has all 6 substances measured, and a second encoder learns from these hair panels. With 50 labelled animals the two-encoder model ranks better than a multi-output CNN (0.74 against 0.67); from 200 the CNN is as good or better. Two limits appear:</p>
-    <ul>
-      <li><strong>A substance never seen in training is not predicted</strong> (Spearman 0.3, coverage of the 90 % interval about 0.3). Chemistry alone cannot tell where a new substance is applied; its authorised uses (which crops) would have to be part of its description.</li>
-      <li><strong>Between species, the ranking transfers but the level does not.</strong> Trained on the wood mouse and applied to a simulated shrew, Spearman barely drops (0.86 against 0.86), but the error rises by 0.3–0.4 and the intervals under-cover (0.79–0.86). A few labels of the target species would fix the level. The test is easy by construction: the shrew is the same movement model with scaled parameters.</li>
-    </ul>
-  </article>
-
-
-  <article class="entry" id="e-2026-12-03-cv">
-    <p class="date">2026-12-03 (later)</p>
-    <h2>Critique: honest target view, block cross-validation, equal label budgets</h2>
-    <p><span class="tag">critique</span><span class="tag">cross-validation</span><span class="tag">simulation design</span></p>
-
-    <p>A second pass on the prototype, aiming at a calibration-grade protocol. Full numbers in <a href="https://github.com/Qonfluens/expo-impregnation-jepa/blob/main/learn/RESULTS.md"><code>learn/RESULTS.md</code></a>.</p>
-
-    <h3>What changed</h3>
-    <ul>
-      <li><strong>No leak by default.</strong> The JEPA target view no longer contains the internal concentrations (<code>c_hair</code> at day 30 is the label). They come back only with <code>--privileged-targets</code>, as a positive control.</li>
-      <li><strong>Leave-one-block-out cross-validation</strong>: 8 folds of 250 held-out individuals instead of one test block.</li>
-      <li><strong>Equal label budget</strong>: Stan and the supervised CNN use the same N labelled individuals (N = 50 to 1,500); the CNN early-stops on part of them only.</li>
-      <li><strong>Equal extent</strong>: MIND restricted to 20/100 m, and a multi-scale JEPA with a second 512 m patch.</li>
-      <li><strong>New metrics and references</strong>: Spearman <em>within</em> each substance (the pooled one mostly reflects chemistry), interval width, and two oracles built from simulated quantities (true external exposure, true TK rates) as ceilings.</li>
-      <li><strong>Simulation design</strong>: one factor at a time on TK variability, elimination, hair turnover, analytical noise, censoring and the quality of the observed deposit map.</li>
-    </ul>
-
-    <h3>Results</h3>
-    <figure>
-      <img src="figures/cv_controls.svg" alt="Within-substance Spearman on held-out blocks for each model at 200 labels, one dot per fold">
-      <figcaption>Within-substance rank correlation at N = 200 labels, one dot per held-out block. The oracles use quantities that cannot be observed in the field.</figcaption>
-    </figure>
-    <figure>
-      <img src="figures/cv_budget.svg" alt="Within-substance Spearman, RMSE and interval width as a function of the number of labelled individuals">
-      <figcaption>Label-budget curves (mean ± SD over 8 folds). The two JEPA seeds are shown separately.</figcaption>
-    </figure>
-    <figure>
-      <img src="figures/design.svg" alt="Simulation design: within-substance Spearman of MIND and of the exposure oracle for each factor level">
-      <figcaption>Simulation design, one factor at a time (teal: MIND buffers; dark: true exposure).</figcaption>
-    </figure>
-
-    <h3>What we learned</h3>
-    <div class="takeaway">
-      <p><strong>JEPA does not rank individuals better than MIND buffers</strong> (within-substance Spearman 0.51 against 0.49 at 200 labels, 5 folds out of 8), and adding it to MIND brings nothing. It is label-efficient with a good seed (0.47 against 0.38 at 50 labels, with lower RMSE and narrower intervals), but <strong>unstable across seeds</strong>: one of the two seeds fails in every fold.</p>
-      <p><strong>The headroom is large.</strong> The true external exposure explains 0.92 of the within-substance ranking; the best representation, about 0.5. The 500 m extent and the multi-scale patch add nothing: exposure is local here.</p>
-      <p><em>Update (2026-12-05): the honest target view of this entry still read the true deposit along the track, which equals the oracle exposure. Its JEPA numbers are optimistic; see <a href="#e-2026-12-05-maps">the entry of 2026-12-05</a>.</em></p>
-      <p><strong>The earlier conclusion on the leak does not survive cross-validation</strong>: with the same seed, the leaky target view does no better than the honest one. The gap seen on a single block was mostly seed variability.</p>
+  <!-- Graphique 3 -->
+  <div class="result-block">
+    <h3>3. Apprendre quelle culture reçoit quelle substance (et effet du nombre d'étiquettes)</h3>
+    <p>Dans le premier graphique, quand la carte disait seulement qu'une substance était utilisée dans la région (sans préciser sur quelle culture), le JEPA standard restait bloqué autour de 0,41 alors que le CNN finissait par deviner le lien à partir des mesures de poils. Les expériences des sections 15 à 17 montrent pourquoi : la cible du JEPA ne séparait pas les cultures, et sa tête linéaire ne pouvait pas donner un poids différent à chaque culture selon la substance.</p>
+    <p>En ajoutant à la cible l'empreinte de chaque culture le long du trajet (issue du simple registre parcellaire, sans information sur les pesticides) et en utilisant une tête bayésienne hiérarchique avec des pentes propres à chaque substance dans Stan, le JEPA surmonte ce blocage. En revanche, lorsque la carte est déjà exacte, la cible honnête avec une pente commune reste la plus efficace avec très peu d'animaux mesurés.</p>
+    <div class="chart-card">
+      <div class="chart-header">
+        <div class="chart-title">Effet du nombre d'animaux mesurés (N) selon la cible du JEPA</div>
+      </div>
+      <div id="legend-budget" class="chart-legend"></div>
+      <div class="chart-grid">
+        <div id="chart-budget-region" class="chart-svg-wrap"></div>
+        <div id="chart-budget-exact" class="chart-svg-wrap"></div>
+      </div>
+      <p class="chart-note">Moyenne sur 8 blocs (<code>RESULTS.md</code>, sections 15 à 17). Ici, les cartes d'entrée de tous les modèles incluent les 4 canaux de cultures, ce qui explique les légers écarts du CNN par rapport au graphique 1 (par exemple 0,47 contre 0,54 à N = 50 sous usage régional). Le réglage fin (<em>fine-tuning</em>) de l'encodeur JEPA sur les mesures a aussi été testé et n'apporte pas de gain face au CNN entraîné de zéro (0,74 contre 0,76 à N = 200 sous usage régional).</p>
     </div>
-    <p>The supervised CNN is behind MIND up to 400 labels and only overtakes everything from about 800. In the design, only the quality of the observed deposit map (for MIND) and TK variability (for the oracle) move the results. Noise and censoring barely matter, because concentrations within a substance span 3.5 orders of magnitude.</p>
+    <p class="takeaway"><strong>À retenir :</strong> avec la cible par culture et des pentes par substance, le JEPA apprend le lien culture × substance dès 50 à 200 animaux (0,67 puis 0,83 contre 0,47 puis 0,76 pour le CNN) ; le choix de la meilleure cible dépend toutefois de ce que contient la carte de départ.</p>
+  </div>
 
-    <h3>Critique, in view of calibration</h3>
-    <ul>
-      <li>The simulated spread of external exposure is probably too wide: it is the first quantity to calibrate on field data.</li>
-      <li>The deposit layer aggregates all substances, whereas exposure depends on the crops treated with each substance and on application dates. This is the most likely reason for the gap to the oracle.</li>
-      <li>The quality of the observed deposit map is a free parameter that moves MIND from 0.42 to 0.59; it must match what real maps can deliver.</li>
-      <li>Endpoint hair concentrations barely inform the elimination rate or hair turnover: TK calibration needs kinetic data.</li>
-      <li>Censoring is defined relative to the data, and six substances cannot test generalisation to a new substance.</li>
-    </ul>
-
-    <h3>Next steps</h3>
-    <ul>
-      <li>Substance-specific deposit channels (crop × substance × date) in the patch and buffers.</li>
-      <li>Several JEPA seeds with a selection rule fixed in advance (validation effective rank), or an ensemble.</li>
-      <li>Fixed analytical LOD, more substances, leave-one-substance-out evaluation.</li>
-      <li>Real MULOT tracks and spacemodR landscapes through the same cross-validation.</li>
-    </ul>
-  </article>
-
-
-  <article class="entry" id="e-2026-12-03">
-    <p class="date">2026-12-03</p>
-    <h2>Prototype v0.2: generator and first JEPA → Stan results</h2>
-    <p><span class="tag">generator</span><span class="tag">JEPA</span><span class="tag">Stan</span></p>
-
-    <h3>Synthetic data</h3>
-    <p>8 spatial blocks × 250 individuals, 30 nights from 1 May, 10-minute steps between civil dusk and dawn. For each individual the generator stores a 128 m × 128 m patch at 1 m around the nest (6 channels, including two pure-noise distractors), the hourly trajectory with internal concentrations, MIND-style buffers at 20, 100 and 500 m, and the final hair concentration, left-censored at a sample-specific limit of detection.</p>
-
-    <figure>
-      <img src="figures/individuals.svg" alt="Two simulated wood mice: habitat and observed deposit around the nest, with hourly positions during active hours">
-      <figcaption>Two simulated individuals. Left: habitat suitability around the nest (white circle); right: observed pesticide deposit. Dots are hourly mean positions during active hours over 30 nights.</figcaption>
-    </figure>
-
-    <figure>
-      <img src="figures/hair_kinetics.svg" alt="Hair concentration of the two individuals over 30 days, log scale">
-      <figcaption>Hair concentration over the month for the same two individuals (log scale). The final value is the label; the hourly series is part of the JEPA target view.</figcaption>
-    </figure>
-
-    <p>Movement indicators compared with ranges from the literature (default configuration):</p>
-    <table>
-      <thead><tr><th>Indicator</th><th class="n">Prototype F / M</th><th class="n">Literature</th></tr></thead>
-      <tbody>
-        <tr><td>Distance per night</td><td class="n">382 / 977 m</td><td class="n">300–500 / 820–1 370 m</td></tr>
-        <tr><td>Home range (convex polygon, last 7 nights)</td><td class="n">0.36 / 1.11 ha</td><td class="n">0.25–0.75 / 1.22–2.11 ha</td></tr>
-        <tr><td>10-min step (both sexes)</td><td class="n">14.5 m</td><td class="n">11.4–19 m</td></tr>
-        <tr><td>Share of 10-min intervals moving &gt; 5 m, males</td><td class="n">0.74</td><td class="n">0.774–0.827</td></tr>
-      </tbody>
-    </table>
-    <p>Male home range and male share of moving intervals fall slightly below the literature range. The most likely cause is an accepted simplification: no nest changes, which tightens home ranges.</p>
-
-    <h3>Learning: JEPA → censored GLM</h3>
-    <p>A JEPA encoder is pre-trained on 1 500 individuals (blocks 0–5): the context view (landscape patch + chemistry) predicts the embedding of the target view (the 30-day hourly trajectory). The frozen predictor output ŝ (8 dimensions, computed from the context only) then enters a censored Bayesian GLM fitted in Stan on 200 individuals. Evaluation on the held-out block 7 (250 individuals, 15 % censored), against the true log concentration.</p>
-
-    <figure>
-      <img src="figures/spearman.svg" alt="Spearman correlation on the test block for each model; one dot per seed, vertical bar for the mean">
-      <figcaption>Rank correlation on the test block. One dot per JEPA / CNN seed, vertical bar = mean.</figcaption>
-    </figure>
-
-    <table>
-      <thead><tr><th>Model (mean over seeds)</th><th class="n">RMSE</th><th class="n">Spearman</th><th class="n">90 % cov.</th><th class="n">mean lpd</th></tr></thead>
-      <tbody>
-        <tr><td>Stan: chemistry + sex only</td><td class="n">3.16</td><td class="n">0.44</td><td class="n">1.00</td><td class="n">−2.39</td></tr>
-        <tr><td>Stan: MIND buffers + chemistry</td><td class="n">2.36</td><td class="n">0.70</td><td class="n">0.94</td><td class="n">−2.14</td></tr>
-        <tr class="hl"><td>Stan: JEPA ŝ + chemistry</td><td class="n">2.27</td><td class="n">0.77</td><td class="n">0.94</td><td class="n">−2.08</td></tr>
-        <tr><td>Stan: JEPA ŝ, ablation (no internal concentrations)</td><td class="n">2.58</td><td class="n">0.66</td><td class="n">0.95</td><td class="n">−2.18</td></tr>
-        <tr><td>Supervised CNN, Tobit (1 500 labels)</td><td class="n">1.94</td><td class="n">0.78</td><td class="n">0.95</td><td class="n">−1.95</td></tr>
-      </tbody>
-    </table>
-    <p>MCMC diagnostics are clean for every fit: R̂ ≤ 1.01, bulk and tail ESS ≥ 880, no divergence. Predictive intervals are conservative (coverage 0.93–1.00 for a nominal 0.90).</p>
-
-    <figure>
-      <img src="figures/effective_rank.svg" alt="Effective rank of the JEPA embedding over training epochs for three seeds">
-      <figcaption>Effective rank of ŝ on the validation block during training. With a covariance weight of 1 the embedding partly collapsed (rank ≈ 2.5); a weight of 10 brings it to 4–5 out of 8.</figcaption>
-    </figure>
-
-    <h3>What we learned</h3>
-    <div class="takeaway">
-      <p><strong>The chain works end to end</strong>, and censoring is handled consistently in the likelihood, coverage and predictive density.</p>
-      <p><strong>But much of the JEPA gain comes from privileged channels.</strong> The target view contained the hair concentration time series, whose final value <em>is</em> the label. Without internal concentrations (ablation), JEPA falls back to the level of MIND buffers and becomes seed-dependent. In this prototype, nothing yet shows that JEPA learns exposure from movement alone better than buffers.</p>
-      <p><em>Update: block cross-validation does not confirm that the gain came from the leak; see <a href="#e-2026-12-03-cv">the next entry</a>.</em></p>
+  <!-- Graphique 4 -->
+  <div class="result-block">
+    <h3>4. Obtenir des intervalles d'incertitude honnêtes</h3>
+    <p>Bien classer les animaux ne suffit pas si les marges d'erreur sont fausses. Une première version de la tête par substance reposait sur un ajustement ponctuel (le jeu de paramètres jugé le plus probable, appelé MAP). Avec une soixantaine de paramètres estimés à partir de 50 mesures en partie censurées, cet ajustement sous-estime fortement le bruit : ses intervalles à 90 % ne contiennent la vraie valeur que 39 % du temps. Réajuster exactement le même modèle de façon entièrement bayésienne par échantillonnage MCMC dans Stan — c'est-à-dire en faisant la moyenne sur tous les paramètres compatibles avec les données — corrige immédiatement ce défaut sans changer le classement.</p>
+    <div class="chart-card">
+      <div class="chart-header">
+        <div class="chart-title">Couverture réelle des intervalles annoncés à 90 % (usage régional seul)</div>
+      </div>
+      <div id="legend-cal" class="chart-legend"></div>
+      <div id="chart-cal" class="chart-svg-wrap"></div>
+      <p class="chart-note">Part des animaux du bloc caché dont la vraie concentration tombe dans l'intervalle à 90 % (<code>RESULTS.md</code>, section 16). La densité prédictive logarithmique à N = 50 confirme l'écart : −1,92 pour la tête Stan contre −13,1 pour l'ajustement ponctuel MAP et −2,50 pour le CNN. En faisant varier l'a priori sur l'écart entre substances d'un facteur 8 (de 0,25 à 2), le classement reste à 0,67 et la couverture entre 93 et 94 % (section 17).</p>
     </div>
-    <p>Other caveats: the supervised CNN used 7.5 times more labels than Stan; there is a single test block and three seeds, so differences of 0.05 in Spearman are within seed-to-seed variability; and the 128 m patch and the 500 m buffers do not see the same extent of landscape.</p>
+    <p class="takeaway"><strong>À retenir :</strong> à faible effectif, l'ajustement bayésien complet (Stan) est indispensable pour des intervalles fiables (93 % de couverture à N = 50, contre 39 % pour l'ajustement ponctuel et 84 % pour le CNN).</p>
+  </div>
 
-    <h3>Next steps</h3>
-    <ul>
-      <li>Leave-one-block-out cross-validation (8 folds) for MIND, JEPA (with and without privileged channels) and the CNN.</li>
-      <li>An “honest” target view by default: movement, habitat and external deposit only.</li>
-      <li>Supervised CNN with the same label budget (200 individuals).</li>
-      <li>Multi-scale patch (e.g. 512 m at 4 m/pixel), or MIND restricted to 20 and 100 m, to compare at equal extent.</li>
-    </ul>
-  </article>
+  <!-- Graphique 5 -->
+  <div class="result-block">
+    <h3>5. Panel multi-substances, molécules inédites et seconde espèce</h3>
+    <p>Dans une configuration distincte (section 13), chaque individu dispose d'un panel complet de 6 (ou 12) substances dosées dans ses poils, sans carte de pesticides ni trajectoire simulée. Le modèle à deux encodeurs et le CNN multi-sorties doivent apprendre les liens entre cultures et substances uniquement à partir de la carte des cultures et des panels mesurés. Nous avons aussi testé ce qui se passe lorsqu'on demande au modèle de prédire une substance jamais vue pendant l'entraînement.</p>
+    <div class="chart-card">
+      <div class="chart-header">
+        <div class="chart-title">Modèle à deux encodeurs sur un panel de poils (6 vs 12 substances)</div>
+      </div>
+      <div id="legend-twoenc" class="chart-legend"></div>
+      <div class="chart-grid">
+        <div id="chart-te-6" class="chart-svg-wrap"></div>
+        <div id="chart-te-12" class="chart-svg-wrap"></div>
+      </div>
+      <p class="chart-note">Moyenne ± écart-type sur 8 blocs pour 6 substances, et sur 7 blocs pour 12 substances (un pli ayant dépassé la limite de temps de calcul ; <code>RESULTS.md</code>, section 13). Attention : ici N compte des individus portant chacun 6 ou 12 mesures, ce qui n'est pas directement comparable au N des graphiques précédents.</p>
+    </div>
+    <p class="takeaway"><strong>À retenir :</strong> l'encodeur de poils aide surtout à petit effectif (N = 50) puis plafonne avec 12 substances ; surtout, une substance totalement absente de l'entraînement n'est pas prédite (rang de 0,11 à 0,33), car ses propriétés chimiques seules ne disent pas sur quelle culture elle est épandue.</p>
+
+    <p>Ce même cadre a permis un premier test avec une seconde espèce simulée, la musaraigne musette (<em>Crocidura russula</em>), représentée de façon illustrative par le même modèle de mouvement avec un domaine vital réduit et une ingestion plus forte. Entraîné sur le mulot et appliqué à la musaraigne sans mesure de cette dernière, le classement se transfère presque intact (0,86 contre 0,86 avec le CNN, 0,85 contre 0,86 avec les deux encodeurs), mais le niveau moyen est décalé (l'erreur augmente de 0,3 à 0,4 et la couverture à 90 % chute entre 79 et 86 %). Quelques mesures sur l'espèce cible resteraient nécessaires pour recaler le niveau.</p>
+  </div>
+
+  <!-- Sensibilité aux facteurs de mesure -->
+  <div class="result-block">
+    <h3>6. Effet du bruit analytique, de la censure et des paramètres biologiques</h3>
+    <p>Un plan d'expérience faisant varier un facteur à la fois (section 4 de <code>RESULTS.md</code>) montre un résultat frappant dans ce simulateur : modifier le bruit de mesure (écart-type de 0,10 à 0,50), faire passer le taux de censure de 10 % à 50 %, ou changer fortement la vitesse d'élimination et le renouvellement du poil laisse le classement des animaux pratiquement inchangé (le GLM MIND reste entre 0,53 et 0,54 ; l'oracle d'exposition reste à 0,91). Seules la qualité de la carte de dépôt (le GLM MIND passe de 0,59 sans biais à 0,42 avec fort biais) et la variabilité biologique entre individus (oracle de 0,94 à 0,86) déplacent nettement les scores. De plus, la différence entre deux paysages simulés avec les mêmes réglages (0,46 contre 0,61 pour le GLM MIND) dépasse celle de tous les facteurs de mesure.</p>
+    <p>L'explication tient à l'amplitude des concentrations simulées : au sein d'une même substance, les valeurs dans le poil s'étalent sur 3,2 à 3,8 ordres de grandeur, presque entièrement tirés par l'exposition externe. Face à un tel écart, le bruit analytique et la censure pèsent peu. C'est aussi l'une des principales limites du simulateur actuel : cette amplitude devra être confrontée à de vraies données avant de transposer ces conclusions au terrain.</p>
+  </div>
+</section>
+
+<!-- 6. CE QU'ON RETIENT -->
+<section id="bilan">
+  <h2>Ce qu'on retient : acquis et limites du prototype</h2>
+  <div class="two-col">
+    <div>
+      <h3>Ce que les simulations établissent</h3>
+      <p>La chaîne complète fonctionne de bout en bout, de la carte au mètre près jusqu'aux intervalles prédictifs bayésiens tenant compte des mesures censurées. Le facteur qui détermine avant tout la qualité des prédictions n'est pas l'architecture du modèle, mais l'information agricole disponible : savoir quelles parcelles sont traitées et par quelle exploitation pèse bien plus lourd que le raffinement des dates ou la désagrégation de ventes communales.</p>
+      <p>Quand les animaux mesurés sont peu nombreux (50 à 200 individus), le pré-entraînement auto-supervisé (JEPA) associé à une tête bayésienne sous Stan se montre particulièrement économe en données et produit des intervalles bien calibrés. À partir de 800 à 1 500 animaux mesurés, un réseau convolutif supervisé rattrape puis dépasse cette approche. Les modèles de type JEPA atteignent leur plateau dès 200 individus : des mesures supplémentaires servent alors surtout à resserrer les marges d'erreur.</p>
+    </div>
+    <div>
+      <h3>Ce qui ne marche pas encore et limites</h3>
+      <p>Toutes les données sont synthétiques. L'étalement des expositions externes dans le simulateur est probablement trop large ; tant qu'il n'est pas calibré sur des mesures réelles, le faible effet du bruit analytique et de la censure ne peut pas être généralisé. De même, une mesure unique de poil au bout de 30 jours ne renseigne pas sur les vitesses d'élimination ou de renouvellement du poil, qui exigent des données cinétiques dédiées.</p>
+      <p>Côté apprentissage, aucune cible unique du JEPA n'est optimale à la fois quand la carte est exacte et quand elle est seulement régionale ; choisir la bonne cible sans étiquettes reste un problème ouvert. Une substance jamais rencontrée pendant l'entraînement n'est pas prédite si on ne décrit que ses propriétés chimiques, sans ses usages agricoles autorisés. Enfin, le mouvement reste simplifié (pas de changement de nid), la seconde espèce n'est qu'illustrative, et les erreurs des cartes de l'analyste restent des dégradations stylisées par rapport aux registres réels.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 7. PISTES -->
+<section id="pistes">
+  <h2>Pistes pour la suite</h2>
+  <p>Les prochaines étapes envisagées à partir de ce bilan (<a href="https://github.com/Qonfluens/expo-impregnation-jepa/blob/main/NEXT.md">feuille de route détaillée en anglais</a>) s'organisent autour de quatre axes concrets.</p>
+  <ol class="steps-list">
+    <li><strong>Unifier la cible et la tête du JEPA.</strong> Construire une cible unique conservant à la fois le dépôt propre à la substance et les empreintes par culture (par exemple sur un espace latent scindé ou élargi à 16 dimensions), tester les scénarios d'exploitations agricoles avec cette variante, et concevoir une règle sans étiquette ou un a priori régularisé qui bascule automatiquement entre pente commune et pentes par substance.</li>
+    <li><strong>Décrire les substances par leurs usages autorisés.</strong> Dans le modèle à deux encodeurs, ajouter aux propriétés chimiques la liste publique des cultures autorisées et le nombre d'applications, afin de rendre possible la prédiction d'une substance absente de l'entraînement. Étudier aussi une capacité plus large pour éviter le plafonnement observé à 12 substances.</li>
+    <li><strong>Rendre les entrées agricoles et écologiques plus réalistes.</strong> Exploiter l'incertitude (dispersion) des 16 tirages de désagrégation plutôt que leur seule moyenne, introduire plusieurs années, des communes de taille réaliste et des pratiques liées au type d'exploitation. Remplacer le seuil de détection relatif par une limite analytique fixe. Intégrer l'espèce dans la chaîne JEPA et tester des espèces qui diffèrent vraiment par leur rythme d'activité ou leur habitat.</li>
+    <li><strong>Confronter le prototype à des paysages et trajectoires plus réalistes.</strong> Rejouer de vraies trajectoires issues de MULOT (Qonfluens, manuscrit en préparation) et des paysages réels dans la même validation croisée par blocs, puis calibrer l'amplitude des expositions externes sur des observations de terrain avant de reprendre les études de sensibilité sur le bruit et la censure.</li>
+  </ol>
 </section>
 
 </main>
 
-<footer>
-  <div class="wrap">
-    <a href="https://github.com/Qonfluens/expo-impregnation-jepa">github.com/Qonfluens/expo-impregnation-jepa</a> · Research prototype by <a href="https://github.com/Qonfluens">Qonfluens</a> · Simulated data only.
-    Figures: <code>tools/make_site_figures.py</code>, <code>tools/make_site_figures_jepa.py</code>.
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <p>
+      <a href="https://github.com/Qonfluens/expo-impregnation-jepa">Dépôt GitHub</a> ·
+      <a href="https://github.com/Qonfluens/expo-impregnation-jepa/blob/main/LICENSE">Licence</a> ·
+      Prototype de recherche par <a href="https://github.com/Qonfluens">Qonfluens</a> ·
+      Données entièrement simulées.
+    </p>
+    <p class="footer-tech">
+      Détails techniques (en anglais) :
+      <a href="https://github.com/Qonfluens/expo-impregnation-jepa/blob/main/learn/RESULTS.md">RESULTS.md</a> ·
+      <a href="https://github.com/Qonfluens/expo-impregnation-jepa/blob/main/learn/MODELS.md">MODELS.md</a> ·
+      <a href="https://github.com/Qonfluens/expo-impregnation-jepa/blob/main/NEXT.md">NEXT.md</a>
+    </p>
   </div>
 </footer>
+
+
+<script>
+(() => {
+  /* =========================================================================
+     DONNÉES DES GRAPHIQUES
+     Chaque série est issue telle quelle des fichiers du dépôt (source citée).
+     ========================================================================= */
+  const DATA = {
+    palette: {
+      mind:      { label: 'GLM MIND (tampons)', color: '#0072B2', shape: 'circle' },
+      jepa:      { label: 'JEPA (cible carte analyste)', color: '#D55E00', shape: 'square' },
+      jepaCrops: { label: 'JEPA cible cultures + pentes/substance (Stan)', color: '#009E73', shape: 'triangle' },
+      jepaMap:   { label: 'JEPA cible cultures (ajustement ponctuel MAP)', color: '#AA3377', shape: 'square' },
+      cnn:       { label: 'CNN supervisé', color: '#CC8800', shape: 'diamond' },
+      twoEnc:    { label: 'Modèle à deux encodeurs', color: '#332288', shape: 'triangle' },
+      oracle:    { label: 'Oracle (plafond théorique)', color: '#2B2B2B', shape: 'line' }
+    },
+
+    // Source : learn/outputs_benchmark.csv, lignes 2 à 97 (groupe "Crop-level practice", 8 blocs).
+    // Valeurs : spearman_within_substance_mean (m) et sd_over_folds (sd).
+    cropScenarios: [
+      {
+        label: 'Calendrier exact',
+        oracle: 0.9217, // CSV L17, L21, L25
+        50:   { mind: { m: 0.6424, sd: 0.0684 }, jepa: { m: 0.8258, sd: 0.0528 }, cnn: { m: 0.7027, sd: 0.0939 } }, // CSV L14-L16
+        200:  { mind: { m: 0.7630, sd: 0.0370 }, jepa: { m: 0.8433, sd: 0.0385 }, cnn: { m: 0.8196, sd: 0.0545 } }, // CSV L18-L20
+        1500: { mind: { m: 0.7985, sd: 0.0401 }, jepa: { m: 0.8476, sd: 0.0370 }, cnn: { m: 0.8809, sd: 0.0265 } }  // CSV L22-L24
+      },
+      {
+        label: 'Dates inconnues (saison)',
+        oracle: 0.9217, // CSV L29, L33, L37
+        50:   { mind: { m: 0.6902, sd: 0.0609 }, jepa: { m: 0.8090, sd: 0.0427 }, cnn: { m: 0.7491, sd: 0.0730 } }, // CSV L26-L28
+        200:  { mind: { m: 0.7973, sd: 0.0218 }, jepa: { m: 0.8300, sd: 0.0370 }, cnn: { m: 0.8408, sd: 0.0370 } }, // CSV L30-L32
+        1500: { mind: { m: 0.8153, sd: 0.0344 }, jepa: { m: 0.8311, sd: 0.0390 }, cnn: { m: 0.8846, sd: 0.0251 } }  // CSV L34-L36
+      },
+      {
+        label: 'Erreur de date (± 10 j)',
+        oracle: 0.9217, // CSV L41, L45, L49
+        50:   { mind: { m: 0.6375, sd: 0.0705 }, jepa: { m: 0.7741, sd: 0.0609 }, cnn: { m: 0.6934, sd: 0.0792 } }, // CSV L38-L40
+        200:  { mind: { m: 0.7553, sd: 0.0315 }, jepa: { m: 0.8029, sd: 0.0454 }, cnn: { m: 0.7688, sd: 0.0582 } }, // CSV L42-L44
+        1500: { mind: { m: 0.7920, sd: 0.0348 }, jepa: { m: 0.8060, sd: 0.0432 }, cnn: { m: 0.8543, sd: 0.0362 } }  // CSV L46-L48
+      },
+      {
+        label: 'Erreur de dose (× 2,7)',
+        oracle: 0.9217, // CSV L53, L57, L61
+        50:   { mind: { m: 0.5903, sd: 0.0719 }, jepa: { m: 0.7643, sd: 0.0688 }, cnn: { m: 0.6064, sd: 0.1559 } }, // CSV L50-L52
+        200:  { mind: { m: 0.7282, sd: 0.0464 }, jepa: { m: 0.7923, sd: 0.0622 }, cnn: { m: 0.7543, sd: 0.0660 } }, // CSV L54-L56
+        1500: { mind: { m: 0.7576, sd: 0.0554 }, jepa: { m: 0.8023, sd: 0.0554 }, cnn: { m: 0.8464, sd: 0.0405 } }  // CSV L58-L60
+      },
+      {
+        label: 'Dégradations combinées',
+        oracle: 0.9217, // CSV L89, L93, L97
+        50:   { mind: { m: 0.5346, sd: 0.0624 }, jepa: { m: 0.6997, sd: 0.1040 }, cnn: { m: 0.6376, sd: 0.0935 } }, // CSV L86-L88
+        200:  { mind: { m: 0.6684, sd: 0.0523 }, jepa: { m: 0.7296, sd: 0.0942 }, cnn: { m: 0.6847, sd: 0.0788 } }, // CSV L90-L92
+        1500: { mind: { m: 0.7126, sd: 0.0676 }, jepa: { m: 0.7382, sd: 0.0748 }, cnn: { m: 0.7770, sd: 0.0658 } }  // CSV L94-L96
+      },
+      {
+        label: '30 % parcelles manquantes',
+        oracle: 0.9217, // CSV L65, L69, L73
+        50:   { mind: { m: 0.5054, sd: 0.0796 }, jepa: { m: 0.5412, sd: 0.0843 }, cnn: { m: 0.5141, sd: 0.1378 } }, // CSV L62-L64
+        200:  { mind: { m: 0.6181, sd: 0.0530 }, jepa: { m: 0.5970, sd: 0.0961 }, cnn: { m: 0.5944, sd: 0.0618 } }, // CSV L66-L68
+        1500: { mind: { m: 0.6512, sd: 0.0740 }, jepa: { m: 0.6025, sd: 0.1009 }, cnn: { m: 0.7369, sd: 0.0811 } }  // CSV L70-L72
+      },
+      {
+        label: 'Usage régional seul',
+        oracle: 0.9217, // CSV L77, L81, L85
+        50:   { mind: { m: 0.3654, sd: 0.1138 }, jepa: { m: 0.3494, sd: 0.1696 }, cnn: { m: 0.5400, sd: 0.0930 } }, // CSV L74-L76
+        200:  { mind: { m: 0.4766, sd: 0.0673 }, jepa: { m: 0.4119, sd: 0.1433 }, cnn: { m: 0.7146, sd: 0.0507 } }, // CSV L78-L80
+        1500: { mind: { m: 0.5049, sd: 0.0748 }, jepa: { m: 0.4304, sd: 0.1327 }, cnn: { m: 0.8595, sd: 0.0250 } }  // CSV L82-L84
+      },
+      {
+        label: 'Aucune carte de substance',
+        oracle: 0.9217, // CSV L5, L9, L13
+        50:   { mind: { m: 0.3845, sd: 0.1259 }, jepa: { m: 0.3900, sd: 0.1782 }, cnn: { m: 0.3484, sd: 0.2190 } }, // CSV L2-L4
+        200:  { mind: { m: 0.4884, sd: 0.0685 }, jepa: { m: 0.4710, sd: 0.1024 }, cnn: { m: 0.4320, sd: 0.1061 } }, // CSV L6-L8
+        1500: { mind: { m: 0.5015, sd: 0.0770 }, jepa: { m: 0.4961, sd: 0.1003 }, cnn: { m: 0.6497, sd: 0.1477 } }  // CSV L10-L12
+      }
+    ],
+
+    // Source : learn/outputs_benchmark.csv, lignes 98 à 169 (groupe "Farm-level practice", 8 blocs).
+    farmScenarios: [
+      {
+        label: 'Vraie pratique / parcelle',
+        oracle: 0.8095, // CSV L161, L165, L169
+        50:   { mind: { m: 0.5947, sd: 0.1181 }, jepa: { m: 0.6915, sd: 0.0956 }, cnn: { m: 0.5590, sd: 0.1263 } }, // CSV L158-L160
+        200:  { mind: { m: 0.6896, sd: 0.0402 }, jepa: { m: 0.7185, sd: 0.0699 }, cnn: { m: 0.6969, sd: 0.0728 } }, // CSV L162-L164
+        1500: { mind: { m: 0.7144, sd: 0.0478 }, jepa: { m: 0.7171, sd: 0.0693 }, cnn: { m: 0.7565, sd: 0.0534 } }  // CSV L166-L168
+      },
+      {
+        label: 'Fermes compactes (ventes) *',
+        oracle: 0.8073, // CSV L149, L153, L157
+        50:   { mind: { m: 0.3136, sd: 0.0725 }, jepa: { m: 0.4404, sd: 0.0896 }, cnn: { m: 0.3502, sd: 0.1069 } }, // CSV L146-L148
+        200:  { mind: { m: 0.4610, sd: 0.1139 }, jepa: { m: 0.4836, sd: 0.0796 }, cnn: { m: 0.4394, sd: 0.0979 } }, // CSV L150-L152
+        1500: { mind: { m: 0.4823, sd: 0.1150 }, jepa: { m: 0.4914, sd: 0.0749 }, cnn: { m: 0.5080, sd: 0.0724 } }  // CSV L154-L156
+      },
+      {
+        label: 'Communes 3 km² (ventes) *',
+        oracle: 0.8210, // CSV L137, L141, L145
+        50:   { mind: { m: 0.3545, sd: 0.1316 }, jepa: { m: 0.4374, sd: 0.0591 }, cnn: { m: 0.3615, sd: 0.1513 } }, // CSV L134-L136
+        200:  { mind: { m: 0.4488, sd: 0.0850 }, jepa: { m: 0.4754, sd: 0.0597 }, cnn: { m: 0.4700, sd: 0.0831 } }, // CSV L138-L140
+        1500: { mind: { m: 0.4852, sd: 0.0832 }, jepa: { m: 0.4918, sd: 0.0712 }, cnn: { m: 0.4894, sd: 0.0978 } }  // CSV L142-L144
+      },
+      {
+        label: 'Ventes communales (1 km²)',
+        oracle: 0.8095, // CSV L125, L129, L133
+        50:   { mind: { m: 0.2916, sd: 0.1153 }, jepa: { m: 0.4046, sd: 0.1205 }, cnn: { m: 0.2999, sd: 0.1842 } }, // CSV L122-L124
+        200:  { mind: { m: 0.4073, sd: 0.0810 }, jepa: { m: 0.4396, sd: 0.0817 }, cnn: { m: 0.3965, sd: 0.1057 } }, // CSV L126-L128
+        1500: { mind: { m: 0.4466, sd: 0.0862 }, jepa: { m: 0.4513, sd: 0.0640 }, cnn: { m: 0.4387, sd: 0.0929 } }  // CSV L130-L132
+      },
+      {
+        label: 'Calendrier par culture',
+        oracle: 0.8095, // CSV L113, L117, L121
+        50:   { mind: { m: 0.2683, sd: 0.1132 }, jepa: { m: 0.3982, sd: 0.1086 }, cnn: { m: 0.2890, sd: 0.0988 } }, // CSV L110-L112
+        200:  { mind: { m: 0.3911, sd: 0.0975 }, jepa: { m: 0.4350, sd: 0.1067 }, cnn: { m: 0.3684, sd: 0.1531 } }, // CSV L114-L116
+        1500: { mind: { m: 0.4466, sd: 0.0875 }, jepa: { m: 0.4531, sd: 0.0777 }, cnn: { m: 0.4445, sd: 0.0962 } }  // CSV L118-L120
+      },
+      {
+        label: 'Aucune carte de substance',
+        oracle: 0.8095, // CSV L101, L105, L109
+        50:   { mind: { m: 0.1645, sd: 0.1281 }, jepa: { m: 0.1279, sd: 0.1572 }, cnn: { m: 0.0755, sd: 0.1856 } }, // CSV L98-L100
+        200:  { mind: { m: 0.2315, sd: 0.1360 }, jepa: { m: 0.1940, sd: 0.1275 }, cnn: { m: 0.1782, sd: 0.1424 } }, // CSV L102-L104
+        1500: { mind: { m: 0.2923, sd: 0.1087 }, jepa: { m: 0.2624, sd: 0.1060 }, cnn: { m: 0.3057, sd: 0.1368 } }  // CSV L106-L108
+      }
+    ],
+
+    // Source : learn/RESULTS.md, sections 15, 16 et 17(b) (jc-region et jc-exact, moyenne sur 8 blocs).
+    budgetPairing: {
+      budgets: ['50', '200', '1 500'],
+      oracle: 0.92, // RESULTS.md §2, §8
+      regional: [
+        { key: 'jepaCrops', values: [0.67, 0.83, 0.87] }, // RESULTS.md §16 & §17(b) : Stan, per-substance slopes (crops)
+        { key: 'cnn',       values: [0.47, 0.76, 0.88] }, // RESULTS.md §15 & §16 : CNN (avec canaux cultures)
+        { key: 'mind',      values: [0.38, 0.49, 0.50] }, // RESULTS.md §15 : MIND buffers
+        { key: 'jepa',      values: [0.35, 0.40, 0.43] }  // RESULTS.md §17(b) : honest, common slope (Stan)
+      ],
+      exact: [
+        { key: 'jepa',      values: [0.83, 0.84, 0.85] }, // RESULTS.md §17(b) : honest, common slope (Stan)
+        { key: 'jepaCrops', values: [0.71, 0.84, 0.87] }, // RESULTS.md §16 & §17(b) : Stan, per-substance slopes (crops)
+        { key: 'cnn',       values: [0.70, 0.79, 0.89] }  // RESULTS.md §15 & §16 : CNN (avec canaux cultures)
+      ]
+    },
+
+    // Source : learn/RESULTS.md, section 16, tableau "Regional use only (jc-region)".
+    // Couverture des intervalles à 90 % et densité prédictive logarithmique moyenne (lpd).
+    calibration: {
+      budgets: ['N = 50', 'N = 200', 'N = 1 500'],
+      nominal: 0.90,
+      series: [
+        { key: 'jepaCrops', cov: [0.93, 0.93, 0.92], lpd: [-1.92, -1.58, -1.46] }, // RESULTS.md §16 : Stan, per-substance slopes
+        { key: 'jepaMap',   cov: [0.39, 0.82, 0.90], lpd: [-13.1, -1.67, -1.46] }, // RESULTS.md §16 : MAP, per-substance slopes
+        { key: 'cnn',       cov: [0.84, 0.90, 0.96], lpd: [-2.50, -1.91, -1.35] }  // RESULTS.md §16 : CNN (reference)
+      ]
+    },
+
+    // Source : learn/RESULTS.md, section 13, tableaux "One species (wood mouse)" (8 blocs) et "Twelve substances" (7 blocs).
+    twoEncoders: {
+      xLabels: ['50', '200', '800', '1 500', 'Inédite'],
+      sub6: [
+        { key: 'twoEnc', pts: [{ m: 0.74, sd: 0.09 }, { m: 0.85, sd: 0.04 }, { m: 0.89, sd: 0.03 }, { m: 0.90, sd: 0.03 }, { m: 0.33, sd: 0.09 }] }, // RESULTS.md §13, table 1
+        { key: 'cnn',    pts: [{ m: 0.67, sd: 0.11 }, { m: 0.87, sd: 0.03 }, { m: 0.91, sd: 0.02 }, { m: 0.91, sd: 0.03 }, { m: 0.30, sd: 0.07 }] }, // RESULTS.md §13, table 1 (Multi-output CNN)
+        { key: 'mind',   pts: [{ m: 0.49, sd: 0.06 }, { m: 0.58, sd: 0.05 }, { m: 0.60, sd: 0.05 }, { m: 0.60, sd: 0.05 }, null] }                   // RESULTS.md §13, table 1
+      ],
+      sub12: [
+        { key: 'twoEnc', pts: [{ m: 0.59, sd: 0.11 }, { m: 0.74, sd: 0.05 }, { m: 0.77, sd: 0.04 }, { m: 0.77, sd: 0.04 }, { m: 0.19, sd: 0.09 }] }, // RESULTS.md §13, table 2
+        { key: 'cnn',    pts: [{ m: 0.47, sd: 0.05 }, { m: 0.75, sd: 0.06 }, { m: 0.84, sd: 0.04 }, { m: 0.86, sd: 0.04 }, { m: 0.11, sd: 0.13 }] }, // RESULTS.md §13, table 2 (Multi-output CNN)
+        { key: 'mind',   pts: [{ m: 0.26, sd: 0.05 }, { m: 0.34, sd: 0.07 }, { m: 0.37, sd: 0.07 }, { m: 0.38, sd: 0.07 }, null] }                   // RESULTS.md §13, table 2
+      ]
+    }
+  };
+
+  /* =========================================================================
+     FONCTIONS DE RENDU SVG SANS DÉPENDANCE
+     ========================================================================= */
+  const NS = 'http://www.w3.org/2000/svg';
+  const fmt = (v, d = 2) => v.toFixed(d).replace('.', ',');
+
+  function el(tag, attrs = {}, parent = null) {
+    const node = document.createElementNS(NS, tag);
+    for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+    if (parent) parent.appendChild(node);
+    return node;
+  }
+
+  function addTitle(parent, text) {
+    const t = el('title', {}, parent);
+    t.textContent = text;
+  }
+
+  function drawMarker(parent, shape, x, y, r, color) {
+    if (shape === 'square') {
+      return el('rect', { x: x - r, y: y - r, width: r * 2, height: r * 2, fill: color, stroke: '#fff', 'stroke-width': 1.2 }, parent);
+    }
+    if (shape === 'diamond') {
+      const pts = `${x},${y - r - 1} ${x + r + 1},${y} ${x},${y + r + 1} ${x - r - 1},${y}`;
+      return el('polygon', { points: pts, fill: color, stroke: '#fff', 'stroke-width': 1.2 }, parent);
+    }
+    if (shape === 'triangle') {
+      const pts = `${x},${y - r - 1.2} ${x + r + 1.1},${y + r} ${x - r - 1.1},${y + r}`;
+      return el('polygon', { points: pts, fill: color, stroke: '#fff', 'stroke-width': 1.2 }, parent);
+    }
+    return el('circle', { cx: x, cy: y, r: r, fill: color, stroke: '#fff', 'stroke-width': 1.2 }, parent);
+  }
+
+  function renderLegend(containerId, items) {
+    const box = document.getElementById(containerId);
+    if (!box) return;
+    box.innerHTML = '';
+    items.forEach(item => {
+      const p = DATA.palette[item.key];
+      const span = document.createElement('span');
+      span.className = 'legend-item';
+      const svg = el('svg', { width: 18, height: 14, viewBox: '0 0 18 14', 'aria-hidden': 'true' });
+      if (p.shape === 'line') {
+        el('line', { x1: 1, y1: 7, x2: 17, y2: 7, stroke: p.color, 'stroke-width': 2, 'stroke-dasharray': '4,3' }, svg);
+      } else {
+        drawMarker(svg, p.shape, 9, 7, 4.5, p.color);
+      }
+      span.appendChild(svg);
+      const txt = document.createTextNode(item.label || p.label);
+      span.appendChild(txt);
+      box.appendChild(span);
+    });
+  }
+
+  /* 1 & 2. Dot-plot horizontal avec barres d'écart-type */
+  function renderScenarioChart(containerId, rows, budget, singleOracle) {
+    const container = document.getElementById(containerId);
+    if (!container) return;
+    container.innerHTML = '';
+
+    const W = 760, padL = 218, padR = 26, padT = 22, padB = 46, rowH = 44;
+    const H = padT + rows.length * rowH + padB;
+    const plotW = W - padL - padR;
+    const xOf = v => padL + Math.max(0, Math.min(1, v)) * plotW;
+
+    const svg = el('svg', {
+      viewBox: `0 0 ${W} ${H}`,
+      role: 'img',
+      'aria-label': `Corrélation de rang à substance égale à N = ${budget} animaux mesurés`
+    }, container);
+
+    // Grille verticale
+    [0, 0.2, 0.4, 0.6, 0.8, 1.0].forEach(t => {
+      const x = xOf(t);
+      el('line', { x1: x, y1: padT, x2: x, y2: H - padB, stroke: '#e5e7eb', 'stroke-width': 1 }, svg);
+      const lb = el('text', { x, y: H - padB + 17, 'text-anchor': 'middle', class: 'svg-tick' }, svg);
+      lb.textContent = fmt(t, 1);
+    });
+
+    const ax = el('text', { x: padL + plotW / 2, y: H - 8, 'text-anchor': 'middle', class: 'svg-axis' }, svg);
+    ax.textContent = 'Corrélation de rang à substance égale (0 = hasard, 1 = classement parfait)';
+
+    // Bandes de fond + libellés
+    rows.forEach((row, i) => {
+      const y0 = padT + i * rowH;
+      if (i % 2 === 0) {
+        el('rect', { x: 0, y: y0, width: W, height: rowH, fill: '#f8f9fa' }, svg);
+      }
+      const lb = el('text', { x: padL - 12, y: y0 + rowH / 2 + 4, 'text-anchor': 'end', class: 'svg-row-label' }, svg);
+      lb.textContent = row.label;
+    });
+
+    // Oracle global (ligne verticale) ou par ligne
+    if (singleOracle) {
+      const ox = xOf(rows[0].oracle);
+      const og = el('g', {}, svg);
+      el('line', { x1: ox, y1: padT - 4, x2: ox, y2: H - padB, stroke: DATA.palette.oracle.color, 'stroke-width': 1.6, 'stroke-dasharray': '5,4' }, og);
+      const olb = el('text', { x: ox - 5, y: padT - 8, 'text-anchor': 'end', class: 'svg-oracle' }, og);
+      olb.textContent = `Oracle : ${fmt(rows[0].oracle)}`;
+      addTitle(og, `Oracle d'exposition externe : ${fmt(rows[0].oracle)} (plafond théorique)`);
+    }
+
+    // Points + moustaches
+    const models = ['mind', 'jepa', 'cnn'];
+    const offsets = { mind: -10, jepa: 0, cnn: 10 };
+
+    rows.forEach((row, i) => {
+      const cy = padT + i * rowH + rowH / 2;
+      if (!singleOracle) {
+        const ox = xOf(row.oracle);
+        const og = el('g', {}, svg);
+        el('line', { x1: ox, y1: cy - 15, x2: ox, y2: cy + 15, stroke: DATA.palette.oracle.color, 'stroke-width': 2.2 }, og);
+        addTitle(og, `${row.label} — Oracle : ${fmt(row.oracle)}`);
+      }
+      models.forEach(mk => {
+        const d = row[budget][mk];
+        const y = cy + offsets[mk];
+        const color = DATA.palette[mk].color;
+        const g = el('g', { class: 'svg-pt' }, svg);
+        el('line', {
+          x1: xOf(d.m - d.sd), y1: y,
+          x2: xOf(d.m + d.sd), y2: y,
+          stroke: color, 'stroke-width': 2, opacity: 0.72
+        }, g);
+        drawMarker(g, DATA.palette[mk].shape, xOf(d.m), y, 4.6, color);
+        addTitle(g, `${row.label} — ${DATA.palette[mk].label} (N = ${budget}) : ${fmt(d.m)} (± ${fmt(d.sd)} sur 8 blocs)`);
+      });
+    });
+  }
+
+  /* 3. Graphique en courbes (effet du nombre d'animaux mesurés) */
+  function renderLinePanel(containerId, title, xLabels, series, oracleVal, options = {}) {
+    const container = document.getElementById(containerId);
+    if (!container) return;
+    container.innerHTML = '';
+
+    const W = 390, H = 290, padL = 48, padR = 20, padT = 34, padB = 48;
+    const plotW = W - padL - padR;
+    const plotH = H - padT - padB;
+    const yOf = v => padT + (1 - v) * plotH;
+
+    const hasSep = Boolean(options.separateLast);
+    const xPos = xLabels.map((_, idx) => {
+      if (hasSep) {
+        const positions = [0.06, 0.28, 0.50, 0.72, 0.94];
+        return padL + positions[idx] * plotW;
+      }
+      const positions = [0.10, 0.46, 0.90];
+      return padL + positions[idx] * plotW;
+    });
+
+    const svg = el('svg', {
+      viewBox: `0 0 ${W} ${H}`,
+      role: 'img',
+      'aria-label': title
+    }, container);
+
+    const ttl = el('text', { x: padL, y: 18, class: 'svg-panel-title' }, svg);
+    ttl.textContent = title;
+
+    // Grille horizontale
+    [0, 0.2, 0.4, 0.6, 0.8, 1.0].forEach(t => {
+      const y = yOf(t);
+      el('line', { x1: padL, y1: y, x2: W - padR, y2: y, stroke: '#e5e7eb', 'stroke-width': 1 }, svg);
+      const lb = el('text', { x: padL - 8, y: y + 4, 'text-anchor': 'end', class: 'svg-tick' }, svg);
+      lb.textContent = fmt(t, 1);
+    });
+
+    // Séparateur avant "Inédite"
+    if (hasSep) {
+      const sx = (xPos[3] + xPos[4]) / 2;
+      el('line', { x1: sx, y1: padT, x2: sx, y2: H - padB, stroke: '#cbd5e1', 'stroke-width': 1.2, 'stroke-dasharray': '3,3' }, svg);
+    }
+
+    // Étiquettes X
+    xLabels.forEach((lbl, idx) => {
+      const tx = el('text', { x: xPos[idx], y: H - padB + 18, 'text-anchor': 'middle', class: 'svg-tick' }, svg);
+      tx.textContent = lbl;
+    });
+    const axX = el('text', { x: padL + plotW / 2, y: H - 8, 'text-anchor': 'middle', class: 'svg-axis' }, svg);
+    axX.textContent = options.xAxisLabel || "Nombre d'animaux mesurés (N)";
+
+    const axY = el('text', {
+      x: 14, y: padT + plotH / 2,
+      'text-anchor': 'middle',
+      transform: `rotate(-90 14 ${padT + plotH / 2})`,
+      class: 'svg-axis'
+    }, svg);
+    axY.textContent = 'Corrélation de rang';
+
+    // Oracle horizontal
+    if (oracleVal != null) {
+      const oy = yOf(oracleVal);
+      const og = el('g', {}, svg);
+      el('line', { x1: padL, y1: oy, x2: W - padR, y2: oy, stroke: DATA.palette.oracle.color, 'stroke-width': 1.4, 'stroke-dasharray': '5,4' }, og);
+      const olb = el('text', { x: W - padR, y: oy - 5, 'text-anchor': 'end', class: 'svg-oracle' }, og);
+      olb.textContent = `Oracle : ${fmt(oracleVal)}`;
+      addTitle(og, `Oracle d'exposition externe : ${fmt(oracleVal)}`);
+    }
+
+    // Séries
+    const jitter = options.jitter || series.map(() => 0);
+    series.forEach((s, si) => {
+      const p = DATA.palette[s.key];
+      const rawPts = s.pts || s.values.map(v => ({ m: v, sd: null }));
+      const lineLimit = hasSep ? rawPts.length - 1 : rawPts.length;
+
+      // Segments reliés
+      let dPath = '';
+      for (let i = 0; i < lineLimit; i++) {
+        if (!rawPts[i]) continue;
+        const x = xPos[i] + jitter[si];
+        const y = yOf(rawPts[i].m);
+        dPath += (dPath === '' ? `M${x},${y}` : ` L${x},${y}`);
+      }
+      if (dPath) {
+        el('path', {
+          d: dPath, fill: 'none', stroke: p.color, 'stroke-width': 2.2,
+          'stroke-dasharray': s.key === 'mind' ? '5,3' : 'none'
+        }, svg);
+      }
+
+      // Points + moustaches verticales si sd présent
+      rawPts.forEach((pt, i) => {
+        if (!pt) return;
+        const x = xPos[i] + jitter[si];
+        const y = yOf(pt.m);
+        const g = el('g', { class: 'svg-pt' }, svg);
+        if (pt.sd != null) {
+          el('line', {
+            x1: x, y1: yOf(Math.min(1, pt.m + pt.sd)),
+            x2: x, y2: yOf(Math.max(0, pt.m - pt.sd)),
+            stroke: p.color, 'stroke-width': 1.6, opacity: 0.72
+          }, g);
+        }
+        drawMarker(g, p.shape, x, y, 4.4, p.color);
+        const sdTxt = pt.sd != null ? ` (± ${fmt(pt.sd)})` : '';
+        const lblName = (options.labelOverrides && options.labelOverrides[s.key]) || p.label;
+        const xName = xLabels[i] === 'Inédite' ? 'Substance inédite' : `N = ${xLabels[i]}`;
+        addTitle(g, `${title} — ${lblName} (${xName}) : ${fmt(pt.m)}${sdTxt}`);
+      });
+    });
+  }
+
+  /* 4. Barres groupées (couverture des intervalles à 90 %) */
+  function renderCalibrationChart() {
+    const container = document.getElementById('chart-cal');
+    if (!container) return;
+    container.innerHTML = '';
+
+    const W = 640, H = 285, padL = 54, padR = 24, padT = 26, padB = 48;
+    const plotW = W - padL - padR;
+    const plotH = H - padT - padB;
+    const yOf = v => padT + (1 - v) * plotH;
+
+    const svg = el('svg', {
+      viewBox: `0 0 ${W} ${H}`,
+      role: 'img',
+      'aria-label': 'Couverture réelle des intervalles à 90 pour cent selon la tête statistique'
+    }, container);
+
+    [0, 0.2, 0.4, 0.6, 0.8, 1.0].forEach(t => {
+      const y = yOf(t);
+      el('line', { x1: padL, y1: y, x2: W - padR, y2: y, stroke: '#e5e7eb', 'stroke-width': 1 }, svg);
+      const lb = el('text', { x: padL - 8, y: y + 4, 'text-anchor': 'end', class: 'svg-tick' }, svg);
+      lb.textContent = `${Math.round(t * 100)} %`;
+    });
+
+    const axY = el('text', {
+      x: 15, y: padT + plotH / 2,
+      'text-anchor': 'middle',
+      transform: `rotate(-90 15 ${padT + plotH / 2})`,
+      class: 'svg-axis'
+    }, svg);
+    axY.textContent = 'Couverture de l’intervalle à 90 %';
+
+    const axX = el('text', { x: padL + plotW / 2, y: H - 8, 'text-anchor': 'middle', class: 'svg-axis' }, svg);
+    axX.textContent = "Nombre d'animaux mesurés (usage régional seul)";
+
+    const { budgets, series, nominal } = DATA.calibration;
+    const groupW = plotW / budgets.length;
+    const barW = 36;
+    const gap = 8;
+    const totalW = series.length * barW + (series.length - 1) * gap;
+
+    budgets.forEach((b, bi) => {
+      const gx = padL + bi * groupW + groupW / 2;
+      const glb = el('text', { x: gx, y: H - padB + 18, 'text-anchor': 'middle', class: 'svg-tick' }, svg);
+      glb.textContent = b;
+
+      series.forEach((s, si) => {
+        const val = s.cov[bi];
+        const lpd = s.lpd[bi];
+        const p = DATA.palette[s.key];
+        const bx = gx - totalW / 2 + si * (barW + gap);
+        const by = yOf(val);
+        const bh = H - padB - by;
+        const g = el('g', { class: 'svg-pt' }, svg);
+        el('rect', { x: bx, y: by, width: barW, height: bh, rx: 2, fill: p.color, opacity: 0.9 }, g);
+        const vl = el('text', { x: bx + barW / 2, y: by - 6, 'text-anchor': 'middle', class: 'svg-bar-val' }, g);
+        vl.textContent = `${Math.round(val * 100)} %`;
+        addTitle(g, `${p.label} (${b}) : couverture ${Math.round(val * 100)} %, densité prédictive (lpd) = ${fmt(lpd)}`);
+      });
+    });
+
+    // Ligne nominale à 90 %
+    const ny = yOf(nominal);
+    const ng = el('g', {}, svg);
+    el('line', { x1: padL, y1: ny, x2: W - padR, y2: ny, stroke: DATA.palette.oracle.color, 'stroke-width': 1.8, 'stroke-dasharray': '6,4' }, ng);
+    // The 90 % line is named in the legend; no in-plot label (it overlapped the bar labels).
+    addTitle(ng, 'Couverture attendue pour un intervalle à 90 % bien calibré');
+  }
+
+  /* =========================================================================
+     INITIALISATION ET INTERACTIONS
+     ========================================================================= */
+  renderLegend('legend-crop', [
+    { key: 'mind' }, { key: 'jepa' }, { key: 'cnn' }, { key: 'oracle' }
+  ]);
+  renderScenarioChart('chart-crop', DATA.cropScenarios, 200, true);
+
+  renderLegend('legend-farm', [
+    { key: 'mind' }, { key: 'jepa' }, { key: 'cnn' }, { key: 'oracle' }
+  ]);
+  renderScenarioChart('chart-farm', DATA.farmScenarios, 200, false);
+
+  renderLegend('legend-budget', [
+    { key: 'jepaCrops' },
+    { key: 'jepa', label: 'JEPA cible honnête + pente commune (Stan)' },
+    { key: 'cnn', label: 'CNN supervisé (avec canaux cultures)' },
+    { key: 'mind' },
+    { key: 'oracle' }
+  ]);
+  renderLinePanel(
+    'chart-budget-region',
+    'Usage régional seul (culture inconnue)',
+    DATA.budgetPairing.budgets,
+    DATA.budgetPairing.regional,
+    DATA.budgetPairing.oracle
+  );
+  renderLinePanel(
+    'chart-budget-exact',
+    'Calendrier exact (culture × substance connu)',
+    DATA.budgetPairing.budgets,
+    DATA.budgetPairing.exact,
+    DATA.budgetPairing.oracle
+  );
+
+  renderLegend('legend-cal', [
+    { key: 'jepaCrops' }, { key: 'jepaMap' }, { key: 'cnn' },
+    { key: 'oracle', label: 'Cible théorique (90 %)' }
+  ]);
+  renderCalibrationChart();
+
+  renderLegend('legend-twoenc', [
+    { key: 'twoEnc' },
+    { key: 'cnn', label: 'CNN multi-sorties' },
+    { key: 'mind' }
+  ]);
+  renderLinePanel(
+    'chart-te-6',
+    '6 substances (8 blocs)',
+    DATA.twoEncoders.xLabels,
+    DATA.twoEncoders.sub6,
+    null,
+    {
+      separateLast: true,
+      jitter: [-4, 0, 4],
+      xAxisLabel: "Individus avec panel mesuré (N) · puis substance inédite",
+      labelOverrides: { cnn: 'CNN multi-sorties' }
+    }
+  );
+  renderLinePanel(
+    'chart-te-12',
+    '12 substances (7 blocs)',
+    DATA.twoEncoders.xLabels,
+    DATA.twoEncoders.sub12,
+    null,
+    {
+      separateLast: true,
+      jitter: [-4, 0, 4],
+      xAxisLabel: "Individus avec panel mesuré (N) · puis substance inédite",
+      labelOverrides: { cnn: 'CNN multi-sorties' }
+    }
+  );
+
+  // Boutons de bascule N = 50 / 200 / 1 500
+  document.querySelectorAll('.seg-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const chart = btn.dataset.chart;
+      const n = Number(btn.dataset.n);
+      btn.parentElement.querySelectorAll('.seg-btn').forEach(b => b.classList.remove('is-active'));
+      btn.classList.add('is-active');
+      if (chart === 'crop') renderScenarioChart('chart-crop', DATA.cropScenarios, n, true);
+      if (chart === 'farm') renderScenarioChart('chart-farm', DATA.farmScenarios, n, false);
+    });
+  });
+})();
+</script>
 
 </body>
 </html>

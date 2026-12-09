@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1010 380" width="1010" height="380" font-family="Helvetica, Arial, 'Liberation Sans', sans-serif" role="img">
+<defs><marker id="ah5b5f66" viewBox="0 0 10 10" refX="9.5" refY="5" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0.5 L10,5 L0,9.5 z" fill="#5b5f66"/></marker></defs>
+<rect width="1010" height="380" fill="#ffffff"/>
+<path d="M140.0,172.0 L140.0,246.0" fill="none" stroke="#5b5f66" stroke-width="1.4" marker-end="url(#ah5b5f66)"/>
+<path d="M239.8,258.0 C268.2,258.0 268.2,205.0 296.5,205.0" fill="none" stroke="#5b5f66" stroke-width="1.4" marker-end="url(#ah5b5f66)"/>
+<path d="M239.8,282.0 C270.3,282.0 270.3,320.0 300.8,320.0" fill="none" stroke="#5b5f66" stroke-width="1.4" marker-end="url(#ah5b5f66)"/>
+<path d="M543.5,205.0 C573.5,205.0 573.5,260.0 603.6,260.0" fill="none" stroke="#5b5f66" stroke-width="1.4" marker-end="url(#ah5b5f66)"/>
+<path d="M539.2,320.0 C571.4,320.0 571.4,280.0 603.6,280.0" fill="none" stroke="#5b5f66" stroke-width="1.4" marker-end="url(#ah5b5f66)"/>
+<path d="M726.4,270.0 L758.5,270.0" fill="none" stroke="#5b5f66" stroke-width="1.4" marker-end="url(#ah5b5f66)"/>
+<path d="M725.9,120.0 L868.0,120.0 Q880.0,120.0 880.0,132.0 L880.0,238.5" fill="none" stroke="#5b5f66" stroke-width="1.4" marker-end="url(#ah5b5f66)"/>
+<rect x="40.2" y="246.0" width="199.6" height="48.0" rx="7.0" fill="#d5e5f6" stroke="#2b6cb0" stroke-width="1.3"/>
+<text x="140.0" y="266.5" font-size="13.0" font-weight="600" fill="#1f2328" text-anchor="middle">Réserve d&#x27;entraînement</text>
+<text x="140.0" y="283.5" font-size="11.5" fill="#4a4f57" text-anchor="middle">6 blocs, 1 500 animaux</text>
+<polygon points="278.06418918918916,234.0 561.9358108108108,234.0 525.0325,176.0 314.9675,176.0" fill="#d5e5f6" stroke="#2b6cb0" stroke-width="1.3" stroke-linejoin="round"/>
+<text x="420.0" y="205.5" font-size="13.0" font-weight="600" fill="#1f2328" text-anchor="middle">Pré-entraînement JEPA</text>
+<text x="420.0" y="222.5" font-size="11.5" fill="#4a4f57" text-anchor="middle">toute la réserve, sans mesure</text>
+<rect x="300.8" y="288.5" width="238.4" height="63.0" rx="18.0" fill="#f1f1ef" stroke="#77736b" stroke-width="1.3"/>
+<text x="420.0" y="309.0" font-size="13.0" font-weight="600" fill="#1f2328" text-anchor="middle">Sous-ensembles emboîtés</text>
+<text x="420.0" y="326.0" font-size="11.5" fill="#4a4f57" text-anchor="middle">N = 50, 100, 200, 400, 800, tout</text>
+<text x="420.0" y="341.0" font-size="11.5" fill="#4a4f57" text-anchor="middle">les mêmes pour tous les modèles</text>
+<rect x="603.6" y="246.0" width="122.9" height="48.0" rx="7.0" fill="#fcefcd" stroke="#b7791f" stroke-width="1.3"/>
+<text x="665.0" y="266.5" font-size="13.0" font-weight="600" fill="#1f2328" text-anchor="middle">Ajustement</text>
+<text x="665.0" y="283.5" font-size="11.5" fill="#4a4f57" text-anchor="middle">têtes, GLM, CNN</text>
+<rect x="604.1" y="103.5" width="121.8" height="33.0" rx="16.5" fill="#fadcd3" stroke="#c0392b" stroke-width="1.3"/>
+<text x="665.0" y="124.0" font-size="13.0" font-weight="600" fill="#1f2328" text-anchor="middle">Bloc test k</text>
+<rect x="758.5" y="238.5" width="243.1" height="63.0" rx="7.0" fill="#ffffff" stroke="#1f2328" stroke-width="1.6"/>
+<text x="880.0" y="259.0" font-size="13.0" font-weight="600" fill="#1f2328" text-anchor="middle">Scores sur le bloc k</text>
+<text x="880.0" y="276.0" font-size="11.5" fill="#4a4f57" text-anchor="middle">corrélation de rang par substance,</text>
+<text x="880.0" y="291.0" font-size="11.5" fill="#4a4f57" text-anchor="middle">RMSE, couverture 90 %, lpd</text>
+<text x="30" y="34" font-size="12.5" fill="#1f2328" text-anchor="start" font-weight="600">8 paysages indépendants (blocs), pli k = 3 montré</text>
+<rect x="30" y="50" width="38" height="38" rx="3" fill="#d5e5f6" stroke="#2b6cb0" stroke-width="1.2"/>
+<text x="49" y="74" font-size="12" fill="#1f2328" text-anchor="middle">1</text>
+<rect x="76" y="50" width="38" height="38" rx="3" fill="#d5e5f6" stroke="#2b6cb0" stroke-width="1.2"/>
+<text x="95" y="74" font-size="12" fill="#1f2328" text-anchor="middle">2</text>
+<rect x="122" y="50" width="38" height="38" rx="3" fill="#fadcd3" stroke="#c0392b" stroke-width="1.2"/>
+<text x="141" y="74" font-size="12" fill="#1f2328" text-anchor="middle">3</text>
+<rect x="168" y="50" width="38" height="38" rx="3" fill="#e4e7eb" stroke="#8c8c8c" stroke-width="1.2"/>
+<text x="187" y="74" font-size="12" fill="#1f2328" text-anchor="middle">4</text>
+<rect x="214" y="50" width="38" height="38" rx="3" fill="#d5e5f6" stroke="#2b6cb0" stroke-width="1.2"/>
+<text x="233" y="74" font-size="12" fill="#1f2328" text-anchor="middle">5</text>
+<rect x="260" y="50" width="38" height="38" rx="3" fill="#d5e5f6" stroke="#2b6cb0" stroke-width="1.2"/>
+<text x="279" y="74" font-size="12" fill="#1f2328" text-anchor="middle">6</text>
+<rect x="306" y="50" width="38" height="38" rx="3" fill="#d5e5f6" stroke="#2b6cb0" stroke-width="1.2"/>
+<text x="325" y="74" font-size="12" fill="#1f2328" text-anchor="middle">7</text>
+<rect x="352" y="50" width="38" height="38" rx="3" fill="#d5e5f6" stroke="#2b6cb0" stroke-width="1.2"/>
+<text x="371" y="74" font-size="12" fill="#1f2328" text-anchor="middle">8</text>
+<rect x="30" y="108" width="13" height="13" rx="3" fill="#fadcd3" stroke="#c0392b" stroke-width="1.2"/>
+<text x="50" y="119" font-size="11.5" fill="#4a4f57" text-anchor="start">test : bloc k (250 animaux)</text>
+<rect x="30" y="130" width="13" height="13" rx="3" fill="#e4e7eb" stroke="#8c8c8c" stroke-width="1.2"/>
+<text x="50" y="141" font-size="11.5" fill="#4a4f57" text-anchor="start">validation : bloc k+1, diagnostic JEPA, sans mesure</text>
+<rect x="30" y="152" width="13" height="13" rx="3" fill="#d5e5f6" stroke="#2b6cb0" stroke-width="1.2"/>
+<text x="50" y="163" font-size="11.5" fill="#4a4f57" text-anchor="start">réserve d&#x27;entraînement : 6 blocs</text>
+</svg>
