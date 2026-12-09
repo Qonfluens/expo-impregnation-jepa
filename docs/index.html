@@ -52,11 +52,165 @@
 <section id="logbook">
   <h2>Logbook</h2>
   <ul class="toc">
+    <li><a href="#e-2026-12-09-synthesis">2026-12-09 — Where we stand: what the simulations establish, and what they do not</a></li>
+    <li><a href="#e-2026-12-09-pairing">2026-12-08/09 — The JEPA learns which crop receives which substance, with calibrated intervals</a></li>
+    <li><a href="#e-2026-12-05-maps">2026-12-04/05 — What an analyst can know: substance maps, farms and sales records</a></li>
     <li><a href="#e-2026-12-03-cv">2026-12-03 — Critique: honest target view, block cross-validation, equal label budgets</a></li>
     <li><a href="#e-2026-12-03">2026-12-03 — Prototype v0.2: generator and first JEPA → Stan results</a></li>
   </ul>
 
   <!-- New entries go here, newest first. Copy an <article class="entry"> block. -->
+
+  <article class="entry" id="e-2026-12-09-synthesis">
+    <p class="date">2026-12-09</p>
+    <h2>Where we stand: what the simulations establish, and what they do not</h2>
+    <p><span class="tag">synthesis</span><span class="tag">study design</span></p>
+
+    <p>Ten days of simulation experiments, summarised for a reader who has not followed them. The three entries below give the details; every number comes from <a href="https://github.com/Qonfluens/expo-impregnation-jepa/blob/main/learn/RESULTS.md"><code>learn/RESULTS.md</code></a> (sections 8–17).</p>
+
+    <h3>The question</h3>
+    <p>We measure a pesticide in the hair of a few wild wood mice. Can we predict the impregnation of <em>other</em> individuals, from where they live and what is applied around them? And can we say how sure we are? In the simulator the true concentration of every individual is known, so each method can be scored against the truth on landscapes it has never seen.</p>
+
+    <div class="notice">
+      <p><strong>How to read the numbers.</strong></p>
+      <ul>
+        <li><strong>Within-substance Spearman</strong> (0 to 1): how well a model ranks the individuals exposed to the <em>same</em> substance. 0 = no better than chance, 1 = perfect order. It is the share of the ranking that comes from the landscape, not from chemistry.</li>
+        <li><strong>N</strong>: number of individuals with a measured hair concentration (labels) used to fit the model. 50 is a small field campaign, 1,500 a very large one.</li>
+        <li><strong>90 % coverage</strong>: how often the 90 % prediction interval contains the true value. It should be close to 0.90; much lower means the model is over-confident.</li>
+        <li><strong>Block cross-validation</strong>: the landscape is cut into 8 blocks; each block is predicted by a model fitted on the others, as a new site would be.</li>
+        <li><strong>Oracle</strong>: a model given the true mean exposure of each animal, which no field study can observe. It marks the ceiling (0.92).</li>
+      </ul>
+    </div>
+
+    <h3>Five lessons</h3>
+    <ol>
+      <li><strong>Knowing which substance reaches which parcel matters most.</strong> Without that information every model stays near 0.5 (0.1–0.3 when farms differ in their practice). With an exact crop × substance calendar, they reach 0.76–0.88, close to the ceiling of 0.92. The exact application dates hardly matter; doses matter a little; <strong>missing treated parcels</strong> cost the most (about −0.2).</li>
+      <li><strong>Inside a crop, what each farm does is worth about 0.3 of Spearman</strong> (0.44 → 0.72). Sales records spread over a municipality recover almost none of it (+0.00 to +0.03), because farms work parcels outside their own municipality.</li>
+      <li><strong>Self-supervised pre-training pays when labels are scarce.</strong> A JEPA encoder learns from unlabelled landscapes and simulated movement, then a small statistical model is fitted on the labels. With 50 to 200 labelled animals it is the best or joint-best model in every scenario where the map says which crop receives which substance. It also learns which crop receives which substance when the map does not say so (0.67 against 0.47 for a supervised network at N = 50). From about 800 labels a supervised network catches up.</li>
+      <li><strong>Honest uncertainty needs a fully Bayesian head.</strong> With 50 labels, a single best fit gives 90 % intervals that contain the truth only 39 % of the time. The same model fitted by MCMC in Stan, averaging over all plausible parameter values, gives 93 %, at every label budget. The supervised network under-covers with few labels (0.73–0.84).</li>
+      <li><strong>The measurement side is not what limits the prediction</strong> in this simulator. Analytical noise, 10–50 % of values below the detection limit, elimination rate and hair turnover leave the ranking unchanged. Within a substance, hair concentrations span about 3.5 orders of magnitude, almost all of it from external exposure.</li>
+    </ol>
+
+    <h3>What this implies for a field study</h3>
+    <ul>
+      <li><strong>Put the effort on treatment information at parcel or farm level</strong> (which product, which parcel, which farm) rather than on exact dates or on finer municipal sales.</li>
+      <li><strong>A few tens to a few hundred labelled animals</strong> are enough for the pre-trained model to reach its plateau (the JEPA curves are flat from N ≈ 200). Beyond that, extra animals mostly narrow the intervals.</li>
+      <li><strong>Several independent sites</strong>: the variation between landscapes is larger than any measurement factor (Spearman 0.46 against 0.61 between two simulated landscapes with the same settings).</li>
+      <li><strong>Kinetic data</strong> (serial hair or blood samples) if toxicokinetic parameters are to be estimated: a single endpoint hair concentration does not inform them.</li>
+      <li><strong>A real analytical limit of detection</strong>, which will censor some substances much more than others.</li>
+    </ul>
+
+    <h3>What the simulations do not show yet</h3>
+    <ul>
+      <li><strong>Everything is simulated.</strong> The spread of external exposure is probably too wide; it is the first quantity to calibrate on field data, and the lessons on noise and censoring depend on it.</li>
+      <li>4 crops and 6 substances (12 in one run). A substance never seen in training is not predicted, by construction: in the simulator, the crops a substance is used on are drawn independently of its chemistry.</li>
+      <li>One species with simplified movement (a second, illustrative shrew in one run). The ranking transfers between species; the level does not.</li>
+      <li>The self-supervised target must suit the map: no single target is best whether the map is exact or coarse. Choosing it without labels is open.</li>
+      <li>The analyst maps are degraded versions of the simulated truth; real crop registers and sales records will have other errors.</li>
+    </ul>
+  </article>
+
+
+  <article class="entry" id="e-2026-12-09-pairing">
+    <p class="date">2026-12-08 – 2026-12-09</p>
+    <h2>The JEPA learns which crop receives which substance, with calibrated intervals</h2>
+    <p><span class="tag">JEPA</span><span class="tag">Stan</span><span class="tag">calibration</span></p>
+
+    <p>RESULTS sections 15–17. Starting point: when the analyst only knows that a substance is used <em>somewhere in the region</em> (not on which crop), the JEPA fell behind the supervised CNN (0.41 against 0.71 at N = 200). The CNN learned from the labels that, say, substance 3 is applied on rapeseed; the JEPA could not.</p>
+
+    <h3>Two bottlenecks</h3>
+    <p>A JEPA has two parts. During pre-training, an encoder reads the landscape around the nest (the <em>context</em>) and learns to predict a summary of the animal's simulated month (the <em>target</em>): where it went, what it was exposed to. Its 8-number summary ŝ is then frozen, and a small statistical model (the <em>head</em>) maps ŝ and the substance's chemistry to the hair concentration, using the labels.</p>
+    <ul>
+      <li><strong>The target decides what ŝ keeps.</strong> With a regional map, the deposit read along the track looks the same near every crop, so nothing pushes ŝ to tell “time near rapeseed” from “time near maize”. We added four track channels: the drift footprint of each crop at the animal's position, hour by hour (no substance information, only the public crop map). This is the <em>crop-resolved</em> target.</li>
+      <li><strong>The head must be able to say “this dimension matters for substance 3 only”.</strong> A linear head with one slope per feature cannot. We gave each substance its own slopes, pulled towards a common slope (partial pooling): substances that behave alike share information, those that differ are allowed to.</li>
+    </ul>
+
+    <figure>
+      <img src="figures/pairing.svg" alt="Within-substance Spearman against the number of labelled individuals, for MIND buffers, the CNN and three JEPA variants, under a regional map and an exact crop calendar">
+      <figcaption>Ranking of held-out individuals against the label budget (mean of 8 folds; dotted line: oracle). Left: the map only says which substances are used in the region. Right: the map gives the exact crop × substance calendar.</figcaption>
+    </figure>
+
+    <p><strong>Left panel.</strong> Changing only the head does nothing; changing only the target helps a little (dashed, 0.53 at N = 200). Changing both gives 0.67 at N = 50 and 0.83 at N = 200. The JEPA then ranks better than the CNN in 8 folds out of 8 up to N = 200; the CNN catches up at about 800 labels and leads at 1,500.</p>
+    <p><strong>Right panel.</strong> When the map already gives the pairing, the original target with one common slope is best with few labels (0.83 at N = 50, in 8 folds of 8): its ŝ keeps the deposit of the animal's own substance, which is what matters. The crop-resolved target ignores the map and has to relearn the pairing from labels; it catches up at N ≈ 200–400. <strong>The right target depends on what the analyst's map knows.</strong></p>
+
+    <h3>From good rankings to honest intervals</h3>
+    <p>The first version of the per-substance head was a single best fit (MAP): about 60 parameters estimated from 50 labels, a third of them below the detection limit. Such a fit adapts too closely to the data and underestimates the noise. We refitted the same model in Stan by MCMC (4 chains, 6 encoder seeds pooled, 1,152 fits on Scaleway), so that predictions average over all parameter values compatible with the data.</p>
+
+    <figure>
+      <img src="figures/calibration.svg" alt="90 percent coverage and log predictive density against the number of labels, for the MAP head, the Stan head and the CNN">
+      <figcaption>Regional map. Left: share of held-out individuals whose true value lies in the 90 % interval (dotted line: the nominal 0.90). Right: mean log predictive density, which penalises both wrong and over-confident predictions; the MAP head scores −13 at N = 50.</figcaption>
+    </figure>
+
+    <table>
+      <thead><tr><th>Crop-resolved target, regional map</th><th class="n">N = 50</th><th class="n">N = 200</th><th class="n">N = 1,500</th></tr></thead>
+      <tbody>
+        <tr class="hl"><td>Per-substance slopes, Stan: Spearman / coverage</td><td class="n">0.67 / 0.93</td><td class="n">0.83 / 0.93</td><td class="n">0.87 / 0.92</td></tr>
+        <tr><td>Per-substance slopes, single best fit</td><td class="n">0.65 / 0.39</td><td class="n">0.84 / 0.82</td><td class="n">0.87 / 0.90</td></tr>
+        <tr><td>Common slope, Stan</td><td class="n">0.45 / 0.93</td><td class="n">0.53 / 0.95</td><td class="n">0.55 / 0.95</td></tr>
+        <tr><td>Supervised CNN</td><td class="n">0.47 / 0.84</td><td class="n">0.76 / 0.90</td><td class="n">0.88 / 0.96</td></tr>
+      </tbody>
+    </table>
+
+    <div class="takeaway">
+      <p><strong>The Bayesian fit fixes the calibration, not the ranking.</strong> Ranks are unchanged; intervals go from 39 % to 93 % coverage at N = 50. The gain in ranking comes from the per-substance slopes (common slope: 0.45–0.55).</p>
+      <p><strong>Is the result driven by the prior?</strong> The amount of pooling between substances (τ) has a prior. With 50 labels its estimate follows the prior: about 6 labels per substance cannot measure how different the slopes are. But the predictions do not depend on it. With a prior 2 times tighter or 4 times wider, Spearman stays at 0.67 and coverage at 0.93–0.94; only the interval width changes (9.3 to 12.6 on the log scale). Wide priors make sampling harder (up to 272 divergent transitions); the default is kept.</p>
+    </div>
+
+    <p>Two things did not help. Fine-tuning the pre-trained encoder on the labels (instead of freezing it) does about as well as the CNN trained from scratch: here pre-training is useful as a frozen representation, not as a starting point. Concatenating both targets' summaries (16 dimensions × 6 substances) overfits with 50 labels.</p>
+
+    <h3>Next</h3>
+    <ul>
+      <li>One target that keeps both the substance's own deposit and the per-crop footprints, so that a single pre-training works with exact and coarse maps.</li>
+      <li>A rule to choose the target without labels.</li>
+      <li>The farm scenarios below with the crop-resolved target and the Bayesian head.</li>
+    </ul>
+  </article>
+
+
+  <article class="entry" id="e-2026-12-05-maps">
+    <p class="date">2026-12-04 – 2026-12-05</p>
+    <h2>What an analyst can know: substance maps, farms and sales records</h2>
+    <p><span class="tag">simulation design</span><span class="tag">exposure maps</span><span class="tag">JEPA</span></p>
+
+    <p>RESULTS sections 8–12. The critique of the previous entry pointed to one gap: the landscape inputs summed every product into one “treatment intensity” map, whereas an animal's exposure to a substance depends on the crops treated <em>with that substance</em>. This entry tests that hypothesis, then asks how good the substance map has to be.</p>
+
+    <h3>1. The substance map closes most of the gap</h3>
+    <p>We added a 7th landscape channel: the deposit of the animal's own substance, built from the crop × substance × date calendar. With it, MIND buffers go from 0.49 to 0.76 at N = 200, and the CNN from 0.43 to 0.82, against a ceiling of 0.92. Most of the gap came from the missing substance information.</p>
+
+    <h3>2. A correction: the earlier JEPA target contained the answer</h3>
+    <p>The JEPA target view read the <em>true</em> deposit along the simulated track. Its mean is exactly the oracle exposure (rank correlation 1.00). The JEPA results of the earlier entries were therefore optimistic. From here on, the target reads the <em>analyst's map</em> along the track, as a movement simulator fed with real inputs would. Without a substance map, the JEPA then brings nothing over the buffers (0.47 against 0.49 at N = 200). The seed instability seen earlier also disappears; we now average 6 encoder seeds.</p>
+
+    <h3>3. How good must the map be?</h3>
+    <p>Same landscapes, animals and hair values; only the analyst's map changes.</p>
+    <figure>
+      <img src="figures/maps.svg" alt="Within-substance Spearman of MIND buffers, JEPA and CNN for eight analyst-map scenarios at 50 and 200 labels">
+      <figcaption>Ranking of held-out individuals under eight analyst maps (mean of 8 folds; black tick: oracle). The JEPA target reads the analyst's map, never the truth.</figcaption>
+    </figure>
+    <ul>
+      <li><strong>Dates do not matter</strong> at the scale of a month: assuming uniform dates over the season is as good as the exact calendar. Date errors of 10 days or dose errors of a factor 2.7 cost 0.03–0.05.</li>
+      <li><strong>Missing treated parcels are the most damaging</strong> (30 % missing: about −0.2 for every model).</li>
+      <li><strong>With 50 labels the JEPA leads</strong> wherever the map carries the crop × substance information: +0.12 to +0.19 over the buffers and +0.06 to +0.15 over the CNN. With 1,500 labels the CNN is better.</li>
+      <li><strong>Regional use only</strong> (the map does not say which crop): buffers and this JEPA fail, the CNN learns the pairing from the labels. The previous entry solves this case for the JEPA.</li>
+    </ul>
+
+    <h3>4. Farms and sales records</h3>
+    <p>In reality, farmers growing the same crop do not all use the same products. We grouped parcels into farms based in small municipalities; each farm uses each authorised substance or not, with its own dose and dates. 59 % of a farm's parcels lie outside its seat municipality. Sales are recorded per municipality of the buyer, as in real sales registers. Three analyst maps: the crop-level calendar, sales downscaled to the parcels (an ensemble of 16 plausible allocations), and the true practice of each parcel (best case).</p>
+    <figure>
+      <img src="figures/farms.svg" alt="Within-substance Spearman of the three models under four maps when practice varies between farms">
+      <figcaption>When practice varies between farms (oracle: 0.81).</figcaption>
+    </figure>
+    <div class="takeaway">
+      <p><strong>Farm heterogeneity becomes the limiting factor</strong>: crop-level knowledge gives 0.37–0.44, the true parcel practice 0.69–0.76. <strong>Downscaled sales recover almost nothing</strong> of that gap (+0.00 to +0.03), because a municipality's sales say little about its own parcels. Larger municipalities or more compact farms help a little (0.45–0.48). Information on what each farm does is worth more than any refinement of the downscaling.</p>
+    </div>
+
+    <h3>5. Two encoders, a second species</h3>
+    <p>RESULTS section 13. Every animal now has all 6 substances measured, and a second encoder learns from these hair panels. With 50 labelled animals the two-encoder model ranks better than a multi-output CNN (0.74 against 0.67); from 200 the CNN is as good or better. Two limits appear:</p>
+    <ul>
+      <li><strong>A substance never seen in training is not predicted</strong> (Spearman 0.3, coverage of the 90 % interval about 0.3). Chemistry alone cannot tell where a new substance is applied; its authorised uses (which crops) would have to be part of its description.</li>
+      <li><strong>Between species, the ranking transfers but the level does not.</strong> Trained on the wood mouse and applied to a simulated shrew, Spearman barely drops (0.86 against 0.86), but the error rises by 0.3–0.4 and the intervals under-cover (0.79–0.86). A few labels of the target species would fix the level. The test is easy by construction: the shrew is the same movement model with scaled parameters.</li>
+    </ul>
+  </article>
+
 
   <article class="entry" id="e-2026-12-03-cv">
     <p class="date">2026-12-03 (later)</p>
@@ -93,6 +247,7 @@
     <div class="takeaway">
       <p><strong>JEPA does not rank individuals better than MIND buffers</strong> (within-substance Spearman 0.51 against 0.49 at 200 labels, 5 folds out of 8), and adding it to MIND brings nothing. It is label-efficient with a good seed (0.47 against 0.38 at 50 labels, with lower RMSE and narrower intervals), but <strong>unstable across seeds</strong>: one of the two seeds fails in every fold.</p>
       <p><strong>The headroom is large.</strong> The true external exposure explains 0.92 of the within-substance ranking; the best representation, about 0.5. The 500 m extent and the multi-scale patch add nothing: exposure is local here.</p>
+      <p><em>Update (2026-12-05): the honest target view of this entry still read the true deposit along the track, which equals the oracle exposure. Its JEPA numbers are optimistic; see <a href="#e-2026-12-05-maps">the entry of 2026-12-05</a>.</em></p>
       <p><strong>The earlier conclusion on the leak does not survive cross-validation</strong>: with the same seed, the leaky target view does no better than the honest one. The gap seen on a single block was mostly seed variability.</p>
     </div>
     <p>The supervised CNN is behind MIND up to 400 labels and only overtakes everything from about 800. In the design, only the quality of the observed deposit map (for MIND) and TK variability (for the oracle) move the results. Noise and censoring barely matter, because concentrations within a substance span 3.5 orders of magnitude.</p>
@@ -194,7 +349,7 @@
 <footer>
   <div class="wrap">
     <a href="https://github.com/Qonfluens/expo-impregnation-jepa">github.com/Qonfluens/expo-impregnation-jepa</a> · Research prototype by <a href="https://github.com/Qonfluens">Qonfluens</a> · Simulated data only.
-    Figures: <code>tools/make_site_figures.py</code>.
+    Figures: <code>tools/make_site_figures.py</code>, <code>tools/make_site_figures_jepa.py</code>.
   </div>
 </footer>
 

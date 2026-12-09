@@ -9,5 +9,5 @@ Short list, in priority order. Details and the full roadmap: section 14 of [lear
 4. **Scaleway runtime.** Split two-encoder folds into several jobs (budgets / LOSO / cross-species) so they stay under the 8 h limit; rerun fold 6 of the 12-substance scenario if needed.
 5. **Sales downscaling, version 2** (RESULTS section 14, item 1): ensemble spread, several years, realistic municipality sizes, farm types.
 6. **JEPA**: seed ensemble inside the Stan GLM (crop × substance pairing: done, RESULTS 15).
-7. **Figures and site**: two-encoder model in the benchmark figure; logbook entry for sections 8–13.
+7. **Figures and site**: two-encoder model in the benchmark figure (logbook entries for sections 8–17: done, 2026-12-09).
 8. **Realism**: replay of real MULOT/GAMA tracks and spacemodR landscapes through the same CV; calibration on field data.

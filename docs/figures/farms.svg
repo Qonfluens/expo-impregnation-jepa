@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 220" width="760" height="220" font-family="Jost, system-ui, sans-serif" font-size="13" fill="#0C3542">
+<rect width="100%" height="100%" fill="#FFFFFF"/>
+<circle cx="26" cy="12" r="5" fill="#8ECBB4"/>
+<text x="35.0" y="16.0" text-anchor="start" font-size="11.5" fill="#0C3542" font-weight="400">MIND buffers (+ substance buffers)</text>
+<circle cx="241" cy="12" r="5" fill="#135568"/>
+<text x="250.0" y="16.0" text-anchor="start" font-size="11.5" fill="#0C3542" font-weight="400">JEPA ensemble + GLM</text>
+<circle cx="456" cy="12" r="5" fill="#C9732B"/>
+<text x="465.0" y="16.0" text-anchor="start" font-size="11.5" fill="#0C3542" font-weight="400">supervised CNN</text>
+<line x1="661" y1="6" x2="661" y2="18" stroke="#0C3542" stroke-width="2.5"/>
+<text x="668.0" y="16.0" text-anchor="start" font-size="11.5" fill="#0C3542" font-weight="400">oracle</text>
+<text x="336.0" y="44.0" text-anchor="middle" font-size="12" fill="#0C3542" font-weight="500">50 labelled individuals</text>
+<line x1="210.0" y1="54" x2="210.0" y2="174" stroke="#EEF2F1"/>
+<text x="210.0" y="189.0" text-anchor="middle" font-size="10.5" fill="#46606A" font-weight="400">0</text>
+<line x1="260.4" y1="54" x2="260.4" y2="174" stroke="#EEF2F1"/>
+<text x="260.4" y="189.0" text-anchor="middle" font-size="10.5" fill="#46606A" font-weight="400">0.2</text>
+<line x1="310.8" y1="54" x2="310.8" y2="174" stroke="#EEF2F1"/>
+<text x="310.8" y="189.0" text-anchor="middle" font-size="10.5" fill="#46606A" font-weight="400">0.4</text>
+<line x1="361.2" y1="54" x2="361.2" y2="174" stroke="#EEF2F1"/>
+<text x="361.2" y="189.0" text-anchor="middle" font-size="10.5" fill="#46606A" font-weight="400">0.6</text>
+<line x1="411.6" y1="54" x2="411.6" y2="174" stroke="#EEF2F1"/>
+<text x="411.6" y="189.0" text-anchor="middle" font-size="10.5" fill="#46606A" font-weight="400">0.8</text>
+<line x1="462.0" y1="54" x2="462.0" y2="174" stroke="#EEF2F1"/>
+<text x="462.0" y="189.0" text-anchor="middle" font-size="10.5" fill="#46606A" font-weight="400">1</text>
+<text x="196.0" y="73.0" text-anchor="end" font-size="12.5" fill="#0C3542" font-weight="400">No substance map</text>
+<line x1="229.0" y1="69.0" x2="251.5" y2="69.0" stroke="#D6E0DE" stroke-width="3"/>
+<line x1="414.0" y1="61.0" x2="414.0" y2="77.0" stroke="#0C3542" stroke-width="2.5"/>
+<circle cx="251.5" cy="69.0" r="5" fill="#8ECBB4" fill-opacity="0.9"><title>MIND buffers (+ substance buffers): 0.16</title></circle>
+<circle cx="242.2" cy="69.0" r="5" fill="#135568" fill-opacity="0.9"><title>JEPA ensemble + GLM: 0.13</title></circle>
+<circle cx="229.0" cy="69.0" r="5" fill="#C9732B" fill-opacity="0.9"><title>supervised CNN: 0.08</title></circle>
+<text x="196.0" y="103.0" text-anchor="end" font-size="12.5" fill="#0C3542" font-weight="400">Crop calendar</text>
+<line x1="277.6" y1="99.0" x2="310.3" y2="99.0" stroke="#D6E0DE" stroke-width="3"/>
+<line x1="414.0" y1="91.0" x2="414.0" y2="107.0" stroke="#0C3542" stroke-width="2.5"/>
+<circle cx="277.6" cy="99.0" r="5" fill="#8ECBB4" fill-opacity="0.9"><title>MIND buffers (+ substance buffers): 0.27</title></circle>
+<circle cx="310.3" cy="99.0" r="5" fill="#135568" fill-opacity="0.9"><title>JEPA ensemble + GLM: 0.40</title></circle>
+<circle cx="282.8" cy="99.0" r="5" fill="#C9732B" fill-opacity="0.9"><title>supervised CNN: 0.29</title></circle>
+<text x="196.0" y="133.0" text-anchor="end" font-size="12.5" fill="#0C3542" font-weight="400">Sales downscaled</text>
+<line x1="283.5" y1="129.0" x2="312.0" y2="129.0" stroke="#D6E0DE" stroke-width="3"/>
+<line x1="414.0" y1="121.0" x2="414.0" y2="137.0" stroke="#0C3542" stroke-width="2.5"/>
+<circle cx="283.5" cy="129.0" r="5" fill="#8ECBB4" fill-opacity="0.9"><title>MIND buffers (+ substance buffers): 0.29</title></circle>
+<circle cx="312.0" cy="129.0" r="5" fill="#135568" fill-opacity="0.9"><title>JEPA ensemble + GLM: 0.40</title></circle>
+<circle cx="285.6" cy="129.0" r="5" fill="#C9732B" fill-opacity="0.9"><title>supervised CNN: 0.30</title></circle>
+<text x="196.0" y="163.0" text-anchor="end" font-size="12.5" fill="#0C3542" font-weight="400">True parcel practice</text>
+<line x1="350.9" y1="159.0" x2="384.3" y2="159.0" stroke="#D6E0DE" stroke-width="3"/>
+<line x1="414.0" y1="151.0" x2="414.0" y2="167.0" stroke="#0C3542" stroke-width="2.5"/>
+<circle cx="359.9" cy="159.0" r="5" fill="#8ECBB4" fill-opacity="0.9"><title>MIND buffers (+ substance buffers): 0.59</title></circle>
+<circle cx="384.3" cy="159.0" r="5" fill="#135568" fill-opacity="0.9"><title>JEPA ensemble + GLM: 0.69</title></circle>
+<circle cx="350.9" cy="159.0" r="5" fill="#C9732B" fill-opacity="0.9"><title>supervised CNN: 0.56</title></circle>
+<text x="614.0" y="44.0" text-anchor="middle" font-size="12" fill="#0C3542" font-weight="500">200 labelled individuals</text>
+<line x1="488.0" y1="54" x2="488.0" y2="174" stroke="#EEF2F1"/>
+<text x="488.0" y="189.0" text-anchor="middle" font-size="10.5" fill="#46606A" font-weight="400">0</text>
+<line x1="538.4" y1="54" x2="538.4" y2="174" stroke="#EEF2F1"/>
+<text x="538.4" y="189.0" text-anchor="middle" font-size="10.5" fill="#46606A" font-weight="400">0.2</text>
+<line x1="588.8" y1="54" x2="588.8" y2="174" stroke="#EEF2F1"/>
+<text x="588.8" y="189.0" text-anchor="middle" font-size="10.5" fill="#46606A" font-weight="400">0.4</text>
+<line x1="639.2" y1="54" x2="639.2" y2="174" stroke="#EEF2F1"/>
+<text x="639.2" y="189.0" text-anchor="middle" font-size="10.5" fill="#46606A" font-weight="400">0.6</text>
+<line x1="689.6" y1="54" x2="689.6" y2="174" stroke="#EEF2F1"/>
+<text x="689.6" y="189.0" text-anchor="middle" font-size="10.5" fill="#46606A" font-weight="400">0.8</text>
+<line x1="740.0" y1="54" x2="740.0" y2="174" stroke="#EEF2F1"/>
+<text x="740.0" y="189.0" text-anchor="middle" font-size="10.5" fill="#46606A" font-weight="400">1</text>
+<line x1="532.9" y1="69.0" x2="546.3" y2="69.0" stroke="#D6E0DE" stroke-width="3"/>
+<line x1="692.0" y1="61.0" x2="692.0" y2="77.0" stroke="#0C3542" stroke-width="2.5"/>
+<circle cx="546.3" cy="69.0" r="5" fill="#8ECBB4" fill-opacity="0.9"><title>MIND buffers (+ substance buffers): 0.23</title></circle>
+<circle cx="536.9" cy="69.0" r="5" fill="#135568" fill-opacity="0.9"><title>JEPA ensemble + GLM: 0.19</title></circle>
+<circle cx="532.9" cy="69.0" r="5" fill="#C9732B" fill-opacity="0.9"><title>supervised CNN: 0.18</title></circle>
+<line x1="580.8" y1="99.0" x2="597.6" y2="99.0" stroke="#D6E0DE" stroke-width="3"/>
+<line x1="692.0" y1="91.0" x2="692.0" y2="107.0" stroke="#0C3542" stroke-width="2.5"/>
+<circle cx="586.6" cy="99.0" r="5" fill="#8ECBB4" fill-opacity="0.9"><title>MIND buffers (+ substance buffers): 0.39</title></circle>
+<circle cx="597.6" cy="99.0" r="5" fill="#135568" fill-opacity="0.9"><title>JEPA ensemble + GLM: 0.43</title></circle>
+<circle cx="580.8" cy="99.0" r="5" fill="#C9732B" fill-opacity="0.9"><title>supervised CNN: 0.37</title></circle>
+<line x1="587.9" y1="129.0" x2="598.8" y2="129.0" stroke="#D6E0DE" stroke-width="3"/>
+<line x1="692.0" y1="121.0" x2="692.0" y2="137.0" stroke="#0C3542" stroke-width="2.5"/>
+<circle cx="590.6" cy="129.0" r="5" fill="#8ECBB4" fill-opacity="0.9"><title>MIND buffers (+ substance buffers): 0.41</title></circle>
+<circle cx="598.8" cy="129.0" r="5" fill="#135568" fill-opacity="0.9"><title>JEPA ensemble + GLM: 0.44</title></circle>
+<circle cx="587.9" cy="129.0" r="5" fill="#C9732B" fill-opacity="0.9"><title>supervised CNN: 0.40</title></circle>
+<line x1="661.8" y1="159.0" x2="669.1" y2="159.0" stroke="#D6E0DE" stroke-width="3"/>
+<line x1="692.0" y1="151.0" x2="692.0" y2="167.0" stroke="#0C3542" stroke-width="2.5"/>
+<circle cx="661.8" cy="159.0" r="5" fill="#8ECBB4" fill-opacity="0.9"><title>MIND buffers (+ substance buffers): 0.69</title></circle>
+<circle cx="669.1" cy="159.0" r="5" fill="#135568" fill-opacity="0.9"><title>JEPA ensemble + GLM: 0.72</title></circle>
+<circle cx="663.6" cy="159.0" r="5" fill="#C9732B" fill-opacity="0.9"><title>supervised CNN: 0.70</title></circle>
+<text x="475.0" y="212.0" text-anchor="middle" font-size="12" fill="#46606A" font-weight="400">within-substance Spearman, held-out blocks (mean of 8 folds)</text>
+</svg>

@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 322" width="700" height="322" font-family="Jost, system-ui, sans-serif" font-size="13" fill="#0C3542">
+<rect width="100%" height="100%" fill="#FFFFFF"/>
+<rect x="46.0" y="34" width="299.0" height="200" fill="none" stroke="#D6E0DE"/>
+<text x="46.0" y="22.0" text-anchor="start" font-size="12.5" fill="#0C3542" font-weight="500">Does the 90 % interval hold the true value?</text>
+<line x1="46.0" y1="205.4" x2="345.0" y2="205.4" stroke="#EEF2F1"/>
+<text x="41.0" y="209.4" text-anchor="end" font-size="10" fill="#46606A" font-weight="400">0.4</text>
+<line x1="46.0" y1="148.3" x2="345.0" y2="148.3" stroke="#EEF2F1"/>
+<text x="41.0" y="152.3" text-anchor="end" font-size="10" fill="#46606A" font-weight="400">0.6</text>
+<line x1="46.0" y1="91.1" x2="345.0" y2="91.1" stroke="#EEF2F1"/>
+<text x="41.0" y="95.1" text-anchor="end" font-size="10" fill="#46606A" font-weight="400">0.8</text>
+<line x1="46.0" y1="34.0" x2="345.0" y2="34.0" stroke="#EEF2F1"/>
+<text x="41.0" y="38.0" text-anchor="end" font-size="10" fill="#46606A" font-weight="400">1</text>
+<line x1="46.0" y1="62.6" x2="345.0" y2="62.6" stroke="#0C3542" stroke-dasharray="2 3"/>
+<text x="46.0" y="248.0" text-anchor="middle" font-size="10" fill="#46606A" font-weight="400">50</text>
+<text x="106.9" y="248.0" text-anchor="middle" font-size="10" fill="#46606A" font-weight="400">100</text>
+<text x="167.9" y="248.0" text-anchor="middle" font-size="10" fill="#46606A" font-weight="400">200</text>
+<text x="228.8" y="248.0" text-anchor="middle" font-size="10" fill="#46606A" font-weight="400">400</text>
+<text x="289.7" y="248.0" text-anchor="middle" font-size="10" fill="#46606A" font-weight="400">800</text>
+<text x="345.0" y="248.0" text-anchor="middle" font-size="10" fill="#46606A" font-weight="400">1,500</text>
+<text x="195.5" y="264.0" text-anchor="middle" font-size="11" fill="#46606A" font-weight="400">labelled individuals N</text>
+<polyline points="46.0,209.0 106.9,125.9 167.9,84.9 228.8,74.0 289.7,66.9 345.0,63.4" fill="none" stroke="#9AA9AE" stroke-width="2.2" stroke-dasharray="5 3"/>
+<circle cx="46.0" cy="209.0" r="2.8" fill="#9AA9AE" stroke="#9AA9AE"><title>N = 50: 0.39</title></circle>
+<circle cx="106.9" cy="125.9" r="2.8" fill="#9AA9AE" stroke="#9AA9AE"><title>N = 100: 0.68</title></circle>
+<circle cx="167.9" cy="84.9" r="2.8" fill="#9AA9AE" stroke="#9AA9AE"><title>N = 200: 0.82</title></circle>
+<circle cx="228.8" cy="74.0" r="2.8" fill="#9AA9AE" stroke="#9AA9AE"><title>N = 400: 0.86</title></circle>
+<circle cx="289.7" cy="66.9" r="2.8" fill="#9AA9AE" stroke="#9AA9AE"><title>N = 800: 0.89</title></circle>
+<circle cx="345.0" cy="63.4" r="2.8" fill="#9AA9AE" stroke="#9AA9AE"><title>N = 1500: 0.90</title></circle>
+<polyline points="46.0,53.7 106.9,58.9 167.9,55.1 228.8,57.4 289.7,56.7 345.0,56.3" fill="none" stroke="#135568" stroke-width="2.2"/>
+<circle cx="46.0" cy="53.7" r="2.8" fill="#135568" stroke="#135568"><title>N = 50: 0.93</title></circle>
+<circle cx="106.9" cy="58.9" r="2.8" fill="#135568" stroke="#135568"><title>N = 100: 0.91</title></circle>
+<circle cx="167.9" cy="55.1" r="2.8" fill="#135568" stroke="#135568"><title>N = 200: 0.93</title></circle>
+<circle cx="228.8" cy="57.4" r="2.8" fill="#135568" stroke="#135568"><title>N = 400: 0.92</title></circle>
+<circle cx="289.7" cy="56.7" r="2.8" fill="#135568" stroke="#135568"><title>N = 800: 0.92</title></circle>
+<circle cx="345.0" cy="56.3" r="2.8" fill="#135568" stroke="#135568"><title>N = 1500: 0.92</title></circle>
+<polyline points="46.0,80.0 106.9,82.7 167.9,63.6 228.8,66.9 289.7,48.4 345.0,45.6" fill="none" stroke="#C9732B" stroke-width="2.2"/>
+<circle cx="46.0" cy="80.0" r="2.8" fill="#C9732B" stroke="#C9732B"><title>N = 50: 0.84</title></circle>
+<circle cx="106.9" cy="82.7" r="2.8" fill="#C9732B" stroke="#C9732B"><title>N = 100: 0.83</title></circle>
+<circle cx="167.9" cy="63.6" r="2.8" fill="#C9732B" stroke="#C9732B"><title>N = 200: 0.90</title></circle>
+<circle cx="228.8" cy="66.9" r="2.8" fill="#C9732B" stroke="#C9732B"><title>N = 400: 0.89</title></circle>
+<circle cx="289.7" cy="48.4" r="2.8" fill="#C9732B" stroke="#C9732B"><title>N = 800: 0.95</title></circle>
+<circle cx="345.0" cy="45.6" r="2.8" fill="#C9732B" stroke="#C9732B"><title>N = 1500: 0.96</title></circle>
+<rect x="385.0" y="34" width="299.0" height="200" fill="none" stroke="#D6E0DE"/>
+<text x="385.0" y="22.0" text-anchor="start" font-size="12.5" fill="#0C3542" font-weight="500">Log predictive density (higher is better)</text>
+<line x1="385.0" y1="214.0" x2="684.0" y2="214.0" stroke="#EEF2F1"/>
+<text x="380.0" y="218.0" text-anchor="end" font-size="10" fill="#46606A" font-weight="400">-3</text>
+<line x1="385.0" y1="164.0" x2="684.0" y2="164.0" stroke="#EEF2F1"/>
+<text x="380.0" y="168.0" text-anchor="end" font-size="10" fill="#46606A" font-weight="400">-2.5</text>
+<line x1="385.0" y1="114.0" x2="684.0" y2="114.0" stroke="#EEF2F1"/>
+<text x="380.0" y="118.0" text-anchor="end" font-size="10" fill="#46606A" font-weight="400">-2</text>
+<line x1="385.0" y1="64.0" x2="684.0" y2="64.0" stroke="#EEF2F1"/>
+<text x="380.0" y="68.0" text-anchor="end" font-size="10" fill="#46606A" font-weight="400">-1.5</text>
+<text x="385.0" y="248.0" text-anchor="middle" font-size="10" fill="#46606A" font-weight="400">50</text>
+<text x="445.9" y="248.0" text-anchor="middle" font-size="10" fill="#46606A" font-weight="400">100</text>
+<text x="506.9" y="248.0" text-anchor="middle" font-size="10" fill="#46606A" font-weight="400">200</text>
+<text x="567.8" y="248.0" text-anchor="middle" font-size="10" fill="#46606A" font-weight="400">400</text>
+<text x="628.7" y="248.0" text-anchor="middle" font-size="10" fill="#46606A" font-weight="400">800</text>
+<text x="684.0" y="248.0" text-anchor="middle" font-size="10" fill="#46606A" font-weight="400">1,500</text>
+<text x="534.5" y="264.0" text-anchor="middle" font-size="11" fill="#46606A" font-weight="400">labelled individuals N</text>
+<polyline points="385.0,234.0 445.9,194.9 506.9,81.0 567.8,67.7 628.7,62.2 684.0,59.6" fill="none" stroke="#9AA9AE" stroke-width="2.2" stroke-dasharray="5 3"/>
+<circle cx="385.0" cy="234.0" r="4" fill="#FFFFFF" stroke="#9AA9AE"><title>N = 50: -13.14</title></circle>
+<text x="393.0" y="226.0" text-anchor="start" font-size="10" fill="#9AA9AE" font-weight="400">-13 (off scale)</text>
+<circle cx="445.9" cy="194.9" r="2.8" fill="#9AA9AE" stroke="#9AA9AE"><title>N = 100: -2.81</title></circle>
+<circle cx="506.9" cy="81.0" r="2.8" fill="#9AA9AE" stroke="#9AA9AE"><title>N = 200: -1.67</title></circle>
+<circle cx="567.8" cy="67.7" r="2.8" fill="#9AA9AE" stroke="#9AA9AE"><title>N = 400: -1.54</title></circle>
+<circle cx="628.7" cy="62.2" r="2.8" fill="#9AA9AE" stroke="#9AA9AE"><title>N = 800: -1.48</title></circle>
+<circle cx="684.0" cy="59.6" r="2.8" fill="#9AA9AE" stroke="#9AA9AE"><title>N = 1500: -1.46</title></circle>
+<polyline points="385.0,105.5 445.9,84.3 506.9,72.1 567.8,66.7 628.7,62.4 684.0,59.8" fill="none" stroke="#135568" stroke-width="2.2"/>
+<circle cx="385.0" cy="105.5" r="2.8" fill="#135568" stroke="#135568"><title>N = 50: -1.92</title></circle>
+<circle cx="445.9" cy="84.3" r="2.8" fill="#135568" stroke="#135568"><title>N = 100: -1.70</title></circle>
+<circle cx="506.9" cy="72.1" r="2.8" fill="#135568" stroke="#135568"><title>N = 200: -1.58</title></circle>
+<circle cx="567.8" cy="66.7" r="2.8" fill="#135568" stroke="#135568"><title>N = 400: -1.53</title></circle>
+<circle cx="628.7" cy="62.4" r="2.8" fill="#135568" stroke="#135568"><title>N = 800: -1.48</title></circle>
+<circle cx="684.0" cy="59.8" r="2.8" fill="#135568" stroke="#135568"><title>N = 1500: -1.46</title></circle>
+<polyline points="385.0,163.6 445.9,157.8 506.9,105.4 567.8,80.2 628.7,53.9 684.0,48.6" fill="none" stroke="#C9732B" stroke-width="2.2"/>
+<circle cx="385.0" cy="163.6" r="2.8" fill="#C9732B" stroke="#C9732B"><title>N = 50: -2.50</title></circle>
+<circle cx="445.9" cy="157.8" r="2.8" fill="#C9732B" stroke="#C9732B"><title>N = 100: -2.44</title></circle>
+<circle cx="506.9" cy="105.4" r="2.8" fill="#C9732B" stroke="#C9732B"><title>N = 200: -1.91</title></circle>
+<circle cx="567.8" cy="80.2" r="2.8" fill="#C9732B" stroke="#C9732B"><title>N = 400: -1.66</title></circle>
+<circle cx="628.7" cy="53.9" r="2.8" fill="#C9732B" stroke="#C9732B"><title>N = 800: -1.40</title></circle>
+<circle cx="684.0" cy="48.6" r="2.8" fill="#C9732B" stroke="#C9732B"><title>N = 1500: -1.35</title></circle>
+<line x1="46" y1="286" x2="66" y2="286" stroke="#9AA9AE" stroke-width="2.5" stroke-dasharray="5 3"/>
+<text x="72.0" y="290.0" text-anchor="start" font-size="11.5" fill="#0C3542" font-weight="400">per-substance slopes, single best fit (MAP)</text>
+<line x1="376" y1="286" x2="396" y2="286" stroke="#135568" stroke-width="2.5"/>
+<text x="402.0" y="290.0" text-anchor="start" font-size="11.5" fill="#0C3542" font-weight="400">per-substance slopes, full Bayesian fit (Stan)</text>
+<line x1="46" y1="304" x2="66" y2="304" stroke="#C9732B" stroke-width="2.5"/>
+<text x="72.0" y="308.0" text-anchor="start" font-size="11.5" fill="#0C3542" font-weight="400">supervised CNN</text>
+</svg>
