@@ -526,3 +526,41 @@ Outputs: `outputs_cv_jc-{region,exact}-2026-12-08/stan_hier_{crops_tau0.25,crops
 2. Label-free choice between the two targets (e.g. effective rank or predictive fit of the self-supervised task), if the combined target does not settle it.
 3. Farm scenarios (section 12) with the crops target and the hierarchical head.
 4. A head that switches between common and per-substance slopes by itself (e.g. a horseshoe or regularised prior on tau), so that the honest latent does not need a separate common-slope fit.
+
+## 18. Split latent: both targets in one head
+
+Follow-up of section 17 (its "Next" item 1). Neither target was best everywhere: with an exact calendar the honest latent with a common slope won at N = 50 (0.83), under regional use the crops latent with per-substance slopes won (0.67), and picking the wrong one cost 0.12 or 0.32. A first test without a new pre-training: give the Stan head both latents of the same seed, with a structure that matches what each one holds. `fit_stan_hier.R` takes two new variants:
+
+- `split`: X = [honest latent (8), crops latent (8), chemistry, sex], Z = crops latent only. The honest part (the substance's own deposit) keeps one slope for all substances; only the crops part (per-crop footprints) gets per-substance slopes, partially pooled as in section 16 (tau_scale 0.5).
+- `concat`: same X, per-substance slopes on all 16 dimensions (the version that overfitted with the MAP head of section 15).
+
+Run locally (N = 50 and 200, 8 folds, both scenarios, 6 seeds, ensemble of the posterior draws; about 1 min per fit):
+
+```bash
+Rscript learn/fit_stan_hier.R cv=learn/outputs_cv_jc-region-2026-12-08 meta=data/jc-region-2026-12-08/metadata.csv variant=split budgets=50,200
+```
+
+Within-substance Spearman / 90 % coverage / lpd, mean over 8 folds:
+
+| head | exact, N = 50 | exact, N = 200 | regional, N = 50 | regional, N = 200 |
+|---|---|---|---|---|
+| honest, common slope (section 17) | **0.83** / 0.93 / **−1.61** | 0.84 / 0.95 / −1.47 | 0.35 / 0.90 / −2.30 | 0.40 / 0.95 / −2.16 |
+| crops, per-substance slopes (section 16) | 0.71 / 0.93 / −1.87 | 0.84 / 0.92 / −1.56 | **0.67** / 0.93 / **−1.92** | **0.83** / 0.93 / −1.58 |
+| **split** | 0.80 / 0.95 / −1.70 | **0.85** / 0.94 / **−1.36** | 0.63 / 0.94 / −1.95 | **0.83** / 0.93 / **−1.55** |
+| concat | 0.80 / 0.96 / −1.77 | **0.85** / 0.94 / −1.36 | 0.63 / 0.94 / −1.99 | **0.83** / 0.94 / −1.55 |
+| split latent, common slope | 0.82 / 0.95 / −1.63 | 0.84 / 0.95 / −1.43 | 0.42 / 0.92 / −2.23 | 0.56 / 0.94 / −2.07 |
+
+- **The split latent removes most of the cost of choosing the target.** At N = 50 it is 0.03–0.04 below the better target of each scenario (0.80 vs 0.83 exact, 0.63 vs 0.67 regional), against 0.12–0.32 for the wrong target. No label is spent on the choice.
+- **From N = 200 it matches the best head on ranking and is better on lpd in 8 of 8 folds in both scenarios** (−1.36 vs −1.47 exact, −1.55 vs −1.58 regional). Coverage stays at 0.93–0.95.
+- **It never beats the better target at N = 50**: 0 of 8 folds against the honest latent with an exact calendar, 2 of 8 against the crops latent under regional use (fold 6 is poor for the split head, 0.33). Eight extra columns with per-substance slopes cost a little when there are about 8 labels per substance.
+- **The structure matters for sampling, not for the scores.** `concat` gives the same numbers but samples badly (124 and 216 divergent transitions over the 8 folds × 6 seeds, R-hat up to 1.49), whereas `split` stays clean (23 and 3, R-hat ≤ 1.05).
+- With a common slope only, the split latent behaves like the honest latent (it cannot use the crops part without per-substance slopes): the per-substance slopes on the crops part are what recovers the pairing under regional use.
+
+Outputs: `outputs_cv_jc-{region,exact}-2026-12-08/stan_hier_{split,concat}_{results,summary}.csv` and the per-fold `fold_k/stan_hier_{split,concat}.csv`.
+
+**Next, for the JEPA** (replaces the list of section 17)
+
+1. A regularised (horseshoe-type) prior on the per-substance deviations, dimension by dimension, on the split latent: let the data switch off the per-substance slopes that are not needed, to close the 0.03–0.04 gap at N = 50.
+2. A single pre-training with a double target (substance deposit + per-crop footprints, d = 16, or two latent heads), instead of two pre-trainings put side by side.
+3. Farm scenarios (section 12) with the split latent and the hierarchical head.
+4. Larger budgets (N = 400, 1,500) for the split head, on Scaleway.

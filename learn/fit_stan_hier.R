@@ -8,7 +8,12 @@
 ##            tau_scale=0.5 (prior scale of tau in units of sd(y); a list runs each in turn)
 ##
 ## Covariates: X = [s_hat (8), chemistry, sex], standardised on the labelled subset;
-## Z = s_hat (slopes that may differ between substances). One fit per seed; the seed
+## Z = s_hat (slopes that may differ between substances).
+## variant=split: split latent built from the two pre-trainings of the same seed,
+## X = [s_hat honest (8), s_hat crops (8), chemistry, sex], Z = s_hat crops only:
+## the honest part (the substance's own deposit) keeps one slope for all substances,
+## the crops part (per-crop footprints) gets per-substance slopes.
+## variant=concat: same X, Z = all 16 latent dimensions. One fit per seed; the seed
 ## ensemble pools the posterior draws of the seeds (equal weights): its point
 ## prediction is the mean, its 90 % interval the 5-95 % quantiles of the pooled
 ## predictive draws, its lpd the log of the mean predictive density.
@@ -71,7 +76,7 @@ score_draws <- function(test, mu, yr, ll) {
 
 fit_one <- function(hier, E, tr, test, ts) {
   X <- stdz(cbind(E, chem), tr)
-  Z <- stdz(E, tr)
+  Z <- stdz(if (opt$variant == "split") E[, 9:16, drop = FALSE] else E, tr)
   base <- list(N = length(tr), K = ncol(X), X = X[tr, , drop = FALSE], y = d$log_conc_obs[tr],
                cens = as.integer(cen[tr]), log_lod = log(d$lod[tr]),
                N_test = length(test), X_test = X[test, , drop = FALSE], y_test = d$log_conc_obs[test],
@@ -115,13 +120,16 @@ for (fd in fold_dirs) {
   pool <- row_of[as.character(ls_$id[order(ls_$rank)])]
   test <- which(d$block == k)
   emb <- read.csv(file.path(fd, "jepa_embeddings.csv"))
-  emb <- emb[emb$variant == opt$variant, ]
-  seeds <- sort(unique(emb$seed))
+  parts <- if (opt$variant %in% c("split", "concat")) c("honest", "crops") else opt$variant
+  seeds <- Reduce(intersect, lapply(parts, function(v) unique(emb$seed[emb$variant == v])))
+  seeds <- sort(seeds)
   E_of <- lapply(seeds, function(s) {
-    e <- emb[emb$seed == s, ]
-    E <- matrix(NA_real_, nrow(d), 8)
-    E[row_of[as.character(e$id)], ] <- as.matrix(e[, paste0("shat_", 1:8)])
-    E
+    do.call(cbind, lapply(parts, function(v) {
+      e <- emb[emb$seed == s & emb$variant == v, ]
+      E <- matrix(NA_real_, nrow(d), 8)
+      E[row_of[as.character(e$id)], ] <- as.matrix(e[, paste0("shat_", 1:8)])
+      E
+    }))
   })
   res <- list()
   for (N in budgets) {
