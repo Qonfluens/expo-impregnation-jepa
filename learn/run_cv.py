@@ -65,7 +65,7 @@ def parse():
                    help="fine-tune the selected seed of these JEPA variants on each label budget")
     p.add_argument("--ft-lr-mult", type=float, default=0.3,
                    help="learning rate of the pre-trained encoder relative to --lr when fine-tuning")
-    p.add_argument("--target-deposit", choices=["true", "analyst"], default="true",
+    p.add_argument("--target-deposit", choices=["true", "analyst"], default="analyst",
                    help="deposit channel of the JEPA target view: from the true deposit field, or read "
                         "from the analyst's map along the same tracks (ext_deposit_obs)")
     p.add_argument("--split-seed", type=int, default=20261203)

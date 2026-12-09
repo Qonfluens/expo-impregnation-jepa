@@ -13,7 +13,11 @@
 ## X = [s_hat honest (8), s_hat crops (8), chemistry, sex], Z = s_hat crops only:
 ## the honest part (the substance's own deposit) keeps one slope for all substances,
 ## the crops part (per-crop footprints) gets per-substance slopes.
-## variant=concat: same X, Z = all 16 latent dimensions. One fit per seed; the seed
+## variant=concat: same X, Z = all 16 latent dimensions.
+## variant=mindcrops: no JEPA, buffers only (the fair tabular baseline of the split latent):
+## X = [MIND buffers (12), substance-map buffers ppp_sub_mean_r, per-crop drift-footprint
+## buffers crop_fp_mean_<crop>_r (generate.py with patch.crop_channels), chemistry, sex],
+## Z = the per-crop buffers. One fit per fold and budget (no seeds). One fit per seed; the seed
 ## ensemble pools the posterior draws of the seeds (equal weights): its point
 ## prediction is the mean, its 90 % interval the 5-95 % quantiles of the pooled
 ## predictive draws, its lpd the log of the mean predictive density.
@@ -42,11 +46,25 @@ budgets <- as.integer(strsplit(opt$budgets, ",")[[1]])
 tau_scales <- as.numeric(strsplit(as.character(opt$tau_scale), ",")[[1]])
 
 d <- read.csv(opt$meta)
+if (length(unique(d$species)) > 1)
+  stop("several species in the metadata: this script has no species covariate yet (see fit_stan_glm.R)")
 cen <- d$is_censored == 1
 row_of <- setNames(seq_len(nrow(d)), d$id)
 chem <- cbind(logKow = d$logKow, logKoa = d$logKoa, log_DT50 = log(d$DT50_days), sex_M = as.numeric(d$sex == "M"))
 subs <- sort(unique(d$substance))
 sub_id <- match(d$substance, subs)
+
+if (opt$variant == "mindcrops") {
+  bufc <- sort(grep("^(habitat|hedge|ppp_obs|organic)", names(d), value = TRUE))
+  subc <- grep("^ppp_sub_mean_", names(d), value = TRUE)
+  cropc <- grep("^crop_fp_mean_", names(d), value = TRUE)
+  stopifnot(length(cropc) > 0)
+  M_feat <- cbind(sapply(c(bufc, subc), function(k) if (startsWith(k, "organic")) d[[k]] else log1p(d[[k]])),
+                  as.matrix(d[, cropc]))
+  z_idx <- (ncol(M_feat) - length(cropc) + 1):ncol(M_feat)
+  cat(sprintf("mindcrops: %d buffers in X, %d per-crop buffers in Z\n", ncol(M_feat), length(z_idx)))
+}
+lab <- if (opt$variant == "mindcrops") "mindcrops" else paste0("jepa", opt$variant)
 
 mod_h <- stan_model(file.path(here, "stan", "glm_censored_hier.stan"))
 mod_p <- if (opt$pooled) stan_model(file.path(here, "stan", "glm_censored.stan")) else NULL
@@ -76,7 +94,8 @@ score_draws <- function(test, mu, yr, ll) {
 
 fit_one <- function(hier, E, tr, test, ts) {
   X <- stdz(cbind(E, chem), tr)
-  Z <- stdz(if (opt$variant == "split") E[, 9:16, drop = FALSE] else E, tr)
+  Z <- stdz(if (opt$variant == "split") E[, 9:16, drop = FALSE]
+            else if (opt$variant == "mindcrops") E[, z_idx, drop = FALSE] else E, tr)
   base <- list(N = length(tr), K = ncol(X), X = X[tr, , drop = FALSE], y = d$log_conc_obs[tr],
                cens = as.integer(cen[tr]), log_lod = log(d$lod[tr]),
                N_test = length(test), X_test = X[test, , drop = FALSE], y_test = d$log_conc_obs[test],
@@ -119,6 +138,7 @@ for (fd in fold_dirs) {
   ls_ <- read.csv(file.path(fd, "label_subsets.csv"))
   pool <- row_of[as.character(ls_$id[order(ls_$rank)])]
   test <- which(d$block == k)
+  if (opt$variant == "mindcrops") { seeds <- 0; E_of <- list(M_feat) } else {
   emb <- read.csv(file.path(fd, "jepa_embeddings.csv"))
   parts <- if (opt$variant %in% c("split", "concat")) c("honest", "crops") else opt$variant
   seeds <- Reduce(intersect, lapply(parts, function(v) unique(emb$seed[emb$variant == v])))
@@ -131,6 +151,7 @@ for (fd in fold_dirs) {
       E
     }))
   })
+  }
   res <- list()
   for (N in budgets) {
     nl <- if (N <= 0 || N >= length(pool)) length(pool) else N
@@ -139,13 +160,13 @@ for (fd in fold_dirs) {
       head <- if (hier) "hier" else "pooled"
       fits <- lapply(E_of, function(E) fit_one(hier, E, tr, test, ts))
       for (j in seq_along(seeds))
-        res[[length(res) + 1]] <- cbind(fold = k, model = sprintf("jepa%s_s%d", opt$variant, seeds[j]),
+        res[[length(res) + 1]] <- cbind(fold = k, model = sprintf("%s_s%d", lab, seeds[j]),
                                         head = head, tau_scale = ts, n_labels = nl,
                                         with(fits[[j]], score_draws(test, mu, yr, ll)), fits[[j]]$diag)
       ens <- score_draws(test, do.call(rbind, lapply(fits, `[[`, "mu")), do.call(rbind, lapply(fits, `[[`, "yr")),
                          do.call(rbind, lapply(fits, `[[`, "ll")))
       dg <- do.call(rbind, lapply(fits, `[[`, "diag"))
-      res[[length(res) + 1]] <- cbind(fold = k, model = sprintf("jepa%s_ensemble", opt$variant), head = head,
+      res[[length(res) + 1]] <- cbind(fold = k, model = sprintf("%s_ensemble", lab), head = head,
                                       tau_scale = ts, n_labels = nl, ens,
                                       data.frame(max_rhat = max(dg$max_rhat), min_ess_bulk = min(dg$min_ess_bulk),
                                                  divergences = sum(dg$divergences), tau_a = mean(dg$tau_a),

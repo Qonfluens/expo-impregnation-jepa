@@ -71,7 +71,7 @@ def parse():
     p.add_argument("--out", default=str(HERE / "outputs"))
     p.add_argument("--test-blocks", type=int, nargs="+", default=[7])
     p.add_argument("--val-blocks", type=int, nargs="+", default=[6])
-    p.add_argument("--target-deposit", choices=["true", "analyst"], default="true",
+    p.add_argument("--target-deposit", choices=["true", "analyst"], default="analyst",
                    help="deposit channel of the JEPA target view (see run_cv.py)")
     p.add_argument("--seeds", type=int, nargs="+", default=[0, 1, 2])
     p.add_argument("--epochs", type=int, default=25)

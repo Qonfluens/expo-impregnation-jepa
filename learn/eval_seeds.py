@@ -114,7 +114,7 @@ def tobit_linear(X, y, cens, llod, tr, X_dev=None, tau=0.5):
 def tobit_nll_t(mu, ls, y, c, l):
     s = torch.exp(ls)
     d = torch.distributions.Normal(mu, s)
-    return -torch.where(c, d.cdf(l).clamp_min(1e-12).log(), d.log_prob(y)).mean()
+    return -torch.where(c, torch.special.log_ndtr((l - mu) / s), d.log_prob(y)).mean()
 
 
 def tobit_mlp(X, y, cens, llod, tr, seed, restarts=5, epochs=400):
@@ -154,7 +154,14 @@ def tobit_mlp(X, y, cens, llod, tr, seed, restarts=5, epochs=400):
         with torch.no_grad():
             preds.append((ym + ysd * net(Xt).squeeze(1)).numpy())
         sigmas.append(np.exp(state[1]))
-    return np.mean(preds, 0), float(np.mean(sigmas))
+    return mix(preds, sigmas)
+
+
+def mix(mus, sigmas):
+    """Gaussian moment match of an equal-weight mixture: mean of the means, and
+    variance = mean within-member variance + variance of the member means."""
+    mus, sigmas = np.asarray(mus), np.asarray(sigmas, float)
+    return mus.mean(0), np.sqrt((sigmas ** 2).mean() + mus.var(0))
 
 
 # ----------------------------------------------------------------- scores
@@ -231,11 +238,11 @@ def main():
             nl = len(perm) if N <= 0 or N >= len(perm) else N
             tr = np.sort(perm[:nl])
             for h in heads:
-                def fit(X):
+                def fit(X, n_z=None):
                     if h == "linear":
                         return tobit_linear(X, y, cens, llod, tr)
                     if h == "inter":
-                        Xs = stdz(X, tr)
+                        Xs = stdz(X[:, :n_z], tr)
                         dev = np.column_stack([onehot] + [Xs * onehot[:, [j]] for j in range(onehot.shape[1])])
                         return tobit_linear(X, y, cens, llod, tr, X_dev=dev, tau=a.tau)
                     return tobit_mlp(X, y, cens, llod, tr, seed=k * 1000 + nl, restarts=a.restarts)
@@ -243,19 +250,18 @@ def main():
                 for v, ev in emb.items():
                     pre = "jepa" if v == "honest" else f"jepa{v}"
                     seeds = sorted(ev)
-                    per = {s_: fit(np.column_stack([ev[s_], chem])) for s_ in seeds}
+                    per = {s_: fit(np.column_stack([ev[s_], chem]), n_z=ev[s_].shape[1]) for s_ in seeds}
                     res.update({f"{pre}_s{s_}": per[s_] for s_ in seeds})
                     res[f"{pre}_selected"] = per[sel[v]]
-                    res[f"{pre}_ensemble"] = (np.mean([per[s_][0] for s_ in seeds], 0),
-                                              float(np.sqrt(np.mean([per[s_][1] ** 2 for s_ in seeds]))))
+                    res[f"{pre}_ensemble"] = mix([per[s_][0] for s_ in seeds], [per[s_][1] for s_ in seeds])
                     if not a.no_concat and h != "inter":
                         res[f"{pre}_concat"] = fit(np.column_stack([ev[s_] for s_ in seeds] + [chem]))
-                res["mind"] = fit(np.column_stack([mind, chem]))
+                res["mind"] = fit(np.column_stack([mind, chem]), n_z=mind.shape[1])
                 res["chem"] = fit(chem)
                 for name, (mu, sg) in res.items():
                     rows.append({"fold": k, "model": name, "head": h, "n_labels": nl,
                                  "selected_seed": sel.get("honest", "") if name == "jepa_selected" else "",
-                                 **score(m, test, mu[test], sg)})
+                                 **score(m, test, mu[test], sg[test] if np.ndim(sg) else sg)})
                 print(f"  N={nl:4d} {h:6s} within-substance: " + "  ".join(
                     f"{r_['model']} {r_['spearman_within_substance']:.3f}" for r_ in rows[-len(res):]
                     if r_["model"].endswith(("_selected", "_ensemble")) or r_["model"] == "mind"), flush=True)

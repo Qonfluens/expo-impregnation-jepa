@@ -187,7 +187,7 @@ def tobit(mu, ls, y, c, l, w):
     """Mean censored negative log-likelihood over entries with weight w (B, S)."""
     s = torch.exp(ls)
     d = torch.distributions.Normal(mu, s)
-    ll = torch.where(c, d.cdf(l).clamp_min(1e-12).log(), d.log_prob(y))
+    ll = torch.where(c, torch.special.log_ndtr((l - mu) / s), d.log_prob(y))
     return -(ll * w).sum() / w.sum().clamp_min(1.0)
 
 

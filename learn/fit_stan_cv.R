@@ -37,6 +37,8 @@ for (kv in commandArgs(trailingOnly = TRUE)) {
 budgets <- as.integer(strsplit(opt$budgets, ",")[[1]])
 
 d <- read.csv(opt$meta)
+if (length(unique(d$species)) > 1)
+  stop("several species in the metadata: this script has no species covariate yet (see fit_stan_glm.R)")
 cen <- d$is_censored == 1
 stopifnot(max(abs(d$log_conc_obs[cen] - log(d$lod[cen]))) < 1e-6, all(d$lod > 0))
 row_of <- setNames(seq_len(nrow(d)), d$id)

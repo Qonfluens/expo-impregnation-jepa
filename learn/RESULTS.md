@@ -564,3 +564,71 @@ Outputs: `outputs_cv_jc-{region,exact}-2026-12-08/stan_hier_{split,concat}_{resu
 2. A single pre-training with a double target (substance deposit + per-crop footprints, d = 16, or two latent heads), instead of two pre-trainings put side by side.
 3. Farm scenarios (section 12) with the split latent and the hierarchical head.
 4. Larger budgets (N = 400, 1,500) for the split head, on Scaleway.
+
+## 19. Code review, corrections, and a fair tabular baseline (MIND + per-crop buffers)
+
+An external review of the code and of the modelling choices (a large language model given the whole repository; every point below was checked in the code before acting on it) found the following.
+
+**Corrections** (2026-12-09):
+
+| point | status | change |
+|---|---|---|
+| `--target-deposit` defaulted to `true` (the true deposit field, the leak removed in section 11) in `run_cv.py` and `train_jepa.py` | true; every run since section 11 passed `analyst` explicitly | default is now `analyst` (sections 2–10 used `true`) |
+| MAP heads (`eval_seeds.py`): the seed ensemble (and the MLP restarts) used sigma = RMS of the member sigmas, ignoring the spread of the member means | true | Gaussian moment match of the mixture: variance = mean member variance + variance of the member means |
+| `eval_seeds.py --inter`: per-substance slopes also on chemistry and sex (chemistry is constant within a substance) | true | per-substance slopes on the latent (or the MIND buffers) only |
+| censored log-likelihood `cdf().clamp_min(1e-12).log()` in `eval_seeds.py` and `two_encoders.py`: zero gradient in the far tail | true | `torch.special.log_ndtr` (already used in `jepa/losses.py`) |
+| `fit_stan_cv.R`, `fit_stan_hier.R` ignore the species | true (known, section 14 item 10) | stop with a message on data with several species |
+| hourly position in the target view = position at the last 10-min step of the hour, while the other channels are hourly means | true, small | not changed (it would change every generated data set) |
+| LOD = 25 % quantile over all 2,000 individuals, test blocks included | true, small here (blocks are i.i.d.) | not changed; a fixed analytical LOD is in the next scenarios |
+| context encoder: global average pooling of the last feature map loses the distance to the nest | true | a model to test (next steps) |
+
+The Stan heads (sections 16–18) pool the posterior draws of the seeds and were not affected. The MAP heads of section 15 rerun with the corrections (`seeds_v2_{results,summary}.csv`, linear and inter heads, no MLP), ensembles of 6 seeds, regional use / exact calendar:
+
+| head, N = 50 | Spearman before → after | 90 % coverage before → after | lpd before → after |
+|---|---|---|---|
+| crops latent, inter, regional | 0.65 → 0.68 | 0.39 → 0.73 | −13.1 → −2.50 |
+| crops latent, inter, exact | 0.66 → 0.69 | 0.38 → 0.67 | −15.5 → −2.66 |
+| honest latent, inter, exact | 0.78 → 0.79 | 0.47 → 0.78 | −7.7 → −1.95 |
+| honest latent, linear, exact | 0.83 → 0.83 | 0.82 → 0.86 | −1.69 → −1.65 |
+
+Most of the under-coverage of the inter head reported in section 15 (0.39) came from the way the seeds were combined; a fully Bayesian fit is still needed for nominal coverage (Stan: 0.93). Rankings change by at most 0.03; at N ≥ 200 the changes are within ±0.01. The MAP inter head on the MIND buffers stays broken at N = 50 (coverage 0.07): too many slopes for the labels.
+
+**MIND + per-crop buffers.** Since section 15 every learned model sees the four crop channels, but the MIND buffers did not: the JEPA's lead over MIND under regional use (0.83 vs 0.49 at N = 200) mixed the value of the representation with the value of the information. `mind_buffers` (`impregnation/features.py`) now also writes, when `patch.crop_channels` is on, `crop_fp_mean_<crop>_<r>`: the mean drift footprint of each conventional crop in the 20, 100 and 500 m discs (the layer of the patch crop channels; substance-blind). `fit_stan_hier.R variant=mindcrops`: X = [MIND buffers (12), substance-map buffers `ppp_sub_mean_r` (3), per-crop buffers (12), chemistry, sex], Z = the 12 per-crop buffers, same hierarchical head; one fit per fold and budget. The columns were added to the metadata of section 15 by regenerating it with `--metadata-only` (all other columns identical, except one individual out of 2,000 that differs by 0.003 on the log scale, numerical libraries) and merging them.
+
+Within-substance Spearman / 90 % coverage / lpd, mean over 8 folds:
+
+| model | N = 50 | N = 200 | N = 1,500 |
+|---|---|---|---|
+| *Regional use only* | | | |
+| MIND buffers, linear (section 15) | 0.38 | 0.49 | 0.50 |
+| MIND + per-crop buffers, common slope | 0.30 / 0.92 / −2.38 | 0.49 / 0.93 / −2.09 | 0.54 / 0.92 / −2.02 |
+| **MIND + per-crop buffers, hierarchical** | 0.56 / 0.96 / −2.18 | 0.82 / 0.90 / −1.57 | 0.86 / 0.89 / −1.43 |
+| JEPA crops, hierarchical (section 16) | **0.67** / 0.93 / **−1.92** | **0.83** / 0.93 / −1.58 | **0.87** / 0.92 / −1.46 |
+| JEPA split (section 18) | 0.63 / 0.94 / −1.95 | **0.83** / 0.93 / **−1.55** | |
+| *Exact calendar* | | | |
+| MIND + per-crop buffers, common slope | 0.58 / 0.94 / −2.16 | 0.76 / 0.93 / −1.78 | 0.82 / 0.92 / −1.71 |
+| **MIND + per-crop buffers, hierarchical** | 0.63 / 0.97 / −2.13 | 0.82 / 0.91 / −1.59 | 0.86 / 0.89 / −1.45 |
+| JEPA honest, common slope (section 17) | **0.83** / 0.93 / **−1.61** | 0.84 / 0.95 / −1.47 | 0.85 / 0.95 / **−1.44** |
+| JEPA split (section 18) | 0.80 / 0.95 / −1.70 | **0.85** / 0.94 / **−1.36** | |
+
+- **Most of the JEPA's lead over MIND came from the information, not from the representation.** Given per-crop buffers and per-substance slopes, MIND goes from 0.49 to 0.82 at N = 200 under regional use, against 0.83 for the JEPA (the JEPA ranks better in 6 of 8 folds, but MIND has the better lpd in 5 of 8); at N = 1,500, 0.86 vs 0.87 (JEPA ahead in 5 of 8 folds on ranking, 3 of 8 on lpd).
+- **The JEPA's own contribution is at small N.** At N = 50 it leads in 8 of 8 folds on ranking and on lpd in both scenarios: 0.67 vs 0.56 under regional use, 0.83 vs 0.63 with an exact calendar. The pre-training compresses the landscape into 8 numbers without labels; the GLM has to estimate 12 per-substance slopes from about 8 labels per substance, and its sampler struggles there (46–64 divergent transitions on average per fold at N = 50, R-hat up to 1.5).
+- **With an exact calendar the honest JEPA keeps a clear lead up to N = 200 on lpd** (−1.47 vs −1.59, 8 of 8 folds): its target reads the substance's own deposit along the simulated tracks, a movement-weighted summary that disc averages of the substance map do not match (MIND + buffers, common slope: 0.76 at N = 200).
+- The per-substance slopes are what matters for MIND too: with a common slope, the per-crop buffers do not help under regional use (0.49 at N = 200), exactly as for the JEPA in section 15.
+- MIND + per-crop buffers is now the baseline every JEPA variant must beat; the site and the benchmark use it.
+
+Outputs: `outputs_cv_jc-{region,exact}-2026-12-08/stan_hier_mindcrops_{results,summary}.csv`, `fold_k/stan_hier_mindcrops.csv`, `seeds_v2_{results,summary}.csv`.
+
+```bash
+.venv/bin/python generate.py --no-r --metadata-only --set patch.substance_channel=true patch.crop_channels=true \
+    tracks.crop_channels=true patch.substance_map.use=region --out <dir>      # + merge crop_fp_mean_* into metadata.csv
+Rscript learn/fit_stan_hier.R cv=learn/outputs_cv_jc-region-2026-12-08 meta=<merged metadata> variant=mindcrops budgets=50,200,0
+```
+
+**Next** (replaces the list of section 18; from the review, ordered by expected gain / cost)
+
+1. Horseshoe-type prior on the per-substance deviations (split latent and MIND + per-crop buffers): the per-substance slopes are where both models lose at N = 50.
+2. Context encoder that keeps the distance to the nest (pooling in rings around the nest, or radial coordinate channels) and dihedral augmentation (rotations / mirrors of the patch; the movement is isotropic) for the JEPA and the CNN (Scaleway, about 16 jobs).
+3. A scenario with a fixed analytical LOD per substance (censoring from 10 to 80 %) and a narrower spread of exposures, closer to field data, to test whether the ranking of the models holds.
+4. A single pre-training with a double target (substance deposit + per-crop footprints, split projector).
+5. Substance token with authorised uses in the two-encoder model (left-out-substance test).

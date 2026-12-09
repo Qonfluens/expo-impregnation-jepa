@@ -345,7 +345,8 @@ def main():
         if C and not a.no_coarse:
             coarse = extract_patches(land, nest_xy, block, C["size_px"], C["res_m"], mid, P.get("dtype", "float32"),
                                      sub_maps, sub_idx, crop_ch)
-    buffers = mind_buffers(land, nest_xy, block, P["buffers_m"], P.get("buffer_res_m", {}))
+    buffers = mind_buffers(land, nest_xy, block, P["buffers_m"], P.get("buffer_res_m", {}),
+                           cfg["landscape"]["crops"] if crop_ch else None)
     if sub_maps is not None:
         buffers.update(substance_buffers(land, nest_xy, block, sub_idx, P["buffers_m"],
                                          P.get("buffer_res_m", {}), sub_maps))

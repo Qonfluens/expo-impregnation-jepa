@@ -173,9 +173,12 @@ def _disc(radius_cells):
     return (xx ** 2 + yy ** 2 <= radius_cells ** 2), r
 
 
-def mind_buffers(land, nest_xy, block, radii_m, res_by_radius):
+def mind_buffers(land, nest_xy, block, radii_m, res_by_radius, crop_names=None):
     """MIND-style covariates in discs around each nest (see module doc).
-    Block by block, so that only one block's layers are in memory."""
+    Block by block, so that only one block's layers are in memory.
+    crop_names: also crop_fp_mean_<crop>_<r>, the mean drift footprint of each conventional
+    crop in the disc (drift x [nearest treated crop = g], the layer of the crop channels of
+    the patch): the buffer version of the crop-resolved information the JEPA and the CNN see."""
     G = land.G
     B, H, W = land.shape
     cell = land.cell_m
@@ -187,14 +190,19 @@ def mind_buffers(land, nest_xy, block, radii_m, res_by_radius):
     is_crop = np.zeros(n_codes, np.float32)
     is_crop[:2 * G] = 1
     facs = {r: max(1, int(round(float(res_by_radius.get(str(r), cell)) / cell))) for r in radii_m}
-    v = {r: np.zeros((len(block), 6)) for r in radii_m}
+    n_l = 5 + (G if crop_names is not None else 0)
+    v = {r: np.zeros((len(block), n_l + 1)) for r in radii_m}
     for b in range(B):
         sel = np.flatnonzero(block == b)
         if sel.size == 0:
             continue
         c = land.code[b]
-        L1 = np.stack([is_semi[c], land.hedge_axis[b].astype(np.float32),
-                       land.ppp_obs[b].astype(np.float32), is_org[c], is_crop[c]])
+        L1 = [is_semi[c], land.hedge_axis[b].astype(np.float32),
+              land.ppp_obs[b].astype(np.float32), is_org[c], is_crop[c]]
+        if crop_names is not None:
+            dr = land.drift[b].astype(np.float32)
+            L1 += [dr * (land.near_crop[b] == g) for g in range(G)]
+        L1 = np.stack(L1)
         layers = {}
         for r in radii_m:
             f = facs[r]
@@ -203,7 +211,7 @@ def mind_buffers(land, nest_xy, block, radii_m, res_by_radius):
                     layers[f] = L1
                 else:
                     Hf, Wf = H // f, W // f
-                    layers[f] = L1[:, :Hf * f, :Wf * f].reshape(5, Hf, f, Wf, f).mean(axis=(2, 4))
+                    layers[f] = L1[:, :Hf * f, :Wf * f].reshape(n_l, Hf, f, Wf, f).mean(axis=(2, 4))
             Lf = layers[f]
             Hf, Wf = Lf.shape[1:]
             mask, rr = _disc(r / (cell * f))
@@ -211,13 +219,13 @@ def mind_buffers(land, nest_xy, block, radii_m, res_by_radius):
                 cy, cx = int(nest_xy[i, 1] / (cell * f)), int(nest_xy[i, 0] / (cell * f))
                 if rr <= cy < Hf - rr and rr <= cx < Wf - rr:
                     win = Lf[:, cy - rr:cy + rr + 1, cx - rr:cx + rr + 1]
-                    v[r][i, 5] = mask.sum()
+                    v[r][i, n_l] = mask.sum()
                 else:                                   # disc crossing the tile edge
-                    win = np.stack([_window(Lf[k], cy, cx, rr + 1)[1:, 1:] for k in range(5)])
+                    win = np.stack([_window(Lf[k], cy, cx, rr + 1)[1:, 1:] for k in range(n_l)])
                     ins = np.zeros((Hf, Wf), bool)
                     ins[max(cy - rr, 0):cy + rr + 1, max(cx - rr, 0):cx + rr + 1] = True
-                    v[r][i, 5] = (_window(ins, cy, cx, rr + 1)[1:, 1:] & mask).sum()
-                v[r][i, :5] = win[:, mask].sum(axis=1)
+                    v[r][i, n_l] = (_window(ins, cy, cx, rr + 1)[1:, 1:] & mask).sum()
+                v[r][i, :n_l] = win[:, mask].sum(axis=1)
         del L1, layers
     cols = {}
     for r in radii_m:
@@ -225,8 +233,10 @@ def mind_buffers(land, nest_xy, block, radii_m, res_by_radius):
         a = (cell * f) ** 2
         cols[f"habitat_area_m2_{r}"] = v[r][:, 0] * a
         cols[f"hedge_length_m_{r}"] = v[r][:, 1] * a / cell          # axis cells (1 cell wide) -> metres
-        cols[f"ppp_obs_mean_{r}"] = v[r][:, 2] / np.maximum(v[r][:, 5], 1.0)
+        cols[f"ppp_obs_mean_{r}"] = v[r][:, 2] / np.maximum(v[r][:, n_l], 1.0)
         cols[f"organic_ratio_{r}"] = np.where(v[r][:, 4] > 0, v[r][:, 3] / np.maximum(v[r][:, 4], 1e-9), 0.0)
+        for g, name in enumerate(crop_names or []):
+            cols[f"crop_fp_mean_{name}_{r}"] = v[r][:, 5 + g] / np.maximum(v[r][:, n_l], 1.0)
     return cols
 
 
