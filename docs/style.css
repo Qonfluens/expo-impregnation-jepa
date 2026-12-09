@@ -516,3 +516,6 @@ table.compare th:first-child { width: 14%; }
 img.diagram { display: block; width: 100%; height: auto; margin: 14px auto 4px; }
 .legend-box img.diagram { max-width: 720px; margin: 0 auto 8px; }
 .diagram-note { margin-top: 16px; }
+
+figure.architecture { margin: 22px 0 8px; }
+figure.architecture img.diagram { max-width: 980px; border: 1px solid #e3e6e8; border-radius: 6px; }

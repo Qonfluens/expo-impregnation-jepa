@@ -1,0 +1,1618 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<svg
+   viewBox="0 40 1300 1460"
+   width="1300"
+   height="1460"
+   font-family="Roboto, system-ui, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif"
+   version="1.1"
+   id="svg150"
+   sodipodi:docname="architecture_projet.svg"
+   inkscape:version="1.4.3 (0d15f75042, 2025-12-25)"
+   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:svg="http://www.w3.org/2000/svg"
+   xmlns:c2pa="http://c2pa.org/manifest">
+  <sodipodi:namedview
+     id="namedview150"
+     pagecolor="#ffffff"
+     bordercolor="#000000"
+     borderopacity="0.25"
+     inkscape:showpageshadow="2"
+     inkscape:pageopacity="0.0"
+     inkscape:pagecheckerboard="0"
+     inkscape:deskcolor="#d1d1d1"
+     inkscape:document-units="mm"
+     inkscape:zoom="1.1782918"
+     inkscape:cx="387.42526"
+     inkscape:cy="515.57688"
+     inkscape:window-width="1853"
+     inkscape:window-height="1011"
+     inkscape:window-x="0"
+     inkscape:window-y="0"
+     inkscape:window-maximized="1"
+     inkscape:current-layer="svg150" />
+  <title
+     id="title1">EXPO-IMPREGNATION-JEPA : architecture du projet</title>
+  <defs
+     id="defs5">
+    <marker
+       style="overflow:visible"
+       id="Triangle"
+       refX="0"
+       refY="0"
+       orient="auto-start-reverse"
+       inkscape:stockid="Triangle arrow"
+       markerWidth="1"
+       markerHeight="1"
+       viewBox="0 0 1 1"
+       inkscape:isstock="true"
+       inkscape:collect="always"
+       preserveAspectRatio="xMidYMid">
+      <path
+         transform="scale(0.5)"
+         style="fill:context-stroke;fill-rule:evenodd;stroke:context-stroke;stroke-width:1pt"
+         d="M 5.77,0 -2.88,5 V -5 Z"
+         id="path135" />
+    </marker>
+    <marker
+       id="adark"
+       viewBox="0 0 10 10"
+       refX="8"
+       refY="5"
+       markerWidth="5"
+       markerHeight="5"
+       orient="auto-start-reverse">
+      <path
+         d="M 0,1.2 9,5 0,8.8 Z"
+         fill="#1e3a3a"
+         id="path1" />
+    </marker>
+    <marker
+       id="ateal"
+       viewBox="0 0 10 10"
+       refX="8"
+       refY="5"
+       markerWidth="5"
+       markerHeight="5"
+       orient="auto-start-reverse">
+      <path
+         d="M 0,1.2 9,5 0,8.8 Z"
+         fill="#0f5c5c"
+         id="path2" />
+    </marker>
+    <marker
+       id="av1"
+       viewBox="0 0 10 10"
+       refX="8"
+       refY="5"
+       markerWidth="4.5"
+       markerHeight="4.5"
+       orient="auto-start-reverse"
+       preserveAspectRatio="xMidYMid">
+      <path
+         d="M 0,1.2 9,5 0,8.8 Z"
+         fill="#1f6a96"
+         id="path3" />
+    </marker>
+    <marker
+       id="av2"
+       viewBox="0 0 10 10"
+       refX="8"
+       refY="5"
+       markerWidth="4.5"
+       markerHeight="4.5"
+       orient="auto-start-reverse"
+       preserveAspectRatio="xMidYMid">
+      <path
+         d="M 0,1.2 9,5 0,8.8 Z"
+         fill="#c27a12"
+         id="path4" />
+    </marker>
+    <marker
+       id="amut"
+       viewBox="0 0 10 10"
+       refX="8"
+       refY="5"
+       markerWidth="5"
+       markerHeight="5"
+       orient="auto-start-reverse"
+       preserveAspectRatio="xMidYMid">
+      <path
+         d="M 0,1.2 9,5 0,8.8 Z"
+         fill="#7c9a98"
+         id="path5" />
+    </marker>
+    <marker
+       id="av1-7"
+       viewBox="0 0 10 10"
+       refX="8"
+       refY="5"
+       markerWidth="4.5"
+       markerHeight="4.5"
+       orient="auto-start-reverse"
+       preserveAspectRatio="xMidYMid">
+      <path
+         d="M 0,1.2 9,5 0,8.8 Z"
+         fill="#1f6a96"
+         id="path3-8" />
+    </marker>
+  </defs>
+  <rect
+     x="5"
+     y="52"
+     width="1290"
+     height="127"
+     rx="12"
+     fill="#e6efee"
+     stroke="#8aa3a1"
+     stroke-width="1.5"
+     id="rect6" />
+  <text
+     x="20"
+     y="80"
+     font-size="22"
+     fill="#093838"
+     font-weight="700"
+     id="text6">DONNÉES D’ENTRÉE (communes aux trois blocs)</text>
+  <text
+     x="20"
+     y="108"
+     font-size="21px"
+     fill="#102a2a"
+     id="text7">Paysage : OCS GE, BD HAIE, RPG (dont Agriculture Biologique), habitats (utilisant le package spacemodR)</text>
+  <text
+     x="20"
+     y="135"
+     font-size="21px"
+     fill="#102a2a"
+     id="text8">Pesticides : ventes BNV-d, calendriers ITK, dérive FOCUS (réglementation EFSA) pour dépôts cartographiés à 1 ou 5 m</text>
+  <text
+     x="20"
+     y="162"
+     font-size="21px"
+     fill="#102a2a"
+     id="text9">Substances : Kow, Koa, DT50 &amp; Espèces : mulot <tspan
+   style="font-style:italic;font-variant:normal;font-weight:normal;font-stretch:normal;font-family:'Roboto Light';-inkscape-font-specification:'Roboto Light,  Italic'"
+   id="tspan151">Apodemus sylvaticus</tspan>, crocidure <tspan
+   style="font-style:normal;font-variant:normal;font-weight:normal;font-stretch:normal;font-family:'Roboto Light';-inkscape-font-specification:'Roboto Light, '"
+   id="tspan152">Crocidura russula</tspan></text>
+  <path
+     d="M 153.0,179 V 203"
+     fill="none"
+     stroke="#1e3a3a"
+     stroke-width="2"
+     marker-end="url(#adark)"
+     id="path9" />
+  <path
+     d="M 635.0,179 V 203"
+     fill="none"
+     stroke="#1e3a3a"
+     stroke-width="2"
+     marker-end="url(#adark)"
+     id="path10" />
+  <path
+     d="M 1133.0,179 V 203"
+     fill="none"
+     stroke="#1e3a3a"
+     stroke-width="2"
+     marker-end="url(#adark)"
+     id="path11" />
+  <rect
+     x="5"
+     y="205"
+     width="296"
+     height="688"
+     rx="12"
+     fill="#ffffff"
+     stroke="#b5cfcd"
+     stroke-width="1.3"
+     id="rect11" />
+  <rect
+     x="323"
+     y="205"
+     width="624"
+     height="688"
+     rx="12"
+     fill="#ffffff"
+     stroke="#b5cfcd"
+     stroke-width="1.3"
+     id="rect12" />
+  <rect
+     x="971"
+     y="205"
+     width="324"
+     height="688"
+     rx="12"
+     fill="#ffffff"
+     stroke="#b5cfcd"
+     stroke-width="1.3"
+     id="rect13" />
+  <rect
+     x="5"
+     y="205"
+     width="296"
+     height="96"
+     rx="12"
+     fill="#e6efee"
+     stroke="none"
+     stroke-width="0"
+     id="rect14" />
+  <text
+     x="153.0"
+     y="231"
+     font-size="22"
+     fill="#0d4747"
+     font-weight="700"
+     text-anchor="middle"
+     id="text14">1. RÉFÉRENCE</text>
+  <text
+     x="153.0"
+     y="257"
+     font-size="22"
+     fill="#0d4747"
+     font-weight="700"
+     text-anchor="middle"
+     id="text15">GLM (projet MIND)</text>
+  <text
+     x="153.0"
+     y="284"
+     font-size="21"
+     fill="#236b6b"
+     font-weight="700"
+     text-anchor="middle"
+     id="text16">Modèle existant</text>
+  <rect
+     x="323"
+     y="205"
+     width="624"
+     height="96"
+     rx="12"
+     fill="#dff0ee"
+     stroke="none"
+     stroke-width="0"
+     id="rect16" />
+  <text
+     x="635.0"
+     y="231"
+     font-size="22"
+     fill="#0d4747"
+     font-weight="700"
+     text-anchor="middle"
+     id="text17">2. SIMULATEUR IBM-PBK</text>
+  <text
+     x="635.0"
+     y="257"
+     font-size="22"
+     fill="#0d4747"
+     font-weight="700"
+     text-anchor="middle"
+     id="text18">&amp; PRÉ-ENTRAÎNEMENT JEPA</text>
+  <text
+     x="635.0"
+     y="284"
+     font-size="21"
+     fill="#236b6b"
+     font-weight="700"
+     text-anchor="middle"
+     id="text19">Sur simulations</text>
+  <rect
+     x="971"
+     y="205"
+     width="324"
+     height="96"
+     rx="12"
+     fill="#dff0ee"
+     stroke="none"
+     stroke-width="0"
+     id="rect19" />
+  <text
+     x="1133.0"
+     y="231"
+     font-size="22"
+     fill="#0d4747"
+     font-weight="700"
+     text-anchor="middle"
+     id="text20">3. PRÉDICTION</text>
+  <text
+     x="1133.0"
+     y="257"
+     font-size="22"
+     fill="#0d4747"
+     font-weight="700"
+     text-anchor="middle"
+     id="text21">SUR LE TERRAIN</text>
+  <text
+     x="1133.0"
+     y="284"
+     font-size="21"
+     fill="#236b6b"
+     font-weight="700"
+     text-anchor="middle"
+     id="text22">Sans trajectoire</text>
+  <rect
+     x="13"
+     y="317"
+     width="280"
+     height="123"
+     rx="10"
+     fill="#f3f7f6"
+     stroke="#8aa3a1"
+     stroke-width="1.4"
+     id="rect22" />
+  <text
+     x="153"
+     y="345"
+     font-size="22px"
+     fill="#0d4747"
+     font-weight="700"
+     text-anchor="middle"
+     id="text23">Zones tampons fixes</text>
+  <text
+     x="153.0"
+     y="371"
+     font-size="21"
+     fill="#1e4242"
+     text-anchor="middle"
+     id="text24">20 à 1 000 m : habitats,</text>
+  <text
+     x="153.0"
+     y="398"
+     font-size="21"
+     fill="#1e4242"
+     text-anchor="middle"
+     id="text25">haies, ventes de PPP,</text>
+  <text
+     x="153.0"
+     y="425"
+     font-size="21"
+     fill="#1e4242"
+     text-anchor="middle"
+     id="text26">part en AB, espèce</text>
+  <path
+     d="M 153.0,440 V 470"
+     fill="none"
+     stroke="#1e3a3a"
+     stroke-width="2"
+     marker-end="url(#adark)"
+     id="path26" />
+  <rect
+     x="13"
+     y="472"
+     width="280"
+     height="150"
+     rx="10"
+     fill="#e8f3f1"
+     stroke="#3b7a78"
+     stroke-width="1.4"
+     id="rect26" />
+  <text
+     x="153.0"
+     y="500"
+     font-size="22"
+     fill="#0d4747"
+     font-weight="700"
+     text-anchor="middle"
+     id="text27">GLM bayésien</text>
+  <text
+     x="153.0"
+     y="526"
+     font-size="21"
+     fill="#1e4242"
+     text-anchor="middle"
+     id="text28">censuré, un modèle par</text>
+  <text
+     x="153.0"
+     y="553"
+     font-size="21"
+     fill="#1e4242"
+     text-anchor="middle"
+     id="text29">substance (des dizaines)</text>
+  <text
+     x="153.0"
+     y="580"
+     font-size="21"
+     fill="#1e4242"
+     text-anchor="middle"
+     id="text30">Censure sous la LOD</text>
+  <text
+     x="153.0"
+     y="607"
+     font-size="21"
+     fill="#1e4242"
+     text-anchor="middle"
+     id="text31">MCMC (JAGS)</text>
+  <path
+     d="M 153.0,622 V 652"
+     fill="none"
+     stroke="#1e3a3a"
+     stroke-width="2"
+     marker-end="url(#adark)"
+     id="path31" />
+  <rect
+     x="13"
+     y="654"
+     width="280"
+     height="204"
+     rx="10"
+     fill="#fbf4e6"
+     stroke="#c9a35b"
+     stroke-width="1.4"
+     id="rect31" />
+  <text
+     x="153.0"
+     y="682"
+     font-size="22"
+     fill="#6b4a0c"
+     font-weight="700"
+     text-anchor="middle"
+     id="text32">Limites</text>
+  <text
+     x="153"
+     y="708"
+     font-size="21px"
+     fill="#5a4310"
+     text-anchor="middle"
+     id="text33">Zones tampons sans effet</text>
+  <text
+     x="153.0"
+     y="735"
+     font-size="21"
+     fill="#5a4310"
+     text-anchor="middle"
+     id="text34">sur la performance</text>
+  <text
+     x="153.0"
+     y="762"
+     font-size="21"
+     fill="#5a4310"
+     text-anchor="middle"
+     id="text35">Ventes : effet pour</text>
+  <text
+     x="153.0"
+     y="789"
+     font-size="21"
+     fill="#5a4310"
+     text-anchor="middle"
+     id="text36">quelques substances</text>
+  <text
+     x="153.0"
+     y="816"
+     font-size="21"
+     fill="#5a4310"
+     text-anchor="middle"
+     id="text37">Topologie et</text>
+  <text
+     x="153.0"
+     y="843"
+     font-size="21"
+     fill="#5a4310"
+     text-anchor="middle"
+     id="text38">trajectoire perdues</text>
+  <rect
+     x="331"
+     y="317"
+     width="608"
+     height="123"
+     rx="10"
+     fill="#f3f7f6"
+     stroke="#8aa3a1"
+     stroke-width="1.4"
+     id="rect38" />
+  <text
+     x="635.0"
+     y="345"
+     font-size="22"
+     fill="#0d4747"
+     font-weight="700"
+     text-anchor="middle"
+     id="text39">Simulateur IBM-PBK (≥ 10⁴ simulations)</text>
+  <text
+     x="635.0"
+     y="371"
+     font-size="21"
+     fill="#1e4242"
+     text-anchor="middle"
+     id="text40">MULOT (GAMA) : déplacements nocturnes</text>
+  <text
+     x="635.0"
+     y="398"
+     font-size="21"
+     fill="#1e4242"
+     text-anchor="middle"
+     id="text41">→ exposition externe par substance</text>
+  <text
+     x="635.0"
+     y="425"
+     font-size="21"
+     fill="#1e4242"
+     text-anchor="middle"
+     id="text42">rPBK : plasma + poil → concentration interne</text>
+  <path
+     d="M 635.0,440 V 480"
+     fill="none"
+     stroke="#1e3a3a"
+     stroke-width="2"
+     marker-end="url(#adark)"
+     id="path42" />
+  <text
+     x="645"
+     y="467"
+     font-size="21px"
+     fill="#2d5f5f"
+     font-style="italic"
+     id="text43">3 vues par animal virtuel</text>
+  <rect
+     x="331.0"
+     y="482"
+     width="194.66666666666666"
+     height="123"
+     rx="10"
+     fill="#f3f7f6"
+     stroke="#3b7a78"
+     stroke-width="1.4"
+     id="rect43" />
+  <text
+     x="428.3333333333333"
+     y="510"
+     font-size="22"
+     fill="#0d4747"
+     font-weight="700"
+     text-anchor="middle"
+     id="text44">Paysage x<tspan
+   font-size="16"
+   dy="4"
+   id="tspan43">L</tspan><tspan
+   dy="-4"
+   font-size="22"
+   id="tspan44">​</tspan></text>
+  <text
+     x="428.3333333333333"
+     y="536"
+     font-size="21"
+     fill="#1e4242"
+     text-anchor="middle"
+     id="text45">Cartes 5 m</text>
+  <text
+     x="428.3333333333333"
+     y="563"
+     font-size="21"
+     fill="#1e4242"
+     text-anchor="middle"
+     id="text46">+ substance d<tspan
+   font-size="16"
+   dy="4"
+   id="tspan45">c</tspan><tspan
+   dy="-4"
+   font-size="21"
+   id="tspan46">​</tspan></text>
+  <text
+     x="428.3333333333333"
+     y="590"
+     font-size="21"
+     fill="#0f5c5c"
+     font-weight="700"
+     text-anchor="middle"
+     id="text47">aussi sur le terrain</text>
+  <rect
+     x="537.6666666666666"
+     y="482"
+     width="194.66666666666666"
+     height="123"
+     rx="10"
+     fill="#ffffff"
+     stroke="#7c9a98"
+     stroke-width="1.4"
+     stroke-dasharray="6 3"
+     id="rect47" />
+  <text
+     x="635.0"
+     y="510"
+     font-size="22"
+     fill="#0d4747"
+     font-weight="700"
+     text-anchor="middle"
+     id="text48">Trajectoire x<tspan
+   font-size="16"
+   dy="4"
+   id="tspan47">E</tspan><tspan
+   dy="-4"
+   font-size="22"
+   id="tspan48">​</tspan></text>
+  <text
+     x="635.0"
+     y="536"
+     font-size="21"
+     fill="#1e4242"
+     text-anchor="middle"
+     id="text49">Exposition</text>
+  <text
+     x="635.0"
+     y="563"
+     font-size="21"
+     fill="#1e4242"
+     text-anchor="middle"
+     id="text50">nocturne</text>
+  <text
+     x="635.0"
+     y="590"
+     font-size="21"
+     fill="#5f7d7d"
+     font-style="italic"
+     text-anchor="middle"
+     id="text51">simulation seule</text>
+  <rect
+     x="744.3333333333333"
+     y="482"
+     width="194.66666666666666"
+     height="123"
+     rx="10"
+     fill="#ffffff"
+     stroke="#7c9a98"
+     stroke-width="1.4"
+     stroke-dasharray="6 3"
+     id="rect51" />
+  <text
+     x="841.6666666666666"
+     y="510"
+     font-size="22"
+     fill="#0d4747"
+     font-weight="700"
+     text-anchor="middle"
+     id="text52">État interne x<tspan
+   font-size="16"
+   dy="4"
+   id="tspan51">B</tspan><tspan
+   dy="-4"
+   font-size="22"
+   id="tspan52">​</tspan></text>
+  <text
+     x="841.6666666666666"
+     y="536"
+     font-size="21"
+     fill="#1e4242"
+     text-anchor="middle"
+     id="text53">Concentrations</text>
+  <text
+     x="841.6666666666666"
+     y="563"
+     font-size="21"
+     fill="#1e4242"
+     text-anchor="middle"
+     id="text54">PBK</text>
+  <text
+     x="841.6666666666666"
+     y="590"
+     font-size="21"
+     fill="#5f7d7d"
+     font-style="italic"
+     text-anchor="middle"
+     id="text55">simulation seule</text>
+  <path
+     d="M 428.3333333333333,605 V 625"
+     fill="none"
+     stroke="#1e3a3a"
+     stroke-width="2"
+     marker-end="url(#adark)"
+     id="path55" />
+  <polygon
+     points="331.0,627 525.6666666666666,627 505.66666666666663,691 351.0,691"
+     fill="#d3e7e4"
+     stroke="#1b5e5e"
+     stroke-width="1.6"
+     id="polygon55" />
+  <text
+     x="428.3333333333333"
+     y="654"
+     font-size="22"
+     fill="#0d4747"
+     font-weight="700"
+     text-anchor="middle"
+     id="text56">Encodeur f<tspan
+   font-size="16"
+   dy="4"
+   id="tspan55">L</tspan><tspan
+   dy="-4"
+   font-size="22"
+   id="tspan56">​</tspan></text>
+  <text
+     x="428.3333333333333"
+     y="680"
+     font-size="21"
+     fill="#1e4242"
+     text-anchor="middle"
+     id="text57">CNN + MLP</text>
+  <path
+     d="M 635.0,605 V 625"
+     fill="none"
+     stroke="#1e3a3a"
+     stroke-width="2"
+     marker-end="url(#adark)"
+     id="path57" />
+  <polygon
+     points="537.6666666666666,627 732.3333333333333,627 712.3333333333333,691 557.6666666666666,691"
+     fill="#e2f0ed"
+     stroke="#1b5e5e"
+     stroke-width="1.6"
+     id="polygon57" />
+  <text
+     x="635.0"
+     y="654"
+     font-size="22"
+     fill="#0d4747"
+     font-weight="700"
+     text-anchor="middle"
+     id="text58">Encodeur f<tspan
+   font-size="16"
+   dy="4"
+   id="tspan57">E</tspan><tspan
+   dy="-4"
+   font-size="22"
+   id="tspan58">​</tspan></text>
+  <text
+     x="635.0"
+     y="680"
+     font-size="21"
+     fill="#1e4242"
+     text-anchor="middle"
+     id="text59">TCN</text>
+  <path
+     d="M 841.6666666666666,605 V 625"
+     fill="none"
+     stroke="#1e3a3a"
+     stroke-width="2"
+     marker-end="url(#adark)"
+     id="path59" />
+  <polygon
+     points="744.3333333333333,627 938.9999999999999,627 918.9999999999999,691 764.3333333333333,691"
+     fill="#e2f0ed"
+     stroke="#1b5e5e"
+     stroke-width="1.6"
+     id="polygon59" />
+  <text
+     x="841.6666666666666"
+     y="654"
+     font-size="22"
+     fill="#0d4747"
+     font-weight="700"
+     text-anchor="middle"
+     id="text60">Encodeur f<tspan
+   font-size="16"
+   dy="4"
+   id="tspan59">B</tspan><tspan
+   dy="-4"
+   font-size="22"
+   id="tspan60">​</tspan></text>
+  <text
+     x="841.6666666666666"
+     y="680"
+     font-size="21"
+     fill="#1e4242"
+     text-anchor="middle"
+     id="text61">MLP</text>
+  <path
+     d="M 428.3333333333333,691 V 723"
+     fill="none"
+     stroke="#0f5c5c"
+     stroke-width="2"
+     marker-end="url(#ateal)"
+     id="path61" />
+  <text
+     x="437.3333333333333"
+     y="715"
+     font-size="21"
+     fill="#2d5f5f"
+     font-style="italic"
+     id="text62">z<tspan
+   font-size="16"
+   dy="4"
+   id="tspan61">L</tspan><tspan
+   dy="-4"
+   font-size="21"
+   id="tspan62">​</tspan></text>
+  <path
+     d="M 635.0,691 V 723"
+     fill="none"
+     stroke="#0f5c5c"
+     stroke-width="2"
+     marker-end="url(#ateal)"
+     id="path62" />
+  <text
+     x="644.0"
+     y="715"
+     font-size="21"
+     fill="#2d5f5f"
+     font-style="italic"
+     id="text64">z<tspan
+   font-size="16"
+   dy="4"
+   id="tspan63">E</tspan><tspan
+   dy="-4"
+   font-size="21"
+   id="tspan64">​</tspan></text>
+  <path
+     d="M 841.6666666666666,691 V 723"
+     fill="none"
+     stroke="#0f5c5c"
+     stroke-width="2"
+     marker-end="url(#ateal)"
+     id="path64" />
+  <text
+     x="850.6666666666666"
+     y="715"
+     font-size="21"
+     fill="#2d5f5f"
+     font-style="italic"
+     id="text66">z<tspan
+   font-size="16"
+   dy="4"
+   id="tspan65">B</tspan><tspan
+   dy="-4"
+   font-size="21"
+   id="tspan66">​</tspan></text>
+  <rect
+     x="331"
+     y="725"
+     width="608"
+     height="150"
+     rx="10"
+     fill="#e8f3f1"
+     stroke="#2d7373"
+     stroke-width="1.4"
+     id="rect66" />
+  <text
+     x="635.0"
+     y="753"
+     font-size="22"
+     fill="#0d4747"
+     font-weight="700"
+     text-anchor="middle"
+     id="text67">Apprentissage JEPA (espace latent)</text>
+  <text
+     x="635.0"
+     y="779"
+     font-size="21"
+     fill="#1e4242"
+     text-anchor="middle"
+     id="text72">Prédit z<tspan
+   font-size="16"
+   dy="4"
+   id="tspan67">E</tspan><tspan
+   dy="-4"
+   font-size="21"
+   id="tspan68">​</tspan> et z<tspan
+   font-size="16"
+   dy="4"
+   id="tspan69">B</tspan><tspan
+   dy="-4"
+   font-size="21"
+   id="tspan70">​</tspan> à partir de z<tspan
+   font-size="16"
+   dy="4"
+   id="tspan71">L</tspan><tspan
+   dy="-4"
+   font-size="21"
+   id="tspan72">​</tspan> : le bruit</text>
+  <text
+     x="635.0"
+     y="806"
+     font-size="21"
+     fill="#1e4242"
+     text-anchor="middle"
+     id="text73">des trajectoires est ignoré</text>
+  <text
+     x="635.0"
+     y="833"
+     font-size="21"
+     fill="#1e4242"
+     text-anchor="middle"
+     id="text74">Régularisation VICReg / SIGReg</text>
+  <text
+     x="635.0"
+     y="860"
+     font-size="21"
+     fill="#0f5c5c"
+     font-weight="700"
+     text-anchor="middle"
+     id="text75">Témoin : émulateur supervisé de même architecture</text>
+  <text
+     x="979"
+     y="335"
+     font-size="21"
+     fill="#1f6a96"
+     font-weight="700"
+     font-style="italic"
+     id="text76">voie 1 : via f<tspan
+   font-size="16"
+   dy="4"
+   id="tspan75">L</tspan><tspan
+   dy="-4"
+   font-size="21"
+   id="tspan76">​</tspan> gelé</text>
+  <rect
+     x="979"
+     y="347"
+     width="308"
+     height="96"
+     rx="10"
+     fill="#f3f7f6"
+     stroke="#8aa3a1"
+     stroke-width="1.4"
+     id="rect76" />
+  <text
+     x="1133.0"
+     y="375"
+     font-size="22"
+     fill="#0d4747"
+     font-weight="700"
+     text-anchor="middle"
+     id="text78">Encodeur gelé f<tspan
+   font-size="16"
+   dy="4"
+   id="tspan77">L</tspan><tspan
+   dy="-4"
+   font-size="22"
+   id="tspan78">​</tspan></text>
+  <text
+     x="1133.0"
+     y="401"
+     font-size="21"
+     fill="#1e4242"
+     text-anchor="middle"
+     id="text79">Paysage réel + substance</text>
+  <text
+     x="1133.0"
+     y="428"
+     font-size="21"
+     fill="#1e4242"
+     text-anchor="middle"
+     id="text80">Ensemble de 5 à 10 encodeurs</text>
+  <path
+     d="M 1133.0,443 V 473"
+     fill="none"
+     stroke="#0f5c5c"
+     stroke-width="2"
+     marker-end="url(#ateal)"
+     id="path80" />
+  <rect
+     x="979"
+     y="475"
+     width="308"
+     height="96"
+     rx="10"
+     fill="#f3f7f6"
+     stroke="#8aa3a1"
+     stroke-width="1.4"
+     id="rect80" />
+  <text
+     x="1133.0"
+     y="503"
+     font-size="22"
+     fill="#0d4747"
+     font-weight="700"
+     text-anchor="middle"
+     id="text81">Pont latent → TK</text>
+  <text
+     x="1133.0"
+     y="529"
+     font-size="21"
+     fill="#1e4242"
+     text-anchor="middle"
+     id="text84">k<tspan
+   font-size="16"
+   dy="4"
+   id="tspan81">a</tspan><tspan
+   dy="-4"
+   font-size="21"
+   id="tspan82">​</tspan>, k<tspan
+   font-size="16"
+   dy="4"
+   id="tspan83">e</tspan><tspan
+   dy="-4"
+   font-size="21"
+   id="tspan84">​</tspan> : pont linéaire</text>
+  <text
+     x="1133.0"
+     y="556"
+     font-size="21"
+     fill="#1e4242"
+     text-anchor="middle"
+     id="text85">ou Neural ODE</text>
+  <path
+     d="M 1133.0,571 V 601"
+     fill="none"
+     stroke="#0f5c5c"
+     stroke-width="2"
+     marker-end="url(#ateal)"
+     id="path85" />
+  <rect
+     x="979"
+     y="603"
+     width="308"
+     height="96"
+     rx="10"
+     fill="#e8f3f1"
+     stroke="#1b5e5e"
+     stroke-width="1.4"
+     id="rect85" />
+  <text
+     x="1133.0"
+     y="631"
+     font-size="22"
+     fill="#0d4747"
+     font-weight="700"
+     text-anchor="middle"
+     id="text86">Tête TK bayésienne</text>
+  <text
+     x="1133.0"
+     y="657"
+     font-size="21"
+     fill="#1e4242"
+     text-anchor="middle"
+     id="text87">Stan, censure sous la LOD,</text>
+  <text
+     x="1133.0"
+     y="684"
+     font-size="21"
+     fill="#1e4242"
+     text-anchor="middle"
+     id="text88">calée sur les poils</text>
+  <path
+     d="M 1261,699 V 753"
+     fill="none"
+     stroke="#0f5c5c"
+     stroke-width="2"
+     marker-end="url(#ateal)"
+     id="path88" />
+  <text
+     x="979"
+     y="744.3382"
+     font-size="21px"
+     fill="#c27a12"
+     font-weight="700"
+     font-style="italic"
+     id="text89"><tspan
+       style="fill:#008000"
+       id="tspan154">voie 2 : sans tête TK</tspan></text>
+  <rect
+     x="979"
+     y="755"
+     width="308"
+     height="96"
+     rx="10"
+     fill="#d3e7e4"
+     stroke="#0f5c5c"
+     stroke-width="1.8"
+     id="rect89" />
+  <text
+     x="1133.0"
+     y="783"
+     font-size="22"
+     fill="#0d4747"
+     font-weight="700"
+     text-anchor="middle"
+     id="text90">Imprégnation prédite</text>
+  <text
+     x="1133.0"
+     y="809"
+     font-size="21"
+     fill="#1e4242"
+     text-anchor="middle"
+     id="text91">Concentration dans les poils</text>
+  <text
+     x="1133.0"
+     y="836"
+     font-size="21"
+     fill="#1e4242"
+     text-anchor="middle"
+     id="text92">+ IC 50 / 90 %</text>
+  <path
+     d="m 939.47259,765.51684 h 11.86517 V 378.79608 h 18.19328"
+     fill="none"
+     stroke="#1f6a96"
+     stroke-width="2.35419"
+     marker-end="url(#av1)"
+     id="path92"
+     style="stroke-width:2.60000001;stroke-dasharray:none;marker-end:url(#Triangle)" />
+  <path
+     d="m 939.68127,840.55746 h 12.50091 v -58.79894 h 19.16808"
+     fill="none"
+     stroke="#1f6a96"
+     stroke-width="1.02555"
+     marker-end="url(#av1-7)"
+     id="path92-7"
+     style="stroke:#008000;stroke-width:2.60000001;stroke-dasharray:none;marker-end:url(#Triangle)" />
+  <path
+     d="M 153.0,893 V 917"
+     fill="none"
+     stroke="#0f5c5c"
+     stroke-width="2"
+     marker-end="url(#ateal)"
+     id="path94" />
+  <path
+     d="M 635.0,893 V 917"
+     fill="none"
+     stroke="#0f5c5c"
+     stroke-width="2"
+     marker-end="url(#ateal)"
+     id="path95" />
+  <path
+     d="M 1133.0,851 V 917"
+     fill="none"
+     stroke="#0f5c5c"
+     stroke-width="2"
+     marker-end="url(#ateal)"
+     id="path96" />
+  <rect
+     x="5"
+     y="919"
+     width="1290"
+     height="157"
+     rx="12"
+     fill="#d3e7e4"
+     stroke="#0f5c5c"
+     stroke-width="1.8"
+     id="rect96" />
+  <text
+     x="20"
+     y="947"
+     font-size="22"
+     fill="#093838"
+     font-weight="700"
+     id="text96">4. VALIDATION SUR LE TERRAIN</text>
+  <text
+     x="20"
+     y="979"
+     font-size="22"
+     fill="#0d4747"
+     font-weight="700"
+     id="text97">Poils de terrain</text>
+  <text
+     x="20"
+     y="1006"
+     font-size="21"
+     fill="#1e4242"
+     id="text98">Micro-mammifères piégés</text>
+  <text
+     x="20"
+     y="1033"
+     font-size="21"
+     fill="#1e4242"
+     id="text99">en zone atelier agricole</text>
+  <text
+     x="20"
+     y="1060"
+     font-size="21"
+     fill="#1e4242"
+     id="text100">Cas secondaire : site industriel</text>
+  <text
+     x="455"
+     y="979"
+     font-size="22"
+     fill="#0d4747"
+     font-weight="700"
+     id="text101">Protocole fixé à l’avance</text>
+  <text
+     x="455"
+     y="1006"
+     font-size="21"
+     fill="#1e4242"
+     id="text102">Validation hors ligne de piégeage</text>
+  <text
+     x="455"
+     y="1033"
+     font-size="21"
+     fill="#1e4242"
+     id="text103">Corrélation de rang, facteur 2 / 5 / 10</text>
+  <text
+     x="455"
+     y="1060"
+     font-size="21"
+     fill="#1e4242"
+     id="text104">Couverture des IC à 50 et 90 %</text>
+  <text
+     x="885"
+     y="979"
+     font-size="22"
+     fill="#0d4747"
+     font-weight="700"
+     id="text105">Comparateurs &amp; résultats</text>
+  <text
+     x="885"
+     y="1006"
+     font-size="21"
+     fill="#1e4242"
+     id="text106">IBM seule · GLM MIND · supervisé</text>
+  <text
+     x="885"
+     y="1033"
+     font-size="21"
+     fill="#1e4242"
+     id="text107">Attendu d’imprégnation par site</text>
+  <text
+     x="885"
+     y="1060"
+     font-size="21"
+     fill="#1e4242"
+     id="text108">Effort d’échantillonnage</text>
+  <line
+     x1="437"
+     y1="961"
+     x2="437"
+     y2="1064"
+     stroke="#8aa3a1"
+     stroke-width="1.2"
+     id="line108" />
+  <line
+     x1="867"
+     y1="961"
+     x2="867"
+     y2="1064"
+     stroke="#8aa3a1"
+     stroke-width="1.2"
+     id="line109" />
+  <path
+     d="M 650.0,1076 V 1096"
+     fill="none"
+     stroke="#7c9a98"
+     stroke-width="2"
+     stroke-dasharray="5 3"
+     marker-end="url(#amut)"
+     id="path109" />
+  <text
+     x="650.0"
+     y="1122"
+     font-size="21"
+     fill="#4b6b6b"
+     font-style="italic"
+     text-anchor="middle"
+     id="text109">Perspectives : oiseaux (plumes)</text>
+  <rect
+     x="5"
+     y="1142"
+     width="1290"
+     height="352"
+     rx="12"
+     fill="#f7faf9"
+     stroke="#c7d6d5"
+     stroke-width="1.3"
+     id="rect109" />
+  <text
+     x="20"
+     y="1170"
+     font-size="22"
+     fill="#093838"
+     font-weight="700"
+     id="text110">ABRÉVIATIONS ET NOTATIONS</text>
+  <text
+     x="20"
+     y="1200"
+     font-size="21"
+     fill="#1e4242"
+     id="text111"><tspan
+   font-weight="700"
+   fill="#0d4747"
+   id="tspan110">AB</tspan> : agriculture biologique</text>
+  <text
+     x="20"
+     y="1225"
+     font-size="21"
+     fill="#1e4242"
+     id="text112"><tspan
+   font-weight="700"
+   fill="#0d4747"
+   id="tspan111">BD HAIE</tspan> : base des haies</text>
+  <text
+     x="20"
+     y="1250"
+     font-size="21"
+     fill="#1e4242"
+     id="text113"><tspan
+   font-weight="700"
+   fill="#0d4747"
+   id="tspan112">BNV-d</tspan> : ventes de PPP</text>
+  <text
+     x="20"
+     y="1275"
+     font-size="21"
+     fill="#1e4242"
+     id="text114"><tspan
+   font-weight="700"
+   fill="#0d4747"
+   id="tspan113">CNN</tspan> : réseau convolutif</text>
+  <text
+     x="20"
+     y="1300"
+     font-size="21"
+     fill="#1e4242"
+     id="text115"><tspan
+   font-weight="700"
+   fill="#0d4747"
+   id="tspan114">DT50</tspan> : demi-vie dans le sol</text>
+  <text
+     x="20"
+     y="1325"
+     font-size="21"
+     fill="#1e4242"
+     id="text116"><tspan
+   font-weight="700"
+   fill="#0d4747"
+   id="tspan115">FOCUS</tspan> : modèle de dérive</text>
+  <text
+     x="20"
+     y="1350"
+     font-size="21"
+     fill="#1e4242"
+     id="text117"><tspan
+   font-weight="700"
+   fill="#0d4747"
+   id="tspan116">GAMA</tspan> : plateforme multi-agents</text>
+  <text
+     x="20"
+     y="1375"
+     font-size="21"
+     fill="#1e4242"
+     id="text118"><tspan
+   font-weight="700"
+   fill="#0d4747"
+   id="tspan117">GLM</tspan> : modèle linéaire généralisé</text>
+  <text
+     x="20"
+     y="1400"
+     font-size="21"
+     fill="#1e4242"
+     id="text119"><tspan
+   font-weight="700"
+   fill="#0d4747"
+   id="tspan118">IBM</tspan> : modèle individu-centré</text>
+  <text
+     x="20"
+     y="1425"
+     font-size="21"
+     fill="#1e4242"
+     id="text120"><tspan
+   font-weight="700"
+   fill="#0d4747"
+   id="tspan119">IC</tspan> : intervalle de crédibilité</text>
+  <text
+     x="20"
+     y="1450"
+     font-size="21"
+     fill="#1e4242"
+     id="text121"><tspan
+   font-weight="700"
+   fill="#0d4747"
+   id="tspan120">ITK</tspan> : itinéraire technique</text>
+  <text
+     x="20"
+     y="1475"
+     font-size="21"
+     fill="#1e4242"
+     id="text122"><tspan
+   font-weight="700"
+   fill="#0d4747"
+   id="tspan121">JAGS, Stan</tspan> : logiciels bayésiens</text>
+  <text
+     x="450"
+     y="1200"
+     font-size="21"
+     fill="#1e4242"
+     id="text123"><tspan
+   font-weight="700"
+   fill="#0d4747"
+   id="tspan122">JEPA</tspan> : architecture prédictive à</text>
+  <text
+     x="466"
+     y="1225"
+     font-size="21"
+     fill="#1e4242"
+     id="text124">plongement conjoint</text>
+  <text
+     x="450"
+     y="1250"
+     font-size="21"
+     fill="#1e4242"
+     id="text125"><tspan
+   font-weight="700"
+   fill="#0d4747"
+   id="tspan124">Kow, Koa</tspan> : partage octanol/eau, air</text>
+  <text
+     x="450"
+     y="1275"
+     font-size="21"
+     fill="#1e4242"
+     id="text126"><tspan
+   font-weight="700"
+   fill="#0d4747"
+   id="tspan125">LOD</tspan> : limite de détection</text>
+  <text
+     x="450"
+     y="1300"
+     font-size="21"
+     fill="#1e4242"
+     id="text127"><tspan
+   font-weight="700"
+   fill="#0d4747"
+   id="tspan126">MCMC</tspan> : Monte-Carlo markovien</text>
+  <text
+     x="450"
+     y="1325"
+     font-size="21"
+     fill="#1e4242"
+     id="text128"><tspan
+   font-weight="700"
+   fill="#0d4747"
+   id="tspan127">MIND</tspan> : projet antérieur (GLM)</text>
+  <text
+     x="450"
+     y="1350"
+     font-size="21"
+     fill="#1e4242"
+     id="text129"><tspan
+   font-weight="700"
+   fill="#0d4747"
+   id="tspan128">MLP</tspan> : perceptron multicouche</text>
+  <text
+     x="450"
+     y="1375"
+     font-size="21"
+     fill="#1e4242"
+     id="text130"><tspan
+   font-weight="700"
+   fill="#0d4747"
+   id="tspan129">MULOT</tspan> : IBM des déplacements</text>
+  <text
+     x="450"
+     y="1400"
+     font-size="21"
+     fill="#1e4242"
+     id="text131"><tspan
+   font-weight="700"
+   fill="#0d4747"
+   id="tspan130">Neural ODE</tspan> : équation différentielle</text>
+  <text
+     x="466"
+     y="1425"
+     font-size="21"
+     fill="#1e4242"
+     id="text132">neuronale</text>
+  <text
+     x="450"
+     y="1450"
+     font-size="21"
+     fill="#1e4242"
+     id="text133"><tspan
+   font-weight="700"
+   fill="#0d4747"
+   id="tspan132">OCS GE</tspan> : occupation du sol</text>
+  <text
+     x="450"
+     y="1475"
+     font-size="21"
+     fill="#1e4242"
+     id="text134"><tspan
+   font-weight="700"
+   fill="#0d4747"
+   id="tspan133">PBK</tspan> : TK physiologique</text>
+  <text
+     x="880"
+     y="1200"
+     font-size="21"
+     fill="#1e4242"
+     id="text135"><tspan
+   font-weight="700"
+   fill="#0d4747"
+   id="tspan134">PPP</tspan> : produits phytosanitaires</text>
+  <text
+     x="880"
+     y="1225"
+     font-size="21"
+     fill="#1e4242"
+     id="text136"><tspan
+   font-weight="700"
+   fill="#0d4747"
+   id="tspan135">RPG</tspan> : registre parcellaire</text>
+  <text
+     x="880"
+     y="1250"
+     font-size="21"
+     fill="#1e4242"
+     id="text137"><tspan
+   font-weight="700"
+   fill="#0d4747"
+   id="tspan136">rPBK, spacemodR</tspan> : paquets R</text>
+  <text
+     x="880"
+     y="1275"
+     font-size="21"
+     fill="#1e4242"
+     id="text138"><tspan
+   font-weight="700"
+   fill="#0d4747"
+   id="tspan137">TCN</tspan> : convolutions temporelles</text>
+  <text
+     x="880"
+     y="1300"
+     font-size="21"
+     fill="#1e4242"
+     id="text139"><tspan
+   font-weight="700"
+   fill="#0d4747"
+   id="tspan138">TK</tspan> : toxicocinétique</text>
+  <text
+     x="880"
+     y="1325"
+     font-size="21"
+     fill="#1e4242"
+     id="text143"><tspan
+   font-weight="700"
+   fill="#0d4747"
+   id="tspan143">k<tspan
+   font-size="16"
+   dy="4"
+   id="tspan139">a</tspan><tspan
+   dy="-4"
+   font-size="21"
+   id="tspan140">​</tspan>, k<tspan
+   font-size="16"
+   dy="4"
+   id="tspan141">e</tspan><tspan
+   dy="-4"
+   font-size="21"
+   id="tspan142">​</tspan></tspan> : absorption, élimination</text>
+  <text
+     x="880"
+     y="1350"
+     font-size="21"
+     fill="#1e4242"
+     id="text144"><tspan
+   font-weight="700"
+   fill="#0d4747"
+   id="tspan144">VICReg, SIGReg</tspan> : régularisations</text>
+  <text
+     x="880"
+     y="1375"
+     font-size="21"
+     fill="#1e4242"
+     id="text145"><tspan
+   font-weight="700"
+   fill="#0d4747"
+   id="tspan145">EFSA</tspan> : agence européenne des aliments</text>
+  <text
+     x="880"
+     y="1400"
+     font-size="21"
+     fill="#1e4242"
+     id="text146"><tspan
+   font-weight="700"
+   fill="#0d4747"
+   id="tspan146">x, z, f</tspan> : vue, latent, encodeur</text>
+  <text
+     x="880"
+     y="1425"
+     font-size="21"
+     fill="#1e4242"
+     id="text147"><tspan
+   font-weight="700"
+   fill="#0d4747"
+   id="tspan147">L, E, B</tspan> : paysage, exposition, état interne</text>
+  <text
+     x="880"
+     y="1450"
+     font-size="21"
+     fill="#1e4242"
+     id="text150"><tspan
+   font-weight="700"
+   fill="#0d4747"
+   id="tspan150">d<tspan
+   font-size="16"
+   dy="4"
+   id="tspan148">c</tspan><tspan
+   dy="-4"
+   font-size="21"
+   id="tspan149">​</tspan></tspan> : descripteurs de la substance</text>
+  <metadata
+     id="metadata150">
+    <c2pa:manifest>AAAWgmp1bWIAAAAeanVtZGMycGEAEQAQgAAAqgA4m3EDYzJwYQAAABZcanVtYgAAAEdqdW1kYzJtYQARABCAAACqADibcQN1cm46YzJwYTo3ZDQ4N2Y2OS0xMGUyLTRjZGMtODk5Yy0wNGQ0ZjVhNzkxM2MAAAADl2p1bWIAAAApanVtZGMyYXMAEQAQgAAAqgA4m3EDYzJwYS5hc3NlcnRpb25zAAAAALxqdW1iAAAARGp1bWRjYm9yABEAEIAAAKoAOJtxE2MycGEuaW5ncmVkaWVudC52MwAAAAAYYzJzaFSqJJtOfRdf4fVHSYvadsEAAABwY2JvcqNpZGM6Zm9ybWF0bWltYWdlL3N2Zyt4bWxqaW5zdGFuY2VJRHgseG1wOmlpZDpmYTZkODQxMS1mNjhlLTQ0ZWMtOGFhYy1kY2ZmYmFjZDAzODFscmVsYXRpb25zaGlwaHBhcmVudE9mAAAB4mp1bWIAAABBanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5hY3Rpb25zLnYyAAAAABhjMnNo94lkL3Jz+84vKu8OlHHVZwAAAZljYm9yomdhY3Rpb25zgqJmYWN0aW9ua2MycGEub3BlbmVkanBhcmFtZXRlcnOha2luZ3JlZGllbnRzgaJjdXJseC1zZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmluZ3JlZGllbnQudjNkaGFzaFgghXlnBeGptlMT593bDlDxYR5q05ymHcWtpQrcOi8NL1OkZmFjdGlvbngdY29tLmFudGhyb3BpYy5jbGF1ZGUucHJvdmlkZWRqcGFyYW1ldGVyc6F4H2NvbS5hbnRocm9waWMub3JpZ2luLWNvbmZpZGVuY2VndW5rbm93bmtkZXNjcmlwdGlvbnhmQ2xhdWRlIHByb3ZpZGVkIHRoaXMgZmlsZSBhdCB0aGUgcmVxdWVzdCBvZiBhIHVzZXIgYW5kIG1heSBoYXZlIGNyZWF0ZWQgb3IgbW9kaWZpZWQgdGhlIGZpbGUgY29udGVudHMubXNvZnR3YXJlQWdlbnShZG5hbWVmQ2xhdWRlcmFsbEFjdGlvbnNJbmNsdWRlZPUAAADIanVtYgAAAEBqdW1kY2JvcgARABCAAACqADibcRNjMnBhLmhhc2guZGF0YQAAAAAYYzJzaDnlOYfeGSmAfIN/2eiXPE0AAACAY2JvcqVjYWxnZnNoYTI1NmNwYWRMAAAAAAAAAAAAAAAAZGhhc2hYIAW7oRm9v1nlS6ivn4K6ZiwVTpW7jjbylbvyTKo/SZ+RZG5hbWVuanVtYmYgbWFuaWZlc3RqZXhjbHVzaW9uc4GiZXN0YXJ0GVmgZmxlbmd0aBkeBAAAAj5qdW1iAAAAJ2p1bWRjMmNsABEAEIAAAKoAOJtxA2MycGEuY2xhaW0udjIAAAACD2Nib3KlY2FsZ2ZzaGEyNTZpc2lnbmF0dXJleE1zZWxmI2p1bWJmPS9jMnBhL3VybjpjMnBhOjdkNDg3ZjY5LTEwZTItNGNkYy04OTljLTA0ZDRmNWE3OTEzYy9jMnBhLnNpZ25hdHVyZWppbnN0YW5jZUlEeCx4bXA6aWlkOjEzNTE1ODYwLWY2YWItNDgyZi1iZTlmLTdiMTBhMjM3N2YzN3JjcmVhdGVkX2Fzc2VydGlvbnODomN1cmx4LXNlbGYjanVtYmY9YzJwYS5hc3NlcnRpb25zL2MycGEuaW5ncmVkaWVudC52M2RoYXNoWCCFeWcF4am2UxPn3dsOUPFhHmrTnKYdxa2lCtw6Lw0vU6JjdXJseCpzZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmFjdGlvbnMudjJkaGFzaFggzKkoVreHFG3kaOP+3td/L++zppDOwiFLgDGsTElWyemiY3VybHgpc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5oYXNoLmRhdGFkaGFzaFgg4TRDoC8fl+nQJ7cwVEhiTlMzLm2u7I/orSLss/B+FHJ0Y2xhaW1fZ2VuZXJhdG9yX2luZm+jZG5hbWVvQW50aHJvcGljIEZpbGVzZ3ZlcnNpb25lMS4wLjBrc3BlY1ZlcnNpb25lMi40LjAAABA4anVtYgAAAChqdW1kYzJjcwARABCAAACqADibcQNjMnBhLnNpZ25hdHVyZQAAABAIY2JvctKEWQISogEmGCFZAgowggIGMIIBjaADAgECAhRA5aAK7sI50L64g/oGQgU9Z1UTADAKBggqhkjOPQQDAzBJMRcwFQYDVQQKEw5BbnRocm9waWMsIFBCQzEuMCwGA1UEAxMlQW50aHJvcGljIENvbnRlbnQgQ3JlZGVudGlhbHMgUm9vdCBDQTAeFw0yNjA4MDcxODQzNTZaFw0yODA4MDYxOTQzNTZaMEQxFzAVBgNVBAoTDkFudGhyb3BpYywgUEJDMSkwJwYDVQQDEyBBbnRocm9waWMgQ2xhdWRlIENvbnRlbnQgU2lnbmluZzBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABJh6CmvLUBgFFNU0vUKlOVtE6djd17L5SuwX0LemFisBM3dkd/3cyjxFA3Qo5S46fX0/ihY0VZ7mfb9KF703t5OjWDBWMA4GA1UdDwEB/wQEAwIHgDAVBgNVHSUEDjAMBgorBgEEAYPoXgIBMAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgwFoAUzlHiBIFOZFsj+OPEz5o+nMHXXMIwCgYIKoZIzj0EAwMDZwAwZAIwMXMdFJ4BetLLVY7ORuE9noqbbAZOZn/aArXyTwFAZfKrPzxF2vPoJNf1+UCdg1XGAjBwX1zd9WGqYkqmL5SFqw1QySjr1zJfpJM9+1rdDwSPLMOPOjKuiXjoU/pUUeG9RwmhY3BhZFkNngAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPZYQAmOVWWMQfQBMv4RM4QZu97H9zAB/Ne95mr0rEnR2IieUxXeUsHuO013XVzt8cdj+QH9jdZIOH6vaEHeTO6hWsg=</c2pa:manifest>
+  </metadata>
+</svg>
