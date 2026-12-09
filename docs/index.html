@@ -263,24 +263,26 @@
         <div id="chart-budget-region" class="chart-svg-wrap"></div>
         <div id="chart-budget-exact" class="chart-svg-wrap"></div>
       </div>
-      <p class="chart-note">Moyenne sur 8 blocs (<code>RESULTS.md</code>, sections 15 à 17). Ici, les cartes d'entrée de tous les modèles incluent les 4 canaux de cultures, ce qui explique les légers écarts du CNN par rapport au graphique 1 (par exemple 0,47 contre 0,54 à N = 50 sous usage régional). Le réglage fin (<em>fine-tuning</em>) de l'encodeur JEPA sur les mesures a aussi été testé et n'apporte pas de gain face au CNN entraîné de zéro (0,74 contre 0,76 à N = 200 sous usage régional).</p>
+      <p class="chart-note">Moyenne sur 8 blocs (<code>RESULTS.md</code>, sections 15 à 19). Ici, les cartes d'entrée de tous les modèles incluent les 4 canaux de cultures, ce qui explique les légers écarts du CNN par rapport au graphique 1 (par exemple 0,47 contre 0,54 à N = 50 sous usage régional). Le réglage fin (<em>fine-tuning</em>) de l'encodeur JEPA sur les mesures a aussi été testé et n'apporte pas de gain face au CNN entraîné de zéro (0,74 contre 0,76 à N = 200 sous usage régional).</p>
     </div>
-    <p class="takeaway"><strong>À retenir :</strong> avec la cible par culture et des pentes par substance, le JEPA apprend le lien culture × substance dès 50 à 200 animaux (0,67 puis 0,83 contre 0,47 puis 0,76 pour le CNN) ; le choix de la meilleure cible dépend toutefois de ce que contient la carte de départ.</p>
+    <p>Une question restait ouverte : le JEPA gagne-t-il grâce à son apprentissage, ou simplement parce qu'il reçoit l'information culture par culture, que le GLM MIND n'avait pas ? Pour le savoir, on a donné au GLM MIND la même information sous une forme simple : l'empreinte de chaque culture dans des cercles de 20, 100 et 500 m autour du nid, avec des pentes propres à chaque substance (courbe bleu clair). Il passe alors de 0,49 à 0,82 à N = 200 et rejoint presque le JEPA. L'essentiel du gain venait donc de l'information par culture et de la tête par substance. L'avance propre au JEPA se concentre sur les petits effectifs : à N = 50, il reste devant dans les 8 blocs (0,67 contre 0,56 sous usage régional, 0,83 contre 0,63 avec le calendrier exact).</p>
+    <p>Enfin, donner à la tête Stan les deux résumés du JEPA à la fois (la partie « honnête » avec une pente commune, la partie « cultures » avec des pentes par substance) évite d'avoir à choisir la cible : on perd 0,03 à 0,04 à N = 50 par rapport à la meilleure cible de chaque cas, au lieu de 0,12 à 0,32 en cas de mauvais choix, et on l'égale dès N = 200 (section 18).</p>
+    <p class="takeaway"><strong>À retenir :</strong> ce qui fait gagner, c'est surtout de savoir quelle culture est autour du nid et de laisser chaque substance lui donner son propre poids ; un simple GLM avec cette information fait presque aussi bien que le JEPA dès 200 animaux. Le pré-entraînement du JEPA apporte un vrai plus quand on n'a que quelques dizaines d'animaux mesurés.</p>
   </div>
 
   <!-- Graphique 4 -->
   <div class="result-block">
     <h3>4. Obtenir des intervalles d'incertitude honnêtes</h3>
-    <p>Bien classer les animaux ne suffit pas si les marges d'erreur sont fausses. Une première version de la tête par substance reposait sur un ajustement ponctuel (le jeu de paramètres jugé le plus probable, appelé MAP). Avec une soixantaine de paramètres estimés à partir de 50 mesures en partie censurées, cet ajustement sous-estime fortement le bruit : ses intervalles à 90 % ne contiennent la vraie valeur que 39 % du temps. Réajuster exactement le même modèle de façon entièrement bayésienne par échantillonnage MCMC dans Stan — c'est-à-dire en faisant la moyenne sur tous les paramètres compatibles avec les données — corrige immédiatement ce défaut sans changer le classement.</p>
+    <p>Bien classer les animaux ne suffit pas si les marges d'erreur sont fausses. Une première version de la tête par substance reposait sur un ajustement ponctuel (le jeu de paramètres jugé le plus probable, appelé MAP). Avec une soixantaine de paramètres estimés à partir de 50 mesures en partie censurées, cet ajustement sous-estime le bruit : ses intervalles à 90 % ne contiennent la vraie valeur que 73 % du temps. (Une première version du calcul annonçait 39 % : elle oubliait, en combinant les 6 graines du JEPA, que les graines ne sont pas d'accord entre elles. La relecture du code l'a corrigée, section 19.) Réajuster exactement le même modèle de façon entièrement bayésienne par échantillonnage MCMC dans Stan — c'est-à-dire en faisant la moyenne sur tous les paramètres compatibles avec les données — corrige ce défaut sans changer le classement.</p>
     <div class="chart-card">
       <div class="chart-header">
         <div class="chart-title">Couverture réelle des intervalles annoncés à 90 % (usage régional seul)</div>
       </div>
       <div id="legend-cal" class="chart-legend"></div>
       <div id="chart-cal" class="chart-svg-wrap"></div>
-      <p class="chart-note">Part des animaux du bloc caché dont la vraie concentration tombe dans l'intervalle à 90 % (<code>RESULTS.md</code>, section 16). La densité prédictive logarithmique à N = 50 confirme l'écart : −1,92 pour la tête Stan contre −13,1 pour l'ajustement ponctuel MAP et −2,50 pour le CNN. En faisant varier l'a priori sur l'écart entre substances d'un facteur 8 (de 0,25 à 2), le classement reste à 0,67 et la couverture entre 93 et 94 % (section 17).</p>
+      <p class="chart-note">Part des animaux du bloc caché dont la vraie concentration tombe dans l'intervalle à 90 % (<code>RESULTS.md</code>, sections 16 et 19). La densité prédictive logarithmique à N = 50 confirme l'écart : −1,92 pour la tête Stan contre −2,50 pour l'ajustement ponctuel MAP et −2,50 pour le CNN. En faisant varier l'a priori sur l'écart entre substances d'un facteur 8 (de 0,25 à 2), le classement reste à 0,67 et la couverture entre 93 et 94 % (section 17).</p>
     </div>
-    <p class="takeaway"><strong>À retenir :</strong> à faible effectif, l'ajustement bayésien complet (Stan) est indispensable pour des intervalles fiables (93 % de couverture à N = 50, contre 39 % pour l'ajustement ponctuel et 84 % pour le CNN).</p>
+    <p class="takeaway"><strong>À retenir :</strong> à faible effectif, l'ajustement bayésien complet (Stan) est indispensable pour des intervalles fiables (93 % de couverture à N = 50, contre 73 % pour l'ajustement ponctuel et 84 % pour le CNN).</p>
   </div>
 
   <!-- Graphique 5 -->
@@ -323,7 +325,7 @@
     <div>
       <h3>Ce qui ne marche pas encore et limites</h3>
       <p>Toutes les données sont synthétiques. L'étalement des expositions externes dans le simulateur est probablement trop large ; tant qu'il n'est pas calibré sur des mesures réelles, le faible effet du bruit analytique et de la censure ne peut pas être généralisé. De même, une mesure unique de poil au bout de 30 jours ne renseigne pas sur les vitesses d'élimination ou de renouvellement du poil, qui exigent des données cinétiques dédiées.</p>
-      <p>Côté apprentissage, aucune cible unique du JEPA n'est optimale à la fois quand la carte est exacte et quand elle est seulement régionale ; choisir la bonne cible sans étiquettes reste un problème ouvert. Une substance jamais rencontrée pendant l'entraînement n'est pas prédite si on ne décrit que ses propriétés chimiques, sans ses usages agricoles autorisés. Enfin, le mouvement reste simplifié (pas de changement de nid), la seconde espèce n'est qu'illustrative, et les erreurs des cartes de l'analyste restent des dégradations stylisées par rapport aux registres réels.</p>
+      <p>Côté apprentissage, aucune cible unique du JEPA n'est optimale à la fois quand la carte est exacte et quand elle est seulement régionale ; les combiner dans la tête Stan réduit presque tout le coût du choix, mais il reste un petit écart à 50 animaux. Avec des descripteurs par culture, un GLM simple fait presque aussi bien que le JEPA dès 200 animaux : l'intérêt du pré-entraînement se limite pour l'instant aux petits effectifs. Une substance jamais rencontrée pendant l'entraînement n'est pas prédite si on ne décrit que ses propriétés chimiques, sans ses usages agricoles autorisés. Enfin, le mouvement reste simplifié (pas de changement de nid), la seconde espèce n'est qu'illustrative, et les erreurs des cartes de l'analyste restent des dégradations stylisées par rapport aux registres réels.</p>
     </div>
   </div>
 </section>
@@ -371,6 +373,7 @@
       mind:      { label: 'GLM MIND (tampons)', color: '#0072B2', shape: 'circle' },
       jepa:      { label: 'JEPA (cible carte analyste)', color: '#D55E00', shape: 'square' },
       jepaCrops: { label: 'JEPA cible cultures + pentes/substance (Stan)', color: '#009E73', shape: 'triangle' },
+      mindCrops: { label: 'GLM MIND + tampons par culture (Stan)', color: '#56B4E9', shape: 'circle' },
       jepaMap:   { label: 'JEPA cible cultures (ajustement ponctuel MAP)', color: '#AA3377', shape: 'square' },
       cnn:       { label: 'CNN supervisé', color: '#CC8800', shape: 'diamond' },
       twoEnc:    { label: 'Modèle à deux encodeurs', color: '#332288', shape: 'triangle' },
@@ -491,13 +494,15 @@
       regional: [
         { key: 'jepaCrops', values: [0.67, 0.83, 0.87] }, // RESULTS.md §16 & §17(b) : Stan, per-substance slopes (crops)
         { key: 'cnn',       values: [0.47, 0.76, 0.88] }, // RESULTS.md §15 & §16 : CNN (avec canaux cultures)
+        { key: 'mindCrops', values: [0.56, 0.82, 0.86] }, // RESULTS.md §19 : MIND + per-crop buffers, hierarchical head
         { key: 'mind',      values: [0.38, 0.49, 0.50] }, // RESULTS.md §15 : MIND buffers
         { key: 'jepa',      values: [0.35, 0.40, 0.43] }  // RESULTS.md §17(b) : honest, common slope (Stan)
       ],
       exact: [
         { key: 'jepa',      values: [0.83, 0.84, 0.85] }, // RESULTS.md §17(b) : honest, common slope (Stan)
         { key: 'jepaCrops', values: [0.71, 0.84, 0.87] }, // RESULTS.md §16 & §17(b) : Stan, per-substance slopes (crops)
-        { key: 'cnn',       values: [0.70, 0.79, 0.89] }  // RESULTS.md §15 & §16 : CNN (avec canaux cultures)
+        { key: 'cnn',       values: [0.70, 0.79, 0.89] }, // RESULTS.md §15 & §16 : CNN (avec canaux cultures)
+        { key: 'mindCrops', values: [0.63, 0.82, 0.86] }  // RESULTS.md §19 : MIND + per-crop buffers, hierarchical head
       ]
     },
 
@@ -508,7 +513,7 @@
       nominal: 0.90,
       series: [
         { key: 'jepaCrops', cov: [0.93, 0.93, 0.92], lpd: [-1.92, -1.58, -1.46] }, // RESULTS.md §16 : Stan, per-substance slopes
-        { key: 'jepaMap',   cov: [0.39, 0.82, 0.90], lpd: [-13.1, -1.67, -1.46] }, // RESULTS.md §16 : MAP, per-substance slopes
+        { key: 'jepaMap',   cov: [0.73, 0.88, 0.92], lpd: [-2.50, -1.56, -1.47] }, // RESULTS.md §19 : MAP, per-substance slopes, seed ensemble corrected
         { key: 'cnn',       cov: [0.84, 0.90, 0.96], lpd: [-2.50, -1.91, -1.35] }  // RESULTS.md §16 : CNN (reference)
       ]
     },
@@ -859,6 +864,7 @@
     { key: 'jepaCrops' },
     { key: 'jepa', label: 'JEPA cible honnête + pente commune (Stan)' },
     { key: 'cnn', label: 'CNN supervisé (avec canaux cultures)' },
+    { key: 'mindCrops' },
     { key: 'mind' },
     { key: 'oracle' }
   ]);
