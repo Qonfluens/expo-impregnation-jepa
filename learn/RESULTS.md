@@ -138,7 +138,7 @@ Within-substance Spearman, mean over 8 folds (`outputs_cv_subch-2026-12-04/cv_su
 
 | model | N = 50 | N = 200 | N = 1,500 |
 |---|---|---|---|
-| MIND (12 buffers, unchanged) | 0.39 | 0.49 | 0.50 |
+| MIND (12 buffers, unchanged) | 0.38 | 0.49 | 0.50 |
 | MIND + substance buffers | 0.64 | 0.76 | 0.80 |
 | JEPA honest, seed 0 (7 channels) | **0.79** | 0.80 | 0.80 |
 | JEPA honest, seed 1 (7 channels) | 0.78 | 0.78 | 0.79 |
@@ -273,7 +273,7 @@ RUNNER=twoenc GEN_SET="... species_preset=two" CV_ARGS="--loso --no-species" bas
 | 1500 | 0.60 ± 0.05 | **0.91 ± 0.03** | 0.90 ± 0.03 |
 | substance left out (whole pool) | – | 0.30 ± 0.07 | 0.33 ± 0.09 |
 
-- The hair encoder helps only with few labels (N = 50: Spearman +0.06, RMSE 1.98 vs 2.23). From N = 200 the prediction-only network is as good or slightly better (RMSE 0.82 vs 0.94 at N = 1500). From N = 200 the two-encoder model has the better-calibrated intervals (90 % coverage 0.89–0.93 vs 0.83–0.90); at N = 50 it under-covers (0.83 vs 0.87).
+- The hair encoder helps only with few labels (N = 50: Spearman +0.06, i.e. 0.736 vs 0.672 before rounding; RMSE 1.98 vs 2.23). From N = 200 the prediction-only network is as good or slightly better (RMSE 0.82 vs 0.94 at N = 1500). From N = 200 the two-encoder model has the better-calibrated intervals (90 % coverage 0.89–0.93 vs 0.83–0.90); at N = 50 it under-covers (0.83 vs 0.87).
 - The MIND buffers stop at 0.60: they carry no substance-specific information, while the networks learn the crop × substance pairing from the crop channels and the panel.
 - A substance never seen in training is not predicted: Spearman 0.3, RMSE 4.4, coverage of the 90 % interval 0.29–0.36. Five training substances described by three chemical descriptors are too few to learn the chemistry → hair mapping (see the 12-substance run below).
 
@@ -367,7 +367,7 @@ Follow-up of section 14, item B.3. Under "regional use only" (section 11) the JE
 - JEPA variant `crops`: the honest analyst target view (section 11) plus these four channels. Six seeds, ensemble of the per-seed predictions as before.
 - Head `inter` (`eval_seeds.py --inter`): linear Tobit MAP with, for every feature, one slope per substance shrunk towards the common slope (prior SD of the deviations = 0.5 × prior SD of the main slopes), plus a substance intercept.
 - Fine-tuning (`run_cv.py --finetune honest crops`): the context encoder of the seed chosen by the label-free rule (largest validation effective rank) initialises the supervised CNN, trained on the N labels like the CNN, encoder learning rate × 0.3.
-- Every model's patch carries the four crop channels (`patch.crop_channels`), so the CNN sees the same inputs.
+- Every model's patch carries the four crop channels (`patch.crop_channels`), so the CNN sees the same inputs. This is why the CNN numbers differ slightly from section 11 (regional use: 0.47 vs 0.54 at N = 50, 0.76 vs 0.71 at N = 200, 0.88 vs 0.86 at N = 1,500).
 
 Two scenarios, 8 folds each, Scaleway (16 jobs, 1.2–2.7 h each): `jc-region` (map: regional use only) and `jc-exact` (map: exact calendar, control). Within-substance Spearman, mean ± SD over folds:
 
@@ -447,7 +447,7 @@ Within-substance Spearman / 90 % coverage of the true value / mean log predictiv
 
 | model | N = 50 | N = 200 | N = 1,500 |
 |---|---|---|---|
-| Stan, per-substance slopes (crops latent) | 0.71 / 0.93 / −1.87 | 0.84 / 0.91 / −1.56 | 0.87 / 0.91 / −1.44 |
+| Stan, per-substance slopes (crops latent) | 0.71 / 0.93 / −1.87 | 0.84 / 0.92 / −1.56 | 0.87 / 0.91 / −1.44 |
 | MAP, per-substance slopes, tau = 0.5 | 0.66 / 0.38 / −15.5 | 0.84 / 0.81 / −1.71 | 0.87 / 0.89 / −1.44 |
 | honest latent, linear head (section 15) | **0.83 / 0.82 / −1.69** | 0.84 / 0.91 / −1.46 | 0.85 / 0.94 / −1.43 |
 | CNN | 0.70 / 0.73 / −2.63 | 0.79 / 0.92 / −1.75 | **0.89 / 0.98 / −1.32** |
@@ -496,7 +496,7 @@ RUNNER=hier CV_ARGS="variant=honest" bash scaleway/submit.sh jc-region-2026-12-0
 | exact, 200 | 0.84 / 0.92 / 5.7 / −1.56 / 0.66 | 0.84 / 0.92 / 5.7 / −1.56 / 0.85 | 0.84 / 0.92 / 5.8 / −1.56 / 1.00 | 0.84 / 0.92 / 5.8 / −1.56 / 1.09 |
 
 - **The rankings and the coverage do not depend on the prior** (Spearman within ±0.01, coverage 0.93–0.94 at N = 50 for scales 0.25 to 2). The conclusions of section 16 hold.
-- **tau itself is not identified at N = 50**: its posterior mean follows the prior (0.63 → 1.75 when the prior scale goes 0.25 → 2). With 50 labels and 8 substances, there are about 6 labels per substance, too few to measure how much the slopes differ. What the data do pin down is the prediction: a wider prior gives wider intervals (9.3 → 12.6 on the log scale) with the same coverage and an almost equal lpd (−1.91 → −1.96), so a tighter prior is slightly better, not worse. From N = 200 the prior no longer matters (width 6.2–6.3, tau 0.67–1.12).
+- **tau itself is not identified at N = 50**: its posterior mean follows the prior (0.63 → 1.75 when the prior scale goes 0.25 → 2). With 50 labels and 6 substances, there are about 8 labels per substance (about 6 above the LOD), too few to measure how much the slopes differ. What the data do pin down is the prediction: a wider prior gives wider intervals (9.3 → 12.6 on the log scale) with the same coverage and an almost equal lpd (−1.91 → −1.96), so a tighter prior is slightly better, not worse. From N = 200 the prior no longer matters (width 6.2–6.3, tau 0.67–1.12).
 - **Sampling** gets harder with a wide prior: 2 / 3 / 37 / 272 divergent transitions (regional, N ≤ 400, all seeds and folds) for scales 0.25 / 0.5 / 1 / 2, and 15 / 41 / 189 / 252 with the exact calendar. Scale 0.5 (default) or 0.25 is the right choice.
 
 **(b) Honest latent in Stan** (same metrics, ensemble of 6 seeds; `pooled` = common slope, i.e. the Bayesian version of the linear head of section 15)

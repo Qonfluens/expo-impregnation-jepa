@@ -20,7 +20,7 @@ MIND is a GLM, not a GLMM: fixed effects only (one intercept, one slope per cova
 
 ## 3. JEPA: self-supervised pre-training, then a head
 
-Pre-training uses no label: the context encoder learns to predict, from what is available in the field, the embedding of the simulated track.
+Pre-training uses no label: the context encoder learns to predict, from what is available in the field, the embedding of the simulated track. Patch channels C: 6 by default, +1 with the substance channel (`patch.substance_channel`), +4 with the crop channels (`patch.crop_channels`, section 15 of RESULTS.md). Target view: 6 channels (honest), 8 with `--privileged-targets`, 10 in the `crops` variant.
 
 ![JEPA pre-training](figures/models/jepa_pretraining.svg)
 

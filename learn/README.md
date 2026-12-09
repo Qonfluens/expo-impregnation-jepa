@@ -1,6 +1,6 @@
 # learn/ — JEPA (PyTorch, CPU) → censored Bayesian GLM (Stan), compared with MIND and a supervised CNN
 
-Inputs: outputs of `generate.py` in `data/` (`patches.npy [N,C,128,128]` and `patches_coarse.npy [N,C,64,64]` float16, C = 6, or 7 with `patch.substance_channel`, `trajectories.npy [N,T,8]`, `metadata.csv`).
+Inputs: outputs of `generate.py` in `data/` (`patches.npy [N,C,128,128]` and `patches_coarse.npy [N,C,64,64]` float16, C = 6, or 7 with `patch.substance_channel`, `trajectories.npy [N,T,9]`, plus 4 `crop_fp_*` channels with `tracks.crop_channels`, `metadata.csv`).
 
 ```bash
 # from the repository root
@@ -42,8 +42,8 @@ Cross-validation (`run_cv.py`): fold k tests on block k, uses block k+1 (mod 8) 
 | `E_theta` CNN | Conv2d 6→16 (5×5, stride 2) → 16→32 (3×3, stride 2) → 32→32 (3×3, stride 2), BatchNorm + ReLU, AdaptiveAvgPool → `[B, 32]` |
 | `E_theta` tabular MLP | `[B, 4]` → `[B, 16]`; concatenation `[B, 48]` → MLP → **s_x `[B, 8]`** |
 | `P_phi` | MLP 8 → 32 → 8: **ŝ_y `[B, 8]`** |
-| Target view y | trajectory `[B, 6, 720]` (hourly, 30 days): position, habitat, hedge, activity, external deposit (log1p); standardised. `[B, 8, 720]` with `--privileged-targets` |
-| `E_y` / `E_ema` | Conv1d 8→32 (kernel = stride = 24 h) → `[B, 32, 30]` → Conv1d k3 → AdaptiveAvgPool1d(4) → `[B, 128]` → MLP → **s_y `[B, 8]`** |
+| Target view y | trajectory `[B, 6, 720]` (hourly, 30 days): position, habitat, hedge, activity, external deposit (log1p); standardised. `[B, 8, 720]` with `--privileged-targets`; `[B, 10, 720]` in the `crops` variant (4 crop footprints added) |
+| `E_y` / `E_ema` | Conv1d C_y→32 (C_y = channels of the target view: 6, 8 or 10) (kernel = stride = 24 h) → `[B, 32, 30]` → Conv1d k3 → AdaptiveAvgPool1d(4) → `[B, 128]` → MLP → **s_y `[B, 8]`** |
 
 ## JEPA objective
 
