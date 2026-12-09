@@ -31,6 +31,7 @@ data {
   vector[N_test] log_lod_test;
   real y_loc;
   real<lower=0> y_scale;
+  real<lower=0> tau_scale;             // prior scale of tau, in units of y_scale (default 0.5)
 }
 transformed data {
   int N_obs = N - sum(cens);
@@ -65,7 +66,7 @@ model {
   beta ~ normal(0, y_scale);
   sigma ~ exponential(1 / y_scale);
   tau_a ~ normal(0, y_scale);          // half-normal
-  tau ~ normal(0, 0.5 * y_scale);      // half-normal: most features expected to share their slope
+  tau ~ normal(0, tau_scale * y_scale);  // half-normal: most features expected to share their slope
   z_a ~ std_normal();
   to_vector(z) ~ std_normal();
   y[i_obs] ~ normal(mu[i_obs], sigma);

@@ -5,6 +5,7 @@
 ##   Rscript learn/fit_stan_hier.R cv=learn/outputs_cv_jc-region-2026-12-08 \
 ##       meta=data/jc-region-2026-12-08/metadata.csv variant=crops
 ##   options: budgets=50,100,200,400,800,0  folds=0,1  chains=4  iter=1000  pooled=1
+##            tau_scale=0.5 (prior scale of tau in units of sd(y); a list runs each in turn)
 ##
 ## Covariates: X = [s_hat (8), chemistry, sex], standardised on the labelled subset;
 ## Z = s_hat (slopes that may differ between substances). One fit per seed; the seed
@@ -13,8 +14,9 @@
 ## predictive draws, its lpd the log of the mean predictive density.
 ## pooled=1 also fits the same covariates with a common slope (glm_censored.stan),
 ## so that the hierarchy is the only difference.
-## Cache per fold: fold_k/stan_hier_<variant>.csv (delete it to refit).
-## Output: stan_hier_<variant>_results.csv and _summary.csv in the CV folder.
+## Cache per fold: fold_k/stan_hier_<variant><tag>.csv (delete it to refit), with
+## tag = "" for tau_scale=0.5 and "_tau<scale>" otherwise.
+## Output: stan_hier_<variant><tag>_results.csv and _summary.csv in the CV folder.
 
 suppressPackageStartupMessages({ library(posterior); library(rstan) })
 rstan_options(auto_write = TRUE)
@@ -25,13 +27,14 @@ here <- local({
   if (length(f)) dirname(normalizePath(f)) else getwd()
 })
 opt <- list(meta = "", cv = "", variant = "crops", budgets = "50,100,200,400,800,0", folds = "",
-            seed = 20261203, chains = 4, iter = 1000, pooled = 1, cores = 4)
+            seed = 20261203, chains = 4, iter = 1000, pooled = 1, cores = 4, tau_scale = "0.5")
 for (kv in commandArgs(trailingOnly = TRUE)) {
   k <- sub("=.*", "", kv); v <- sub("^[^=]*=", "", kv)
   opt[[k]] <- if (k %in% c("seed", "chains", "iter", "pooled", "cores")) as.numeric(v) else v
 }
 stopifnot(nzchar(opt$meta), nzchar(opt$cv))
 budgets <- as.integer(strsplit(opt$budgets, ",")[[1]])
+tau_scales <- as.numeric(strsplit(as.character(opt$tau_scale), ",")[[1]])
 
 d <- read.csv(opt$meta)
 cen <- d$is_censored == 1
@@ -66,7 +69,7 @@ score_draws <- function(test, mu, yr, ll) {
         apply(ll, 2, function(v) max(v) + log(mean(exp(v - max(v))))))
 }
 
-fit_one <- function(hier, E, tr, test) {
+fit_one <- function(hier, E, tr, test, ts) {
   X <- stdz(cbind(E, chem), tr)
   Z <- stdz(E, tr)
   base <- list(N = length(tr), K = ncol(X), X = X[tr, , drop = FALSE], y = d$log_conc_obs[tr],
@@ -76,7 +79,7 @@ fit_one <- function(hier, E, tr, test) {
                y_loc = mean(d$log_conc_obs[tr]), y_scale = sd(d$log_conc_obs[tr]))
   pars <- c("alpha", "beta", "sigma")
   if (hier) {
-    base <- c(base, list(J = ncol(Z), S = length(subs), Z = Z[tr, , drop = FALSE], sub = sub_id[tr],
+    base <- c(base, list(J = ncol(Z), S = length(subs), tau_scale = ts, Z = Z[tr, , drop = FALSE], sub = sub_id[tr],
                          Z_test = Z[test, , drop = FALSE], sub_test = sub_id[test]))
     pars <- c(pars, "tau_a", "tau")
   }
@@ -101,9 +104,11 @@ fold_dirs <- list.files(opt$cv, pattern = "^fold_[0-9]+$", full.names = TRUE)
 fold_dirs <- fold_dirs[file.exists(file.path(fold_dirs, "done.json"))]
 if (nzchar(opt$folds)) fold_dirs <- fold_dirs[basename(fold_dirs) %in% paste0("fold_", strsplit(opt$folds, ",")[[1]])]
 
+for (ts in tau_scales) {
+tag <- if (ts == 0.5) "" else sprintf("_tau%g", ts)
 all_res <- list()
 for (fd in fold_dirs) {
-  cache <- file.path(fd, sprintf("stan_hier_%s.csv", opt$variant))
+  cache <- file.path(fd, sprintf("stan_hier_%s%s.csv", opt$variant, tag))
   k <- as.integer(sub("fold_", "", basename(fd)))
   if (file.exists(cache)) { cat(sprintf("fold %d: cached\n", k)); all_res[[fd]] <- read.csv(cache); next }
   ls_ <- read.csv(file.path(fd, "label_subsets.csv"))
@@ -124,23 +129,23 @@ for (fd in fold_dirs) {
     tr <- sort(pool[seq_len(nl)])
     for (hier in if (opt$pooled) c(TRUE, FALSE) else TRUE) {
       head <- if (hier) "hier" else "pooled"
-      fits <- lapply(E_of, function(E) fit_one(hier, E, tr, test))
+      fits <- lapply(E_of, function(E) fit_one(hier, E, tr, test, ts))
       for (j in seq_along(seeds))
         res[[length(res) + 1]] <- cbind(fold = k, model = sprintf("jepa%s_s%d", opt$variant, seeds[j]),
-                                        head = head, n_labels = nl,
+                                        head = head, tau_scale = ts, n_labels = nl,
                                         with(fits[[j]], score_draws(test, mu, yr, ll)), fits[[j]]$diag)
       ens <- score_draws(test, do.call(rbind, lapply(fits, `[[`, "mu")), do.call(rbind, lapply(fits, `[[`, "yr")),
                          do.call(rbind, lapply(fits, `[[`, "ll")))
       dg <- do.call(rbind, lapply(fits, `[[`, "diag"))
       res[[length(res) + 1]] <- cbind(fold = k, model = sprintf("jepa%s_ensemble", opt$variant), head = head,
-                                      n_labels = nl, ens,
+                                      tau_scale = ts, n_labels = nl, ens,
                                       data.frame(max_rhat = max(dg$max_rhat), min_ess_bulk = min(dg$min_ess_bulk),
                                                  divergences = sum(dg$divergences), tau_a = mean(dg$tau_a),
                                                  tau_mean = mean(dg$tau_mean), tau_max = max(dg$tau_max),
                                                  seconds = sum(dg$seconds)))
       r <- res[[length(res)]]
-      cat(sprintf("fold %d N=%4d %-6s ensemble: within %.3f cov90 %.2f rmse %.2f lpd %.3f | rhat %.3f div %d tau %.2f (%.0f s)\n",
-                  k, nl, head, r$spearman_within_substance, r$coverage90_true, r$rmse_true, r$lpd_mean,
+      cat(sprintf("tau_scale %g fold %d N=%4d %-6s ensemble: within %.3f cov90 %.2f rmse %.2f lpd %.3f | rhat %.3f div %d tau %.2f (%.0f s)\n",
+                  ts, k, nl, head, r$spearman_within_substance, r$coverage90_true, r$rmse_true, r$lpd_mean,
                   r$max_rhat, r$divergences, r$tau_mean, r$seconds))
       flush(stdout())
     }
@@ -150,10 +155,11 @@ for (fd in fold_dirs) {
   all_res[[fd]] <- res
 }
 all_res <- do.call(rbind, all_res)
-out <- file.path(opt$cv, sprintf("stan_hier_%s_results.csv", opt$variant))
+out <- file.path(opt$cv, sprintf("stan_hier_%s%s_results.csv", opt$variant, tag))
 write.csv(all_res, out, row.names = FALSE)
 mets <- c("spearman_within_substance", "coverage90_true", "width90", "rmse_true", "lpd_mean", "tau_mean", "divergences")
 summ <- aggregate(all_res[, mets], all_res[, c("model", "head", "n_labels")], mean)
 summ <- summ[order(summ$head, summ$model, summ$n_labels), ]
 write.csv(summ, sub("_results.csv$", "_summary.csv", out), row.names = FALSE)
 print(summ[grepl("ensemble", summ$model), ], digits = 3, row.names = FALSE)
+}
