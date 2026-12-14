@@ -7,6 +7,10 @@
 <meta name="description" content="Présentation d'un prototype de recherche sur données simulées : déplacement du mulot sylvestre, exposition aux pesticides, biomarqueur poil, apprentissage auto-supervisé (JEPA) et régression bayésienne censurée.">
 <link rel="icon" href="assets/favicon.png">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+  onload="renderMathInElement(document.body, {delimiters: [{left: '\\[', right: '\\]', display: true}, {left: '\\(', right: '\\)', display: false}]})"></script>
 </head>
 <body>
 
@@ -62,6 +66,57 @@
     <figcaption>Chaîne complète du simulateur. La partie supérieure produit la vérité cachée ; la partie inférieure génère les entrées partielles et les mesures censurées fournies aux modèles.</figcaption>
   </figure>
 
+  <p>Les trois étapes clés de cette chaîne s'écrivent en une équation chacune ; sous chaque équation, les lignes du code qui la calculent.</p>
+  <div class="eqcode">
+    <p class="eqcode-title">Exposition le long du trajet</p>
+    <div class="eq">
+      \[ r_i(t) \;=\; c_i(t)\,\cdot\, D_s\big(\mathbf{x}_i(t)\big), \qquad D_s(\mathbf{x}) \;=\; \text{dérive}(\mathbf{x}) \cdot q_{\,\text{culture}(\mathbf{x}),\,s} \;+\; b_s \]
+      <p class="gloss">À chaque pas de 10 minutes, le mulot \(i\) est en \(\mathbf{x}_i(t)\). Il y reçoit le dépôt \(D_s\) de la substance \(s\) : la dérive depuis le champ traité le plus proche, multipliée par la dose \(q\) appliquée sur cette culture, plus un bruit de fond régional \(b_s\). Le contact \(c\) pondère selon l'activité.</p>
+    </div>
+    <div class="code">
+      <span class="code-src">Python · <a href="https://github.com/Qonfluens/expo-impregnation-jepa/blob/main/impregnation/engine.py#L116">impregnation/engine.py</a></span>
+<pre><code><span class="c"># D_s(x) = dérive(x) · q[culture(x), s] + b_s</span>
+return np.where(inside, dr * ld, 0.0) + background
+
+<span class="c"># r_i(t) = c_i(t) · D_s(x_i(t))  : la dose entrant dans l'intestin</span>
+r = contact * dep</code></pre>
+    </div>
+  </div>
+
+  <div class="eqcode">
+    <p class="eqcode-title">Toxicocinétique (PBK) : intestin → sang → poil</p>
+    <div class="eq">
+      \[ \frac{d}{dt}\begin{pmatrix} C_{\text{intestin}} \\ C_{\text{sang}} \\ C_{\text{poil}} \end{pmatrix} = \begin{pmatrix} -k_a & 0 & 0 \\ k_a & -(k_e + k_{\text{poil}}) & 0 \\ 0 & k_{\text{poil}} & -k_{\text{dil}} \end{pmatrix} \begin{pmatrix} C_{\text{intestin}} \\ C_{\text{sang}} \\ C_{\text{poil}} \end{pmatrix} + \begin{pmatrix} r(t) \\ 0 \\ 0 \end{pmatrix} \]
+      <p class="gloss">Chaque ligne se lit « ce qui entre moins ce qui sort ». \(k_a\) : absorption intestinale ; \(k_e\) : élimination (dépend de la lipophilie \(\log K_{ow}\) et varie d'un individu à l'autre) ; \(k_{\text{poil}}\) : incorporation dans le poil ; \(k_{\text{dil}}\) : renouvellement du poil. Le 0 en haut à droite de la colonne « poil » traduit le sens unique : rien ne repart du poil vers le sang.</p>
+    </div>
+    <div class="code">
+      <span class="code-src">Python · <a href="https://github.com/Qonfluens/expo-impregnation-jepa/blob/main/impregnation/pbk.py#L53">impregnation/pbk.py</a></span>
+<pre><code>E[:, 0, 0] = -self.ka                     <span class="c"># intestin : -k_a</span>
+E[:, 1, 0] = self.ka                      <span class="c"># sang ← intestin : k_a</span>
+E[:, 1, 1] = -(self.ke + self.khair)      <span class="c"># sang : -(k_e + k_poil)</span>
+E[:, 2, 1] = self.khair                   <span class="c"># poil ← sang : k_poil (sens unique)</span>
+E[:, 2, 2] = -self.kdil                   <span class="c"># poil : -k_dil</span>
+
+<span class="c"># solution exacte sur un pas Δt : C(t+Δt) = Φ·C(t) + Γ·r,  avec Φ = exp(E·Δt)</span>
+self.C = np.einsum("nij,nj->ni", Phi, self.C) + Gam * r[:, None]</code></pre>
+    </div>
+  </div>
+
+  <div class="eqcode">
+    <p class="eqcode-title">Mesure au jour 30 et censure</p>
+    <div class="eq">
+      \[ y_i = \log C_{\text{poil},\,i}(30\ \text{j}) + \varepsilon_i,\quad \varepsilon_i \sim \mathcal{N}(0,\ \sigma_{\text{analyse}}) \]
+      \[ y_i^{\text{obs}} = \begin{cases} y_i & \text{si } y_i \ge \log \text{LOD}_i \\ \text{« } < \text{LOD}_i \text{ »} & \text{sinon} \end{cases} \]
+      <p class="gloss">La mesure est la vraie concentration (en log) plus une erreur d'analyse. Sous le seuil de détection \(\text{LOD}\), placé pour censurer 25 % des échantillons de chaque substance, on ne garde que l'information « inférieur au seuil ».</p>
+    </div>
+    <div class="code">
+      <span class="code-src">Python · <a href="https://github.com/Qonfluens/expo-impregnation-jepa/blob/main/generate.py#L429">generate.py</a></span>
+<pre><code>log_meas = log_true + r_meas.normal(0, Mm["analytic_sd_log"], n)  <span class="c"># y = log C + ε</span>
+cens = log_meas &lt; np.log(lod)                                   <span class="c"># sous le seuil ?</span>
+log_obs = np.where(cens, np.log(lod), log_meas)                    <span class="c"># on ne retient que « &lt; LOD »</span></code></pre>
+    </div>
+  </div>
+
   <div class="figure-pair">
     <figure class="img-box">
       <img src="figures/individuals.svg" alt="Deux mulots simulés : habitat et dépôt observé autour du nid, avec leurs positions nocturnes">
@@ -90,6 +145,21 @@
     <h3>1. GLM MIND : la référence par zones tampons</h3>
     <p>C'est l'approche classique en écologie du paysage. Autour de chaque nid, on trace trois cercles de 20, 100 et 500 m de rayon et on calcule des moyennes simples : surface d'habitat favorable, longueur de haies, part d'agriculture biologique et dépôt moyen observé (plus le dépôt propre à la substance quand une carte spécifique existe). Ces douze à quinze variables, jointes au sexe de l'animal et aux propriétés chimiques de la substance, entrent dans un <strong>modèle linéaire généralisé (GLM)</strong> : une régression statistique qui relie chaque variable à la concentration dans le poil. Le modèle est ajusté de façon bayésienne dans Stan pour tenir compte proprement des valeurs censurées sous le seuil de détection et produire des intervalles d'incertitude.</p>
     <img class="diagram" src="figures/models/mind.svg" alt="Schéma du GLM MIND" loading="lazy">
+
+  <div class="eqcode">
+    <p class="eqcode-title">Le modèle en une ligne</p>
+    <div class="eq">
+      \[ y_i \sim \mathcal{N}\big(\underbrace{\alpha + X_i\,\beta}_{\mu_i},\ \sigma\big) \ \ \text{si mesuré} \]
+      \[ \Pr\big(y_i < \log\text{LOD}_i\big) = \Phi\!\left(\frac{\log\text{LOD}_i - \mu_i}{\sigma}\right) \ \ \text{si censuré} \]
+      <p class="gloss">\(X_i\) : les variables tampons du mulot \(i\) (plus sexe et chimie), \(\beta\) : leurs effets, \(\sigma\) : la dispersion résiduelle. Une valeur mesurée contribue par la densité normale ; une valeur « &lt; LOD » contribue par la probabilité \(\Phi\) d'être sous le seuil. C'est tout ce qui distingue ce GLM d'une régression linéaire ordinaire.</p>
+    </div>
+    <div class="code">
+      <span class="code-src">Stan · <a href="https://github.com/Qonfluens/expo-impregnation-jepa/blob/main/learn/stan/glm_censored.stan#L45">learn/stan/glm_censored.stan</a></span>
+<pre><code>vector[N] mu = alpha + X * beta;                           <span class="c">// μ = α + Xβ</span>
+y[i_obs] ~ normal(mu[i_obs], sigma);                        <span class="c">// valeurs mesurées</span>
+target += normal_lcdf(log_lod[i_cen] | mu[i_cen], sigma);   <span class="c">// valeurs « &lt; LOD » : log Φ(...)</span></code></pre>
+    </div>
+  </div>
   </article>
 
   <article class="model-card">
@@ -97,14 +167,82 @@
     <p>L'architecture <strong>JEPA</strong> sépare le problème en deux étapes. Lors d'un pré-entraînement <em>auto-supervisé</em> — c'est-à-dire sans aucune mesure de concentration dans le poil — un encodeur lit la carte fine de 128 × 128 m autour du nid (plus les propriétés chimiques et le sexe) et apprend à prédire un résumé de ce que vivra l'animal le long de sa trajectoire simulée pendant 30 jours. Des termes mathématiques empêchent ce résumé de 8 nombres de s'effondrer vers une réponse constante. Une fois cette étape terminée, l'encodeur est figé : il ne fournit plus que 8 variables synthétiques, calculées à partir de la carte seule.</p>
     <p>Dans la seconde étape, on ajuste une petite « tête » statistique sur les animaux réellement mesurés. Plusieurs variantes ont été testées selon la richesse de la carte agricole. Quand la carte indique quelle culture reçoit quelle substance, une cible dite « honnête » (dépôt lu sur la carte de l'analyste le long du trajet) et une pente commune suffisent. Quand la carte indique seulement qu'une substance est utilisée quelque part dans la région, on ajoute à la cible l'empreinte de chaque culture le long du trajet (sans aucune information sur les pesticides) et on autorise la tête statistique à estimer une pente propre à chaque substance, dans un modèle bayésien hiérarchique sous Stan (un GLMM : les pentes par substance sont des effets aléatoires autour d'une pente commune) qui partage l'information entre substances.</p>
     <img class="diagram" src="figures/models/jepa_pretraining.svg" alt="Pré-entraînement du JEPA" loading="lazy">
+
+  <div class="eqcode">
+    <p class="eqcode-title">L'encodeur de contexte : une suite de réseaux</p>
+    <div class="eq">
+      \[ s_x = E_\theta(x) = \text{MLP}\Big(\big[\ \underbrace{\text{Pool}\circ(\text{ReLU}\circ\text{BN}\circ\text{Conv})^{3}}_{\text{CNN}}(\text{carte}),\ \ \text{MLP}(\text{chimie},\ \text{sexe})\ \big]\Big) \in \mathbb{R}^{8} \]
+      <p class="gloss">Le CNN applique trois fois « convolution, normalisation, activation » en divisant la résolution par deux à chaque fois, puis fait la moyenne sur la carte : 32 nombres. Un petit réseau lit la chimie et le sexe. Un dernier réseau combine le tout en un résumé \(s_x\) de 8 nombres.</p>
+    </div>
+    <div class="code">
+      <span class="code-src">Python · <a href="https://github.com/Qonfluens/expo-impregnation-jepa/blob/main/learn/jepa/nets.py#L19">learn/jepa/nets.py</a></span>
+<pre><code><span class="c"># CNN = Pool ∘ (ReLU ∘ BN ∘ Conv)³  : carte 128×128 m → 32 nombres</span>
+nn.Conv2d(n_in, c[0], 5, stride=2, padding=2), nn.BatchNorm2d(c[0]), nn.ReLU(),
+nn.Conv2d(c[0], c[1], 3, stride=2, padding=1), nn.BatchNorm2d(c[1]), nn.ReLU(),
+nn.Conv2d(c[1], c[2], 3, stride=2, padding=1), nn.BatchNorm2d(c[2]), nn.ReLU(),
+nn.AdaptiveAvgPool2d(1), nn.Flatten()
+
+<span class="c"># s_x = MLP([CNN(carte), MLP(chimie, sexe)])  → 8 nombres  (extrait simplifié)</span>
+return self.head(torch.cat([self.cnn(patch), self.tab(tab)], 1))</code></pre>
+    </div>
+  </div>
+
+  <div class="eqcode">
+    <p class="eqcode-title">Le pré-entraînement : prédire le trajet depuis la carte</p>
+    <div class="eq">
+      \[ \mathcal{L} \;=\; \underbrace{\big\lVert P_\phi\big(E_\theta(\text{carte})\big) - E_y(\text{trajet}) \big\rVert^2}_{\text{la carte doit prédire le résumé du trajet}} \;+\; \underbrace{\text{Var}(\hat s)}_{\text{pas de réponse constante}} \;+\; \underbrace{\text{Cov}(\hat s)}_{\text{8 nombres non redondants}} \]
+      <p class="gloss">\(E_y\) résume la trajectoire simulée de 30 jours ; \(P_\phi\) tente de retrouver ce résumé à partir de la carte seule. Aucune concentration dans le poil n'intervient. Les deux derniers termes empêchent la solution triviale où tous les résumés seraient identiques. (Équation simplifiée : le code pondère les termes et compare à une copie figée de \(E_y\).)</p>
+    </div>
+    <div class="code">
+      <span class="code-src">Python · <a href="https://github.com/Qonfluens/expo-impregnation-jepa/blob/main/learn/train_jepa.py#L137">learn/train_jepa.py</a></span>
+<pre><code>s_hat = pred(enc(p, t))                  <span class="c"># ŝ = P_φ(E_θ(carte))</span>
+s_on = tgt(y)                            <span class="c"># s_y = E_y(trajet)</span>
+with torch.no_grad():
+    s_ema = ema(y)                       <span class="c"># copie figée de E_y, sert de cible</span>
+l_pred = F.mse_loss(s_hat, s_ema)        <span class="c"># ‖ŝ − s_y‖²</span>
+l_on = F.mse_loss(s_on, s_hat.detach())
+loss = 25 * (l_pred + l_on) + a.var_weight * (vicreg_var(s_hat) + vicreg_var(s_on)) \
+    + a.cov_weight * (vicreg_cov(s_hat) + vicreg_cov(s_on))   <span class="c"># + Var + Cov</span></code></pre>
+    </div>
+  </div>
     <p class="diagram-note">Après le pré-entraînement, l'encodeur est figé et ses 8 variables passent dans une tête statistique ajustée sur les animaux mesurés :</p>
     <img class="diagram" src="figures/models/jepa_head.svg" alt="Têtes statistiques du JEPA" loading="lazy">
+
+  <div class="eqcode">
+    <p class="eqcode-title">La tête statistique hiérarchique (GLMM)</p>
+    <div class="eq">
+      \[ y_i \sim \mathcal{N}\big(\alpha + a_{s} + X_i\,\beta + Z_i\,\delta_{s},\ \sigma\big), \qquad \delta_{s,k} \sim \mathcal{N}(0,\ \tau_k) \]
+      <p class="gloss">\(s\) est la substance mesurée chez le mulot \(i\), \(Z_i\) les 8 variables du JEPA. Chaque substance a sa pente \(\beta + \delta_s\), tirée autour de la pente commune \(\beta\). Le modèle estime lui-même \(\tau_k\) : proche de 0, toutes les substances partagent la même pente ; grand, chacune a la sienne. La censure est traitée exactement comme dans le GLM MIND.</p>
+    </div>
+    <div class="code">
+      <span class="code-src">Stan · <a href="https://github.com/Qonfluens/expo-impregnation-jepa/blob/main/learn/stan/glm_censored_hier.stan#L64">learn/stan/glm_censored_hier.stan</a></span>
+<pre><code><span class="c">// μ = α + a_s + Xβ + Zδ_s</span>
+vector[N] mu = alpha + a[sub] + X * beta + rows_dot_product(Z, delta[sub]);
+tau ~ normal(0, tau_scale * y_scale);   <span class="c">// τ petit a priori : pente commune par défaut</span></code></pre>
+    </div>
+  </div>
   </article>
 
   <article class="model-card">
     <h3>3. CNN supervisé : apprentissage direct de bout en bout</h3>
     <p>Le <strong>réseau de neurones convolutif (CNN)</strong> supervisé utilise exactement la même architecture de lecture d'image que l'encodeur de contexte du JEPA, mais sans pré-entraînement ni trajectoire simulée. Il regarde directement la carte locale de 128 × 128 m autour du nid, la chimie de la substance et le sexe, et ajuste tous ses poids d'un seul coup sur les animaux mesurés, avec une fonction de perte adaptée aux données censurées (modèle Tobit). Un cinquième des animaux mesurés lui sert à décider quand arrêter l'entraînement pour éviter le surapprentissage.</p>
     <img class="diagram" src="figures/models/cnn.svg" alt="Schéma du CNN supervisé" loading="lazy">
+
+  <div class="eqcode">
+    <p class="eqcode-title">Même encodeur, mais tout est ajusté sur les mesures</p>
+    <div class="eq">
+      \[ \hat y_i = w^{\top} E_\theta(x_i) + b, \qquad \mathcal{L} = -\sum_i \begin{cases} \log \mathcal{N}(y_i \mid \hat y_i,\ \sigma) & \text{si mesuré} \\ \log \Phi\big((\log\text{LOD}_i - \hat y_i)/\sigma\big) & \text{si censuré} \end{cases} \]
+      <p class="gloss">La perte est exactement la vraisemblance censurée du GLM (modèle Tobit), mais au lieu de quelques coefficients \(\beta\), ce sont les milliers de poids du réseau \(E_\theta\) qui sont ajustés directement sur les mulots mesurés.</p>
+    </div>
+    <div class="code">
+      <span class="code-src">Python · <a href="https://github.com/Qonfluens/expo-impregnation-jepa/blob/main/learn/jepa/nets.py#L80">learn/jepa/nets.py</a>, <a href="https://github.com/Qonfluens/expo-impregnation-jepa/blob/main/learn/jepa/losses.py#L41">losses.py</a></span>
+<pre><code>return self.y_mean + self.y_sd * self.lin(self.enc(patch, tab)).squeeze(1)  <span class="c"># ŷ = w·E_θ(x) + b</span>
+
+ll_obs = -0.5 * z_obs ** 2 - log_sigma - 0.5 * math.log(2 * math.pi)  <span class="c"># log N(y | ŷ, σ)</span>
+ll_c = torch.special.log_ndtr(z_c)                                     <span class="c"># log Φ((log LOD − ŷ)/σ)</span>
+return -torch.where(cens, ll_c, ll_obs).mean()</code></pre>
+    </div>
+  </div>
   </article>
 
   <article class="model-card">
@@ -117,6 +255,21 @@
     <h3>5. Modèle à deux encodeurs : raisonner sur un panel de substances</h3>
     <p>Dans une analyse multi-résidus réelle, on ne dose pas une seule molécule par animal mais tout un panel de substances dans le même échantillon de poils. Ce modèle n'utilise ni trajectoire simulée ni carte de pesticide : il reçoit uniquement la carte des cultures autour du nid (aveugle aux traitements). Un premier encodeur lit le paysage, un second lit le panel mesuré dans les poils (pendant l'entraînement uniquement), et tous deux projettent l'animal dans un espace commun. Un décodeur combine ce résumé avec la fiche chimique de n'importe quelle substance pour en prédire la concentration. Il est comparé à un CNN multi-sorties sans encodeur de poils.</p>
     <img class="diagram" src="figures/models/two_encoders.svg" alt="Modèle à deux encodeurs" loading="lazy">
+
+  <div class="eqcode">
+    <p class="eqcode-title">Une prédiction pour n'importe quelle substance</p>
+    <div class="eq">
+      \[ \hat y_{i,s} = \text{Dec}\big(\,\underbrace{E_{\text{in}}(\text{carte}_i,\ \text{sexe}_i)}_{z_i\ :\ \text{le mulot}},\ \ \underbrace{\text{MLP}(\log K_{ow},\ \log K_{oa},\ \log DT_{50})}_{e_s\ :\ \text{la substance}}\,\big) \]
+      <p class="gloss">Le mulot et la substance sont chacun résumés par un vecteur ; le décodeur les croise. Comme la substance n'est décrite que par sa chimie, on peut interroger le modèle sur une molécule jamais vue à l'entraînement.</p>
+    </div>
+    <div class="code">
+      <span class="code-src">Python · <a href="https://github.com/Qonfluens/expo-impregnation-jepa/blob/main/learn/two_encoders.py#L210">learn/two_encoders.py</a></span>
+<pre><code>es = m.sub(chem)                  <span class="c"># e_s = MLP(chimie)       pour chaque substance</span>
+z_in = m.encode_in(x, sex)        <span class="c"># z_i = E_in(carte, sexe) pour chaque mulot</span>
+mu, ls = m.decode(z_in, es)       <span class="c"># ŷ_is = Dec(z_i, e_s)</span>
+L = tobit(mu, ls, y, c, lo, w)    <span class="c"># même perte censurée que le CNN</span></code></pre>
+    </div>
+  </div>
   </article>
 
   <article class="model-card">
