@@ -49,8 +49,8 @@
   <p>Pour répondre proprement, nous travaillons d'abord dans un monde entièrement simulé. L'intérêt d'un simulateur est que la « vérité » est connue pour chaque animal, même lorsque la mesure simulée est bruitée ou trop faible pour être quantifiée. On peut ainsi soumettre plusieurs familles de modèles aux mêmes données, dégrader volontairement les cartes pour imiter ce qu'un analyste connaît réellement, et mesurer avec précision ce qui fait gagner ou perdre en qualité.</p>
   <p>Une idée centrale du projet consiste à utiliser le simulateur de déplacement lui-même pour préparer un modèle d'apprentissage avant même de voir la moindre mesure de poil. C'est le principe d'une architecture de type <strong>JEPA</strong> (un réseau qui apprend à résumer le paysage autour d'un nid pour prédire ce que l'animal va rencontrer au cours de ses déplacements), couplée à un modèle statistique bayésien qui quantifie l'incertitude.</p>
   <figure class="architecture">
-    <a href="figures/architecture_projet.svg" target="_blank" rel="noopener"><img class="diagram" src="figures/architecture_projet.svg" alt="Architecture du projet : données d'entrée communes, puis quatre blocs. 1, la référence GLM du projet MIND par zones tampons. 2, le simulateur IBM-PBK et le pré-entraînement JEPA sur simulations. 3, la prédiction sur le terrain sans trajectoire, par l'encodeur de paysage gelé. 4, la validation sur des poils de terrain."></a>
-    <figcaption>L'architecture visée du projet, de la donnée d'entrée à la validation sur le terrain (cliquer pour agrandir). Le prototype présenté sur cette page travaille dans un monde simulé et en couvre une version simplifiée : la référence GLM MIND (bloc 1), le simulateur et le pré-entraînement JEPA (bloc 2) avec un seul encodeur de paysage et une vue cible tirée de la trajectoire, puis une tête statistique Stan qui prédit directement la concentration dans les poils (voie 2 du bloc 3). La validation sur des poils de terrain (bloc 4) reste à faire.</figcaption>
+    <a href="figures/architecture_projet.svg" target="_blank" rel="noopener"><img class="diagram" src="figures/architecture_projet.svg" alt="Architecture visée du projet, de gauche à droite. Données d'entrée communes : paysage, pratiques agricoles, substances, espèces. Bloc 1 : la référence GLM MIND, par cercles autour du nid. Bloc 2 : le simulateur (MULOT et PBK) fournit trois vues de chaque animal virtuel, paysage, trajectoire et état interne, lues chacune par un encodeur ; le pré-entraînement JEPA apprend à prédire les résumés de la trajectoire et de l'état interne à partir de celui du paysage. Bloc 3 : sur le terrain, l'encodeur de paysage figé alimente soit un pont vers la toxicocinétique (voie 1, à venir), soit une tête statistique Stan (voie 2) qui prédit l'imprégnation avec ses intervalles. Bloc 4 : validation sur des poils de terrain, à venir."></a>
+    <figcaption>L'architecture visée du projet, de la donnée d'entrée à la validation sur le terrain (cliquer pour agrandir). Les formes et les couleurs suivent la légende des schémas de modèles plus bas. Les éléments marqués « à venir » ne sont pas encore dans le prototype ; tout le reste est testé sur cette page, dans un monde simulé et sous une forme simplifiée : GLM MIND (bloc 1) ; simulateur, encodeur de paysage et encodeur de trajectoire du JEPA (bloc 2) ; tête statistique Stan sur l'encodeur figé (voie 2 du bloc 3). La validation sur des poils de terrain (bloc 4) reste à faire.</figcaption>
   </figure>
 </section>
 
@@ -144,6 +144,7 @@ log_obs = np.where(cens, np.log(lod), log_meas)                    <span class="
   <article class="model-card">
     <h3>1. GLM MIND : la référence par zones tampons</h3>
     <p>C'est l'approche classique en écologie du paysage. Autour de chaque nid, on trace trois cercles de 20, 100 et 500 m de rayon et on calcule des moyennes simples : surface d'habitat favorable, longueur de haies, part d'agriculture biologique et dépôt moyen observé (plus le dépôt propre à la substance quand une carte spécifique existe). Ces douze à quinze variables, jointes au sexe de l'animal et aux propriétés chimiques de la substance, entrent dans un <strong>modèle linéaire généralisé (GLM)</strong> : une régression statistique qui relie chaque variable à la concentration dans le poil. Le modèle est ajusté de façon bayésienne dans Stan pour tenir compte proprement des valeurs censurées sous le seuil de détection et produire des intervalles d'incertitude.</p>
+    <p><strong>Variante « GLM MIND + tampons par culture ».</strong> Dans les scénarios où les modèles appris voient la position de chaque culture (graphiques 3 et 4), le GLM MIND reçoit la même information sous une forme simple : la part de chaque culture dans les trois cercles (12 variables de plus, sans aucune information sur les pesticides). Il est alors ajusté avec la même tête hiérarchique que le JEPA (un GLMM, voir la carte 2), qui donne à chaque substance sa propre pente sur ces variables. C'est la référence la plus exigeante pour le JEPA.</p>
     <img class="diagram" src="figures/models/mind.svg" alt="Schéma du GLM MIND" loading="lazy">
 
   <div class="eqcode">
@@ -165,7 +166,13 @@ target += normal_lcdf(log_lod[i_cen] | mu[i_cen], sigma);   <span class="c">// v
   <article class="model-card">
     <h3>2. JEPA : pré-entraînement sans mesure, puis tête statistique</h3>
     <p>L'architecture <strong>JEPA</strong> sépare le problème en deux étapes. Lors d'un pré-entraînement <em>auto-supervisé</em> — c'est-à-dire sans aucune mesure de concentration dans le poil — un encodeur lit la carte fine de 128 × 128 m autour du nid (plus les propriétés chimiques et le sexe) et apprend à prédire un résumé de ce que vivra l'animal le long de sa trajectoire simulée pendant 30 jours. Des termes mathématiques empêchent ce résumé de 8 nombres de s'effondrer vers une réponse constante. Une fois cette étape terminée, l'encodeur est figé : il ne fournit plus que 8 variables synthétiques, calculées à partir de la carte seule.</p>
-    <p>Dans la seconde étape, on ajuste une petite « tête » statistique sur les animaux réellement mesurés. Plusieurs variantes ont été testées selon la richesse de la carte agricole. Quand la carte indique quelle culture reçoit quelle substance, une cible dite « honnête » (dépôt lu sur la carte de l'analyste le long du trajet) et une pente commune suffisent. Quand la carte indique seulement qu'une substance est utilisée quelque part dans la région, on ajoute à la cible l'empreinte de chaque culture le long du trajet (sans aucune information sur les pesticides) et on autorise la tête statistique à estimer une pente propre à chaque substance, dans un modèle bayésien hiérarchique sous Stan (un GLMM : les pentes par substance sont des effets aléatoires autour d'une pente commune) qui partage l'information entre substances.</p>
+    <p>Dans la seconde étape, on ajuste une petite « tête » statistique sur les animaux réellement mesurés. Les variantes testées se nomment d'après ce que le pré-entraînement doit prédire (la <em>cible</em>) et d'après la tête :</p>
+    <ul class="variant-list">
+      <li><strong>JEPA cible honnête</strong> : la cible est le dépôt lu sur la carte de l'analyste le long du trajet simulé (« honnête » parce qu'elle ne lit jamais le vrai dépôt simulé). Associée à une <strong>pente commune</strong> à toutes les substances, elle suffit quand la carte indique quelle culture reçoit quelle substance.</li>
+      <li><strong>JEPA cible cultures</strong> : on ajoute à la cible l'empreinte de chaque culture le long du trajet (sans aucune information sur les pesticides), et la tête estime des <strong>pentes par substance</strong>. C'est la variante utile quand la carte indique seulement qu'une substance est utilisée quelque part dans la région.</li>
+      <li><strong>JEPA latent scindé</strong> : la tête reçoit les deux résumés à la fois, la partie honnête avec une pente commune et la partie cultures avec des pentes par substance, ce qui évite de choisir la cible à l'avance.</li>
+    </ul>
+    <p>Les pentes par substance sont estimées dans un modèle bayésien hiérarchique sous Stan (un GLMM : les pentes par substance sont des effets aléatoires autour d'une pente commune), qui partage l'information entre substances. Une version plus rapide de la même tête, par ajustement ponctuel (MAP, le jeu de paramètres le plus probable), sert de point de comparaison pour les intervalles (graphique 4). Enfin, le <strong>JEPA réglé finement</strong> n'est pas figé : son encodeur sert de point de départ au CNN supervisé (carte 3), qui est ensuite entraîné sur les mesures.</p>
     <img class="diagram" src="figures/models/jepa_pretraining.svg" alt="Pré-entraînement du JEPA" loading="lazy">
 
   <div class="eqcode">
@@ -253,7 +260,7 @@ return -torch.where(cens, ll_c, ll_obs).mean()</code></pre>
 
   <article class="model-card">
     <h3>5. Modèle à deux encodeurs : raisonner sur un panel de substances</h3>
-    <p>Dans une analyse multi-résidus réelle, on ne dose pas une seule molécule par animal mais tout un panel de substances dans le même échantillon de poils. Ce modèle n'utilise ni trajectoire simulée ni carte de pesticide : il reçoit uniquement la carte des cultures autour du nid (aveugle aux traitements). Un premier encodeur lit le paysage, un second lit le panel mesuré dans les poils (pendant l'entraînement uniquement), et tous deux projettent l'animal dans un espace commun. Un décodeur combine ce résumé avec la fiche chimique de n'importe quelle substance pour en prédire la concentration. Il est comparé à un CNN multi-sorties sans encodeur de poils.</p>
+    <p>Dans une analyse multi-résidus réelle, on ne dose pas une seule molécule par animal mais tout un panel de substances dans le même échantillon de poils. Ce modèle n'utilise ni trajectoire simulée ni carte de pesticide : il reçoit uniquement la carte des cultures autour du nid (aveugle aux traitements). Un premier encodeur lit le paysage, un second lit le panel mesuré dans les poils (pendant l'entraînement uniquement), et tous deux projettent l'animal dans un espace commun. Un décodeur combine ce résumé avec la fiche chimique de n'importe quelle substance pour en prédire la concentration. Il est comparé à un <strong>CNN multi-sorties</strong> (même encodeur d'entrée et même décodeur, sans encodeur de poils) et au GLM MIND (une régression censurée par substance sur les 12 variables tampons).</p>
     <img class="diagram" src="figures/models/two_encoders.svg" alt="Modèle à deux encodeurs" loading="lazy">
 
   <div class="eqcode">
@@ -283,7 +290,7 @@ L = tobit(mu, ls, y, c, lo, w)    <span class="c"># même perte censurée que le
 
   <figure class="diagram-box">
     <img class="diagram" src="figures/models/overview.svg" alt="Comparaison des modèles" loading="lazy">
-    <figcaption>Positionnement des quatre familles de modèles évaluables sur le terrain selon les sources d'information qu'elles mobilisent.</figcaption>
+    <figcaption>Positionnement des quatre familles de modèles utilisables sur le terrain selon les sources d'information qu'elles mobilisent (les oracles, qui lisent la vérité simulée, n'y figurent pas).</figcaption>
   </figure>
 
   <div class="table-wrap">
@@ -306,11 +313,18 @@ L = tobit(mu, ls, y, c, lo, w)    <span class="c"># même perte censurée que le
           <td>Référence simple et bien calibrée ; plafonne vite quand la carte est incomplète ou sans lien culture × substance.</td>
         </tr>
         <tr>
-          <td><strong>JEPA + tête Stan</strong></td>
+          <td><strong>GLM MIND + tampons par culture (Stan)</strong></td>
+          <td>Les mêmes cercles + la part de chaque culture dans chaque cercle + chimie + sexe</td>
+          <td>Non</td>
+          <td>Ajuste une régression hiérarchique avec des pentes par substance</td>
+          <td>Rejoint presque le JEPA dès N = 200 sous usage régional (0,82 contre 0,83) ; nettement derrière à N = 50 (0,56 contre 0,67).</td>
+        </tr>
+        <tr>
+          <td><strong>JEPA + tête Stan</strong> (cible honnête, cible cultures ou latent scindé)</td>
           <td>Carte 128 × 128 m + chimie + sexe</td>
           <td>Oui (via trajectoires simulées sur la carte de l'analyste)</td>
           <td>Ajuste uniquement une petite tête statistique sur 8 dimensions</td>
-          <td>Meilleur ou co-meilleur avec peu d'animaux mesurés (50 à 200), avec des intervalles honnêtes en version Stan. Le choix de la cible dépend de la précision de la carte.</td>
+          <td>Le plus économe en mesures : meilleur à N = 50 dans tous les scénarios où la carte est informative, co-meilleur à N = 200, avec des intervalles honnêtes en version Stan. La meilleure cible dépend de la précision de la carte ; le latent scindé évite presque tout le coût de ce choix.</td>
         </tr>
         <tr>
           <td><strong>CNN supervisé</strong></td>
@@ -320,7 +334,7 @@ L = tobit(mu, ls, y, c, lo, w)    <span class="c"># même perte censurée que le
           <td>En retrait à faible effectif et intervalles trop étroits à N = 50 ; rattrape puis dépasse les autres à partir de ~800–1 500 animaux.</td>
         </tr>
         <tr>
-          <td><strong>Deux encodeurs</strong></td>
+          <td><strong>Modèle à deux encodeurs</strong></td>
           <td>Carte des cultures (sans carte de substance) + chimie + sexe/espèce</td>
           <td>Non (aligne paysage et panel mesuré pendant l'entraînement)</td>
           <td>Nécessite un panel complet de substances par individu</td>
@@ -331,7 +345,7 @@ L = tobit(mu, ls, y, c, lo, w)    <span class="c"># même perte censurée que le
           <td>Vraie exposition externe (+ constantes biologiques)</td>
           <td>Non (plafond théorique)</td>
           <td>Ajuste une régression sur la vérité simulée</td>
-          <td>Non utilisables sur le terrain ; indiquent la limite supérieure (0,92 par culture ; 0,81 avec variabilité entre exploitations).</td>
+          <td>Non utilisables sur le terrain ; indiquent la limite supérieure : 0,92 pour l'oracle d'exposition (0,81 avec variabilité entre exploitations), 1,00 en ajoutant les constantes biologiques.</td>
         </tr>
       </tbody>
     </table>
@@ -356,10 +370,10 @@ L = tobit(mu, ls, y, c, lo, w)    <span class="c"># même perte censurée que le
 <!-- 5. RÉSULTATS -->
 <section id="resultats">
   <h2>Résultats</h2>
-  <p>Tous les chiffres présentés dans cette section proviennent de la validation croisée sur 8 blocs indépendants, résumés dans <a href="https://github.com/Qonfluens/expo-impregnation-jepa/blob/main/learn/RESULTS.md"><code>learn/RESULTS.md</code></a> et <a href="https://github.com/Qonfluens/expo-impregnation-jepa/blob/main/learn/outputs_benchmark.csv"><code>learn/outputs_benchmark.csv</code></a>. Pour chaque graphique, une couleur fixe identifie chaque modèle, et les barres horizontales ou verticales indiquent la dispersion (écart-type) d'un bloc à l'autre.</p>
+  <p>Tous les chiffres présentés dans cette section proviennent de la validation croisée sur 8 blocs indépendants, résumés dans <a href="https://github.com/Qonfluens/expo-impregnation-jepa/blob/main/learn/RESULTS.md"><code>learn/RESULTS.md</code></a> et <a href="https://github.com/Qonfluens/expo-impregnation-jepa/blob/main/learn/outputs_benchmark.csv"><code>learn/outputs_benchmark.csv</code></a>. D'un graphique à l'autre, chaque modèle garde le même nom, la même couleur et le même symbole (le CNN multi-sorties du graphique 5, version à plusieurs sorties du CNN supervisé, en reprend la couleur) ; quand elles sont présentes, les barres horizontales ou verticales indiquent la dispersion (écart-type) d'un bloc à l'autre. Les graphiques 1 et 2 comparent les trois modèles évalués sur tous les scénarios de carte ; les variantes plus récentes (JEPA cible cultures, latent scindé, réglage fin, GLM MIND + tampons par culture) ont été évaluées sur les deux scénarios des graphiques 3 et 4.</p>
 
   <div class="callout-warn">
-    <strong>Point de vigilance méthodologique.</strong> Dans les premières versions du prototype (sections 2 à 10 de <code>RESULTS.md</code>), la trajectoire cible du JEPA lisait le <em>vrai</em> dépôt simulé, dont la moyenne coïncide parfaitement avec l'oracle d'exposition (corrélation de rang de 1,00). Ces premiers résultats du JEPA étaient donc optimistes. Tous les graphiques ci-dessous utilisent la version corrigée (sections 11 à 17), où la cible lit uniquement la carte disponible pour l'analyste.
+    <strong>Point de vigilance méthodologique.</strong> Dans les premières versions du prototype (sections 2 à 10 de <code>RESULTS.md</code>), la trajectoire cible du JEPA lisait le <em>vrai</em> dépôt simulé, dont la moyenne coïncide parfaitement avec l'oracle d'exposition (corrélation de rang de 1,00). Ces premiers résultats du JEPA étaient donc optimistes. Tous les résultats du JEPA ci-dessous utilisent la version corrigée (sections 11 à 19), où la cible lit uniquement la carte disponible pour l'analyste.
   </div>
 
   <!-- Graphique 1 -->
@@ -377,9 +391,9 @@ L = tobit(mu, ls, y, c, lo, w)    <span class="c"># même perte censurée que le
       </div>
       <div id="legend-crop" class="chart-legend"></div>
       <div id="chart-crop" class="chart-svg-wrap"></div>
-      <p class="chart-note">Moyenne ± écart-type sur 8 blocs indépendants (<code>outputs_benchmark.csv</code>, section 11). Ici, le JEPA utilise sa cible standard (carte de l'analyste) et une pente commune ; la ligne verticale pointillée marque l'oracle d'exposition externe (0,92).</p>
+      <p class="chart-note">Moyenne ± écart-type sur 8 blocs indépendants (<code>outputs_benchmark.csv</code>, section 11). Ici, le JEPA est la variante cible honnête avec une pente commune (ajustement ponctuel MAP sur l'ensemble de 6 graines), et le GLM MIND inclut les tampons de la carte de la substance quand elle existe. La ligne verticale pointillée marque l'oracle d'exposition externe (0,92).</p>
     </div>
-    <p class="takeaway"><strong>À retenir :</strong> les dates exactes d'application comptent peu à l'échelle du mois, mais oublier des parcelles traitées ou ignorer quelle culture reçoit le produit fait chuter la prédiction ; avec seulement 50 animaux mesurés, le JEPA devance nettement le GLM MIND et le CNN dès que la carte indique le lien culture × substance.</p>
+    <p class="takeaway"><strong>À retenir :</strong> les dates exactes d'application comptent peu à l'échelle du mois, mais oublier des parcelles traitées ou ignorer quelle culture reçoit le produit fait chuter la prédiction ; avec seulement 50 animaux mesurés, le JEPA devance nettement le GLM MIND et le CNN dès que la carte indique quelle culture reçoit quelle substance sans oublier de parcelles traitées.</p>
   </div>
 
   <!-- Graphique 2 -->
@@ -397,7 +411,7 @@ L = tobit(mu, ls, y, c, lo, w)    <span class="c"># même perte censurée que le
       </div>
       <div id="legend-farm" class="chart-legend"></div>
       <div id="chart-farm" class="chart-svg-wrap"></div>
-      <p class="chart-note">Moyenne ± écart-type sur 8 blocs (<code>outputs_benchmark.csv</code>, section 12). Le trait noir sur chaque ligne indique l'oracle propre au scénario. * Les deux scénarios « Communes de 3 km² » et « Fermes compactes » modifient la géographie simulée : ils se comparent à leur propre oracle (0,82 et 0,81), pas directement aux autres lignes.</p>
+      <p class="chart-note">Moyenne ± écart-type sur 8 blocs (<code>outputs_benchmark.csv</code>, section 12). Mêmes modèles qu'au graphique 1. Le trait noir sur chaque ligne indique l'oracle propre au scénario. * Les deux scénarios « Communes de 3 km² » et « Fermes compactes » modifient la géographie simulée : ils se comparent à leur propre oracle (0,82 et 0,81), pas directement aux autres lignes.</p>
     </div>
     <p class="takeaway"><strong>À retenir :</strong> connaître la pratique de chaque exploitation vaut environ 0,3 point de corrélation de rang (passage d'environ 0,44 à 0,72), mais redistribuer les ventes communales n'en récupère presque rien (+0,00 à +0,03), car une grande partie des parcelles est cultivée hors de la commune d'achat.</p>
   </div>
@@ -405,8 +419,8 @@ L = tobit(mu, ls, y, c, lo, w)    <span class="c"># même perte censurée que le
   <!-- Graphique 3 -->
   <div class="result-block">
     <h3>3. Apprendre quelle culture reçoit quelle substance (et effet du nombre d'étiquettes)</h3>
-    <p>Dans le premier graphique, quand la carte disait seulement qu'une substance était utilisée dans la région (sans préciser sur quelle culture), le JEPA standard restait bloqué autour de 0,41 alors que le CNN finissait par deviner le lien à partir des mesures de poils. Les expériences des sections 15 à 17 montrent pourquoi : la cible du JEPA ne séparait pas les cultures, et sa tête linéaire ne pouvait pas donner un poids différent à chaque culture selon la substance.</p>
-    <p>En ajoutant à la cible l'empreinte de chaque culture le long du trajet (issue du simple registre parcellaire, sans information sur les pesticides) et en utilisant une tête bayésienne hiérarchique avec des pentes propres à chaque substance dans Stan, le JEPA surmonte ce blocage. En revanche, lorsque la carte est déjà exacte, la cible honnête avec une pente commune reste la plus efficace avec très peu d'animaux mesurés.</p>
+    <p>Dans le premier graphique, quand la carte disait seulement qu'une substance était utilisée dans la région (sans préciser sur quelle culture), le JEPA cible honnête restait bloqué autour de 0,41 alors que le CNN finissait par deviner le lien à partir des mesures de poils. Les expériences des sections 15 à 17 montrent pourquoi : la cible du JEPA ne séparait pas les cultures, et sa tête linéaire ne pouvait pas donner un poids différent à chaque culture selon la substance.</p>
+    <p>En ajoutant à la cible l'empreinte de chaque culture le long du trajet (issue du simple registre parcellaire, sans information sur les pesticides) et en utilisant une tête bayésienne hiérarchique avec des pentes propres à chaque substance dans Stan, le JEPA cible cultures surmonte ce blocage. En revanche, lorsque la carte est déjà exacte, la cible honnête avec une pente commune reste la plus efficace avec très peu d'animaux mesurés.</p>
     <div class="chart-card">
       <div class="chart-header">
         <div class="chart-title">Effet du nombre d'animaux mesurés (N) selon la cible du JEPA</div>
@@ -416,26 +430,31 @@ L = tobit(mu, ls, y, c, lo, w)    <span class="c"># même perte censurée que le
         <div id="chart-budget-region" class="chart-svg-wrap"></div>
         <div id="chart-budget-exact" class="chart-svg-wrap"></div>
       </div>
-      <p class="chart-note">Moyenne sur 8 blocs (<code>RESULTS.md</code>, sections 15 à 19). Ici, les cartes d'entrée de tous les modèles incluent les 4 canaux de cultures, ce qui explique les légers écarts du CNN par rapport au graphique 1 (par exemple 0,47 contre 0,54 à N = 50 sous usage régional). Le réglage fin (<em>fine-tuning</em>) de l'encodeur JEPA sur les mesures a aussi été testé et n'apporte pas de gain face au CNN entraîné de zéro (0,74 contre 0,76 à N = 200 sous usage régional).</p>
+      <p class="chart-note">Moyenne sur 8 blocs (<code>RESULTS.md</code>, sections 15 à 19 ; GLM MIND avec calendrier exact : sections 8 et 11). Ici, les cartes d'entrée de tous les modèles incluent les 4 canaux de cultures, ce qui explique les légers écarts du CNN par rapport au graphique 1 (par exemple 0,47 contre 0,54 à N = 50 sous usage régional). Le GLM MIND inclut les tampons de la carte de la substance, qui n'apportent rien sous usage régional. Le latent scindé n'a été évalué qu'à N = 50 et 200. Le JEPA réglé finement part de l'encodeur cible cultures sous usage régional et de l'encodeur cible honnête avec le calendrier exact ; il ne fait pas mieux que le CNN entraîné de zéro (0,74 contre 0,76 à N = 200 sous usage régional).</p>
     </div>
     <p>Une question restait ouverte : le JEPA gagne-t-il grâce à son apprentissage, ou simplement parce qu'il reçoit l'information culture par culture, que le GLM MIND n'avait pas ? Pour le savoir, on a donné au GLM MIND la même information sous une forme simple : l'empreinte de chaque culture dans des cercles de 20, 100 et 500 m autour du nid, avec des pentes propres à chaque substance (courbe bleu clair). Il passe alors de 0,49 à 0,82 à N = 200 et rejoint presque le JEPA. L'essentiel du gain venait donc de l'information par culture et de la tête par substance. L'avance propre au JEPA se concentre sur les petits effectifs : à N = 50, il reste devant dans les 8 blocs (0,67 contre 0,56 sous usage régional, 0,83 contre 0,63 avec le calendrier exact).</p>
-    <p>Enfin, donner à la tête Stan les deux résumés du JEPA à la fois (la partie « honnête » avec une pente commune, la partie « cultures » avec des pentes par substance) évite d'avoir à choisir la cible : on perd 0,03 à 0,04 à N = 50 par rapport à la meilleure cible de chaque cas, au lieu de 0,12 à 0,32 en cas de mauvais choix, et on l'égale dès N = 200 (section 18).</p>
+    <p>Enfin, le JEPA latent scindé, qui donne à la tête Stan les deux résumés à la fois (la partie honnête avec une pente commune, la partie cultures avec des pentes par substance), évite d'avoir à choisir la cible : on perd 0,03 à 0,04 à N = 50 par rapport à la meilleure cible de chaque cas, au lieu de 0,12 à 0,32 en cas de mauvais choix, et on l'égale dès N = 200 (section 18).</p>
     <p class="takeaway"><strong>À retenir :</strong> ce qui fait gagner, c'est surtout de savoir quelle culture est autour du nid et de laisser chaque substance lui donner son propre poids ; un simple GLM avec cette information fait presque aussi bien que le JEPA dès 200 animaux. Le pré-entraînement du JEPA apporte un vrai plus quand on n'a que quelques dizaines d'animaux mesurés.</p>
   </div>
 
   <!-- Graphique 4 -->
   <div class="result-block">
     <h3>4. Obtenir des intervalles d'incertitude honnêtes</h3>
-    <p>Bien classer les animaux ne suffit pas si les marges d'erreur sont fausses. Une première version de la tête par substance reposait sur un ajustement ponctuel (le jeu de paramètres jugé le plus probable, appelé MAP). Avec une soixantaine de paramètres estimés à partir de 50 mesures en partie censurées, cet ajustement sous-estime le bruit : ses intervalles à 90 % ne contiennent la vraie valeur que 73 % du temps. (Une première version du calcul annonçait 39 % : elle oubliait, en combinant les 6 graines du JEPA, que les graines ne sont pas d'accord entre elles. La relecture du code l'a corrigée, section 19.) Réajuster exactement le même modèle de façon entièrement bayésienne par échantillonnage MCMC dans Stan — c'est-à-dire en faisant la moyenne sur tous les paramètres compatibles avec les données — corrige ce défaut sans changer le classement.</p>
+    <p>Bien classer les animaux ne suffit pas si les marges d'erreur sont fausses. Une première version de la tête par substance reposait sur un ajustement ponctuel (le jeu de paramètres jugé le plus probable, appelé MAP). Avec une soixantaine de paramètres estimés à partir de 50 mesures en partie censurées, cet ajustement sous-estime le bruit : ses intervalles à 90 % ne contiennent la vraie valeur que 73 % du temps. (Une première version du calcul annonçait 39 % : elle oubliait, en combinant les 6 graines du JEPA, que les graines ne sont pas d'accord entre elles. La relecture du code l'a corrigée, section 19.) Réajuster exactement le même modèle de façon entièrement bayésienne par échantillonnage MCMC dans Stan — c'est-à-dire en faisant la moyenne sur tous les paramètres compatibles avec les données — corrige ce défaut sans changer le classement. Tous les modèles ajustés dans Stan (GLM MIND avec ou sans tampons par culture, les trois variantes du JEPA) restent entre 89 et 96 % ; les deux réseaux entraînés directement sur 50 mesures, le CNN et le JEPA réglé finement, sont trop sûrs d'eux (84 et 79 %).</p>
     <div class="chart-card">
       <div class="chart-header">
         <div class="chart-title">Couverture réelle des intervalles annoncés à 90 % (usage régional seul)</div>
+        <div class="seg-control" role="group" aria-label="Nombre d'animaux mesurés pour la couverture">
+          <button type="button" class="seg-btn is-active" data-chart="cal" data-n="50">N = 50</button>
+          <button type="button" class="seg-btn" data-chart="cal" data-n="200">N = 200</button>
+          <button type="button" class="seg-btn" data-chart="cal" data-n="1500">N = 1 500</button>
+        </div>
       </div>
       <div id="legend-cal" class="chart-legend"></div>
       <div id="chart-cal" class="chart-svg-wrap"></div>
-      <p class="chart-note">Part des animaux du bloc caché dont la vraie concentration tombe dans l'intervalle à 90 % (<code>RESULTS.md</code>, sections 16 et 19). La densité prédictive logarithmique à N = 50 confirme l'écart : −1,92 pour la tête Stan contre −2,50 pour l'ajustement ponctuel MAP et −2,50 pour le CNN. En faisant varier l'a priori sur l'écart entre substances d'un facteur 8 (de 0,25 à 2), le classement reste à 0,67 et la couverture entre 93 et 94 % (section 17).</p>
+      <p class="chart-note">Part des animaux du bloc caché dont la vraie concentration tombe dans l'intervalle à 90 % (<code>RESULTS.md</code>, sections 16 à 19 ; GLM MIND : <code>outputs_cv_jc-region-2026-12-08/fold_k/stan_results.csv</code> ; JEPA réglé finement : <code>seeds_v2_summary.csv</code>). La colonne de droite donne la densité prédictive logarithmique (lpd, plus elle est haute, mieux c'est) ; à N = 50 elle confirme l'écart : −1,92 pour le JEPA cible cultures dans Stan contre −2,50 pour la même tête en MAP et pour le CNN. En faisant varier l'a priori sur l'écart entre substances d'un facteur 8 (de 0,25 à 2), le classement reste à 0,67 et la couverture entre 93 et 94 % (section 17).</p>
     </div>
-    <p class="takeaway"><strong>À retenir :</strong> à faible effectif, l'ajustement bayésien complet (Stan) est indispensable pour des intervalles fiables (93 % de couverture à N = 50, contre 73 % pour l'ajustement ponctuel et 84 % pour le CNN).</p>
+    <p class="takeaway"><strong>À retenir :</strong> à faible effectif, l'ajustement bayésien complet (Stan) est indispensable pour des intervalles fiables (93 % de couverture à N = 50 pour le JEPA cible cultures, contre 73 % pour la même tête en ajustement ponctuel, 84 % pour le CNN et 79 % pour le JEPA réglé finement).</p>
   </div>
 
   <!-- Graphique 5 -->
@@ -451,7 +470,7 @@ L = tobit(mu, ls, y, c, lo, w)    <span class="c"># même perte censurée que le
         <div id="chart-te-6" class="chart-svg-wrap"></div>
         <div id="chart-te-12" class="chart-svg-wrap"></div>
       </div>
-      <p class="chart-note">Moyenne ± écart-type sur 8 blocs pour 6 substances, et sur 7 blocs pour 12 substances (un pli ayant dépassé la limite de temps de calcul ; <code>RESULTS.md</code>, section 13). Attention : ici N compte des individus portant chacun 6 ou 12 mesures, ce qui n'est pas directement comparable au N des graphiques précédents.</p>
+      <p class="chart-note">Moyenne ± écart-type sur 8 blocs pour 6 substances, et sur 7 blocs pour 12 substances (un pli ayant dépassé la limite de temps de calcul ; <code>RESULTS.md</code>, section 13). Attention : ici N compte des individus portant chacun 6 ou 12 mesures, ce qui n'est pas directement comparable au N des graphiques précédents. Le GLM MIND est ici une régression censurée par substance sur les 12 variables tampons ; le JEPA n'est pas évalué dans ce cadre, qui n'utilise aucune trajectoire simulée.</p>
     </div>
     <p class="takeaway"><strong>À retenir :</strong> l'encodeur de poils aide surtout à petit effectif (N = 50) puis plafonne avec 12 substances ; surtout, une substance totalement absente de l'entraînement n'est pas prédite (rang de 0,11 à 0,33), car ses propriétés chimiques seules ne disent pas sur quelle culture elle est épandue.</p>
 
@@ -461,7 +480,7 @@ L = tobit(mu, ls, y, c, lo, w)    <span class="c"># même perte censurée que le
   <!-- Sensibilité aux facteurs de mesure -->
   <div class="result-block">
     <h3>6. Effet du bruit analytique, de la censure et des paramètres biologiques</h3>
-    <p>Un plan d'expérience faisant varier un facteur à la fois (section 4 de <code>RESULTS.md</code>) montre un résultat frappant dans ce simulateur : modifier le bruit de mesure (écart-type de 0,10 à 0,50), faire passer le taux de censure de 10 % à 50 %, ou changer fortement la vitesse d'élimination et le renouvellement du poil laisse le classement des animaux pratiquement inchangé (le GLM MIND reste entre 0,53 et 0,54 ; l'oracle d'exposition reste à 0,91). Seules la qualité de la carte de dépôt (le GLM MIND passe de 0,59 sans biais à 0,42 avec fort biais) et la variabilité biologique entre individus (oracle de 0,94 à 0,86) déplacent nettement les scores. De plus, la différence entre deux paysages simulés avec les mêmes réglages (0,46 contre 0,61 pour le GLM MIND) dépasse celle de tous les facteurs de mesure.</p>
+    <p>Un plan d'expérience faisant varier un facteur à la fois (section 4 de <code>RESULTS.md</code>) montre un résultat frappant dans ce simulateur : modifier le bruit de mesure (écart-type de 0,10 à 0,50), faire passer le taux de censure de 10 % à 50 %, ou changer fortement la vitesse d'élimination et le renouvellement du poil laisse le classement des animaux pratiquement inchangé (le GLM MIND reste entre 0,53 et 0,54, l'oracle d'exposition à 0,91, et le second oracle, qui connaît aussi les constantes biologiques, entre 0,99 et 1,00). Seules la qualité de la carte de dépôt (le GLM MIND passe de 0,59 sans biais à 0,42 avec fort biais) et la variabilité biologique entre individus (oracle de 0,94 à 0,86) déplacent nettement les scores. De plus, la différence entre deux paysages simulés avec les mêmes réglages (0,46 contre 0,61 pour le GLM MIND) dépasse celle de tous les facteurs de mesure.</p>
     <p>L'explication tient à l'amplitude des concentrations simulées : au sein d'une même substance, les valeurs dans le poil s'étalent sur 3,2 à 3,8 ordres de grandeur, presque entièrement tirés par l'exposition externe. Face à un tel écart, le bruit analytique et la censure pèsent peu. C'est aussi l'une des principales limites du simulateur actuel : cette amplitude devra être confrontée à de vraies données avant de transposer ces conclusions au terrain.</p>
   </div>
 </section>
@@ -473,12 +492,12 @@ L = tobit(mu, ls, y, c, lo, w)    <span class="c"># même perte censurée que le
     <div>
       <h3>Ce que les simulations établissent</h3>
       <p>La chaîne complète fonctionne de bout en bout, de la carte au mètre près jusqu'aux intervalles prédictifs bayésiens tenant compte des mesures censurées. Le facteur qui détermine avant tout la qualité des prédictions n'est pas l'architecture du modèle, mais l'information agricole disponible : savoir quelles parcelles sont traitées et par quelle exploitation pèse bien plus lourd que le raffinement des dates ou la désagrégation de ventes communales.</p>
-      <p>Quand les animaux mesurés sont peu nombreux (50 à 200 individus), le pré-entraînement auto-supervisé (JEPA) associé à une tête bayésienne sous Stan se montre particulièrement économe en données et produit des intervalles bien calibrés. À partir de 800 à 1 500 animaux mesurés, un réseau convolutif supervisé rattrape puis dépasse cette approche. Les modèles de type JEPA atteignent leur plateau dès 200 individus : des mesures supplémentaires servent alors surtout à resserrer les marges d'erreur.</p>
+      <p>Quand les animaux mesurés sont peu nombreux (une cinquantaine), le pré-entraînement auto-supervisé (JEPA) associé à une tête bayésienne sous Stan est le plus économe en données et produit des intervalles bien calibrés ; dès 200 animaux, un GLM MIND enrichi des tampons par culture fait presque aussi bien. À partir de 800 à 1 500 animaux mesurés, le CNN supervisé rattrape puis dépasse ces approches. Les modèles de type JEPA atteignent leur plateau dès 200 individus : des mesures supplémentaires servent alors surtout à resserrer les marges d'erreur.</p>
     </div>
     <div>
       <h3>Ce qui ne marche pas encore et limites</h3>
       <p>Toutes les données sont synthétiques. L'étalement des expositions externes dans le simulateur est probablement trop large ; tant qu'il n'est pas calibré sur des mesures réelles, le faible effet du bruit analytique et de la censure ne peut pas être généralisé. De même, une mesure unique de poil au bout de 30 jours ne renseigne pas sur les vitesses d'élimination ou de renouvellement du poil, qui exigent des données cinétiques dédiées.</p>
-      <p>Côté apprentissage, aucune cible unique du JEPA n'est optimale à la fois quand la carte est exacte et quand elle est seulement régionale ; les combiner dans la tête Stan réduit presque tout le coût du choix, mais il reste un petit écart à 50 animaux. Avec des descripteurs par culture, un GLM simple fait presque aussi bien que le JEPA dès 200 animaux : l'intérêt du pré-entraînement se limite pour l'instant aux petits effectifs. Une substance jamais rencontrée pendant l'entraînement n'est pas prédite si on ne décrit que ses propriétés chimiques, sans ses usages agricoles autorisés. Enfin, le mouvement reste simplifié (pas de changement de nid), la seconde espèce n'est qu'illustrative, et les erreurs des cartes de l'analyste restent des dégradations stylisées par rapport aux registres réels.</p>
+      <p>Côté apprentissage, ni la cible honnête ni la cible cultures du JEPA n'est la meilleure à la fois quand la carte est exacte et quand elle est seulement régionale ; le latent scindé réduit presque tout le coût du choix, mais il reste un petit écart à 50 animaux. Avec des descripteurs par culture, un GLM simple fait presque aussi bien que le JEPA dès 200 animaux : l'intérêt du pré-entraînement se limite pour l'instant aux petits effectifs. Une substance jamais rencontrée pendant l'entraînement n'est pas prédite si on ne décrit que ses propriétés chimiques, sans ses usages agricoles autorisés. Enfin, le mouvement reste simplifié (pas de changement de nid), la seconde espèce n'est qu'illustrative, et les erreurs des cartes de l'analyste restent des dégradations stylisées par rapport aux registres réels.</p>
     </div>
   </div>
 </section>
@@ -486,11 +505,12 @@ L = tobit(mu, ls, y, c, lo, w)    <span class="c"># même perte censurée que le
 <!-- 7. PISTES -->
 <section id="pistes">
   <h2>Pistes pour la suite</h2>
-  <p>Les prochaines étapes envisagées à partir de ce bilan (<a href="https://github.com/Qonfluens/expo-impregnation-jepa/blob/main/NEXT.md">feuille de route détaillée en anglais</a>) s'organisent autour de quatre axes concrets.</p>
+  <p>Les prochaines étapes envisagées à partir de ce bilan (<a href="https://github.com/Qonfluens/expo-impregnation-jepa/blob/main/NEXT.md">feuille de route détaillée en anglais</a>) s'organisent autour de cinq axes concrets.</p>
   <ol class="steps-list">
-    <li><strong>Unifier la cible et la tête du JEPA.</strong> Construire une cible unique conservant à la fois le dépôt propre à la substance et les empreintes par culture (par exemple sur un espace latent scindé ou élargi à 16 dimensions), tester les scénarios d'exploitations agricoles avec cette variante, et concevoir une règle sans étiquette ou un a priori régularisé qui bascule automatiquement entre pente commune et pentes par substance.</li>
+    <li><strong>Laisser les données choisir entre pente commune et pentes par substance.</strong> Un a priori régularisé (de type <em>horseshoe</em>) sur les écarts entre substances, pour le JEPA latent scindé comme pour le GLM MIND + tampons par culture, afin de combler le petit écart restant à 50 animaux. Remplacer ensuite les deux pré-entraînements juxtaposés du latent scindé par un pré-entraînement unique à double cible (dépôt de la substance et empreinte de chaque culture), et le tester sur les scénarios d'exploitations agricoles.</li>
+    <li><strong>Améliorer l'encodeur de paysage.</strong> Garder la distance au nid, que la moyenne finale sur la carte efface (moyennes par anneaux autour du nid ou coordonnées radiales), et apprendre l'invariance aux rotations et aux symétries de la carte, pour le JEPA comme pour le CNN supervisé.</li>
     <li><strong>Décrire les substances par leurs usages autorisés.</strong> Dans le modèle à deux encodeurs, ajouter aux propriétés chimiques la liste publique des cultures autorisées et le nombre d'applications, afin de rendre possible la prédiction d'une substance absente de l'entraînement. Étudier aussi une capacité plus large pour éviter le plafonnement observé à 12 substances.</li>
-    <li><strong>Rendre les entrées agricoles et écologiques plus réalistes.</strong> Exploiter l'incertitude (dispersion) des 16 tirages de désagrégation plutôt que leur seule moyenne, introduire plusieurs années, des communes de taille réaliste et des pratiques liées au type d'exploitation. Remplacer le seuil de détection relatif par une limite analytique fixe. Intégrer l'espèce dans la chaîne JEPA et tester des espèces qui diffèrent vraiment par leur rythme d'activité ou leur habitat.</li>
+    <li><strong>Rendre les entrées agricoles et écologiques plus réalistes.</strong> Remplacer le seuil de détection relatif par une limite analytique fixe et resserrer l'étalement des expositions pour vérifier que le classement des modèles tient. Exploiter l'incertitude (dispersion) des 16 tirages de désagrégation plutôt que leur seule moyenne, introduire plusieurs années, des communes de taille réaliste et des pratiques liées au type d'exploitation. Intégrer l'espèce dans la chaîne JEPA et tester des espèces qui diffèrent vraiment par leur rythme d'activité ou leur habitat.</li>
     <li><strong>Confronter le prototype à des paysages et trajectoires plus réalistes.</strong> Rejouer de vraies trajectoires issues de MULOT (Qonfluens, manuscrit en préparation) et des paysages réels dans la même validation croisée par blocs, puis calibrer l'amplitude des expositions externes sur des observations de terrain avant de reprendre les études de sensibilité sur le bruit et la censure.</li>
   </ol>
 </section>
@@ -522,13 +542,18 @@ L = tobit(mu, ls, y, c, lo, w)    <span class="c"># même perte censurée que le
      Chaque série est issue telle quelle des fichiers du dépôt (source citée).
      ========================================================================= */
   const DATA = {
+    // Un nom, une couleur et un symbole par modèle, identiques dans tous les graphiques.
+    // short : libellé court des lignes du graphique 4 ; dash : trait des courbes du graphique 3.
     palette: {
-      mind:      { label: 'GLM MIND (tampons)', color: '#0072B2', shape: 'circle' },
-      jepa:      { label: 'JEPA (cible carte analyste)', color: '#D55E00', shape: 'square' },
-      jepaCrops: { label: 'JEPA cible cultures + pentes/substance (Stan)', color: '#009E73', shape: 'triangle' },
-      mindCrops: { label: 'GLM MIND + tampons par culture (Stan)', color: '#56B4E9', shape: 'circle' },
-      jepaMap:   { label: 'JEPA cible cultures (ajustement ponctuel MAP)', color: '#AA3377', shape: 'square' },
-      cnn:       { label: 'CNN supervisé', color: '#CC8800', shape: 'diamond' },
+      mind:      { label: 'GLM MIND (tampons)', short: 'GLM MIND', color: '#0072B2', shape: 'circle', dash: '5,3' },
+      mindCrops: { label: 'GLM MIND + tampons par culture, pentes par substance (Stan)', short: 'GLM MIND + tampons par culture', color: '#56B4E9', shape: 'circle' },
+      jepa:      { label: 'JEPA cible honnête, pente commune', short: 'JEPA cible honnête', color: '#D55E00', shape: 'square' },
+      jepaCrops: { label: 'JEPA cible cultures, pentes par substance (Stan)', short: 'JEPA cible cultures (Stan)', color: '#009E73', shape: 'triangle' },
+      jepaMap:   { label: 'JEPA cible cultures, pentes par substance (MAP)', short: 'JEPA cible cultures (MAP)', color: '#CC79A7', shape: 'triangle' },
+      jepaSplit: { label: 'JEPA latent scindé (Stan)', short: 'JEPA latent scindé', color: '#882255', shape: 'square' },
+      jepaFt:    { label: 'JEPA réglé finement', short: 'JEPA réglé finement', color: '#999933', shape: 'diamond', dash: '2,3' },
+      cnn:       { label: 'CNN supervisé', short: 'CNN supervisé', color: '#CC8800', shape: 'diamond' },
+      cnnMulti:  { label: 'CNN multi-sorties', color: '#CC8800', shape: 'diamond' }, // version à plusieurs sorties du CNN supervisé (graphique 5)
       twoEnc:    { label: 'Modèle à deux encodeurs', color: '#332288', shape: 'triangle' },
       oracle:    { label: 'Oracle (plafond théorique)', color: '#2B2B2B', shape: 'line' }
     },
@@ -640,33 +665,44 @@ L = tobit(mu, ls, y, c, lo, w)    <span class="c"># même perte censurée que le
       }
     ],
 
-    // Source : learn/RESULTS.md, sections 15, 16 et 17(b) (jc-region et jc-exact, moyenne sur 8 blocs).
+    // Source : learn/RESULTS.md, sections 8, 11 et 15 à 19 (jc-region et jc-exact, moyenne sur 8 blocs).
+    // null = budget non évalué.
     budgetPairing: {
       budgets: ['50', '200', '1 500'],
       oracle: 0.92, // RESULTS.md §2, §8
       regional: [
         { key: 'jepaCrops', values: [0.67, 0.83, 0.87] }, // RESULTS.md §16 & §17(b) : Stan, per-substance slopes (crops)
-        { key: 'cnn',       values: [0.47, 0.76, 0.88] }, // RESULTS.md §15 & §16 : CNN (avec canaux cultures)
+        { key: 'jepaSplit', values: [0.63, 0.83, null] }, // RESULTS.md §18 : split latent (N = 50, 200 only)
         { key: 'mindCrops', values: [0.56, 0.82, 0.86] }, // RESULTS.md §19 : MIND + per-crop buffers, hierarchical head
+        { key: 'cnn',       values: [0.47, 0.76, 0.88] }, // RESULTS.md §15 & §16 : CNN (avec canaux cultures)
+        { key: 'jepaFt',    values: [0.41, 0.74, 0.86] }, // RESULTS.md §15 : fine-tuned JEPA, crops
         { key: 'mind',      values: [0.38, 0.49, 0.50] }, // RESULTS.md §15 : MIND buffers
         { key: 'jepa',      values: [0.35, 0.40, 0.43] }  // RESULTS.md §17(b) : honest, common slope (Stan)
       ],
       exact: [
         { key: 'jepa',      values: [0.83, 0.84, 0.85] }, // RESULTS.md §17(b) : honest, common slope (Stan)
+        { key: 'jepaSplit', values: [0.80, 0.85, null] }, // RESULTS.md §18 : split latent (N = 50, 200 only)
         { key: 'jepaCrops', values: [0.71, 0.84, 0.87] }, // RESULTS.md §16 & §17(b) : Stan, per-substance slopes (crops)
+        { key: 'jepaFt',    values: [0.71, 0.83, 0.88] }, // RESULTS.md §15 : fine-tuned JEPA, honest
         { key: 'cnn',       values: [0.70, 0.79, 0.89] }, // RESULTS.md §15 & §16 : CNN (avec canaux cultures)
+        { key: 'mind',      values: [0.64, 0.76, 0.80] }, // RESULTS.md §8 & §11 : MIND + substance buffers (stan_mind_sub)
         { key: 'mindCrops', values: [0.63, 0.82, 0.86] }  // RESULTS.md §19 : MIND + per-crop buffers, hierarchical head
       ]
     },
 
-    // Source : learn/RESULTS.md, section 16, tableau "Regional use only (jc-region)".
-    // Couverture des intervalles à 90 % et densité prédictive logarithmique moyenne (lpd).
+    // Usage régional seul (jc-region), moyenne sur 8 blocs : couverture des intervalles à 90 %
+    // et densité prédictive logarithmique moyenne (lpd), aux budgets N = 50, 200, 1 500 (null = non évalué).
     calibration: {
-      budgets: ['N = 50', 'N = 200', 'N = 1 500'],
+      budgets: [50, 200, 1500],
       nominal: 0.90,
       series: [
+        { key: 'mind',      cov: [0.91, 0.92, 0.93], lpd: [-2.35, -2.16, -2.10] }, // outputs_cv_jc-region-2026-12-08/fold_k/stan_results.csv, stan_mind
+        { key: 'mindCrops', cov: [0.96, 0.90, 0.89], lpd: [-2.18, -1.57, -1.43] }, // RESULTS.md §19 : MIND + per-crop buffers, hierarchical
+        { key: 'jepa',      cov: [0.90, 0.95, 0.95], lpd: [-2.30, -2.16, -2.13] }, // RESULTS.md §17(b) : honest, common slope (Stan)
         { key: 'jepaCrops', cov: [0.93, 0.93, 0.92], lpd: [-1.92, -1.58, -1.46] }, // RESULTS.md §16 : Stan, per-substance slopes
-        { key: 'jepaMap',   cov: [0.73, 0.88, 0.92], lpd: [-2.50, -1.56, -1.47] }, // RESULTS.md §19 : MAP, per-substance slopes, seed ensemble corrected
+        { key: 'jepaMap',   cov: [0.73, 0.88, 0.92], lpd: [-2.50, -1.56, -1.47] }, // RESULTS.md §19 : MAP, seed ensemble corrected (seeds_v2_summary.csv)
+        { key: 'jepaSplit', cov: [0.94, 0.93, null], lpd: [-1.95, -1.55, null] },  // RESULTS.md §18 : split latent
+        { key: 'jepaFt',    cov: [0.79, 0.88, 0.96], lpd: [-2.94, -1.83, -1.46] }, // seeds_v2_summary.csv : ft_crops
         { key: 'cnn',       cov: [0.84, 0.90, 0.96], lpd: [-2.50, -1.91, -1.35] }  // RESULTS.md §16 : CNN (reference)
       ]
     },
@@ -676,12 +712,12 @@ L = tobit(mu, ls, y, c, lo, w)    <span class="c"># même perte censurée que le
       xLabels: ['50', '200', '800', '1 500', 'Inédite'],
       sub6: [
         { key: 'twoEnc', pts: [{ m: 0.74, sd: 0.09 }, { m: 0.85, sd: 0.04 }, { m: 0.89, sd: 0.03 }, { m: 0.90, sd: 0.03 }, { m: 0.33, sd: 0.09 }] }, // RESULTS.md §13, table 1
-        { key: 'cnn',    pts: [{ m: 0.67, sd: 0.11 }, { m: 0.87, sd: 0.03 }, { m: 0.91, sd: 0.02 }, { m: 0.91, sd: 0.03 }, { m: 0.30, sd: 0.07 }] }, // RESULTS.md §13, table 1 (Multi-output CNN)
+        { key: 'cnnMulti', pts: [{ m: 0.67, sd: 0.11 }, { m: 0.87, sd: 0.03 }, { m: 0.91, sd: 0.02 }, { m: 0.91, sd: 0.03 }, { m: 0.30, sd: 0.07 }] }, // RESULTS.md §13, table 1 (Multi-output CNN)
         { key: 'mind',   pts: [{ m: 0.49, sd: 0.06 }, { m: 0.58, sd: 0.05 }, { m: 0.60, sd: 0.05 }, { m: 0.60, sd: 0.05 }, null] }                   // RESULTS.md §13, table 1
       ],
       sub12: [
         { key: 'twoEnc', pts: [{ m: 0.59, sd: 0.11 }, { m: 0.74, sd: 0.05 }, { m: 0.77, sd: 0.04 }, { m: 0.77, sd: 0.04 }, { m: 0.19, sd: 0.09 }] }, // RESULTS.md §13, table 2
-        { key: 'cnn',    pts: [{ m: 0.47, sd: 0.05 }, { m: 0.75, sd: 0.06 }, { m: 0.84, sd: 0.04 }, { m: 0.86, sd: 0.04 }, { m: 0.11, sd: 0.13 }] }, // RESULTS.md §13, table 2 (Multi-output CNN)
+        { key: 'cnnMulti', pts: [{ m: 0.47, sd: 0.05 }, { m: 0.75, sd: 0.06 }, { m: 0.84, sd: 0.04 }, { m: 0.86, sd: 0.04 }, { m: 0.11, sd: 0.13 }] }, // RESULTS.md §13, table 2 (Multi-output CNN)
         { key: 'mind',   pts: [{ m: 0.26, sd: 0.05 }, { m: 0.34, sd: 0.07 }, { m: 0.37, sd: 0.07 }, { m: 0.38, sd: 0.07 }, null] }                   // RESULTS.md §13, table 2
       ]
     }
@@ -693,10 +729,10 @@ L = tobit(mu, ls, y, c, lo, w)    <span class="c"># même perte censurée que le
   const NS = 'http://www.w3.org/2000/svg';
   const fmt = (v, d = 2) => v.toFixed(d).replace('.', ',');
 
-  function el(tag, attrs = {}, parent = null) {
+  function el(tag, attrs = {}, parent = null, before = null) {
     const node = document.createElementNS(NS, tag);
     for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
-    if (parent) parent.appendChild(node);
+    if (parent) parent.insertBefore(node, before);
     return node;
   }
 
@@ -732,6 +768,7 @@ L = tobit(mu, ls, y, c, lo, w)    <span class="c"># même perte censurée que le
       if (p.shape === 'line') {
         el('line', { x1: 1, y1: 7, x2: 17, y2: 7, stroke: p.color, 'stroke-width': 2, 'stroke-dasharray': '4,3' }, svg);
       } else {
+        if (p.dash) el('line', { x1: 0, y1: 7, x2: 18, y2: 7, stroke: p.color, 'stroke-width': 1.6, 'stroke-dasharray': p.dash }, svg);
         drawMarker(svg, p.shape, 9, 7, 4.5, p.color);
       }
       span.appendChild(svg);
@@ -891,7 +928,7 @@ L = tobit(mu, ls, y, c, lo, w)    <span class="c"># même perte censurée que le
     const jitter = options.jitter || series.map(() => 0);
     series.forEach((s, si) => {
       const p = DATA.palette[s.key];
-      const rawPts = s.pts || s.values.map(v => ({ m: v, sd: null }));
+      const rawPts = s.pts || s.values.map(v => (v == null ? null : { m: v, sd: null }));
       const lineLimit = hasSep ? rawPts.length - 1 : rawPts.length;
 
       // Segments reliés
@@ -905,7 +942,7 @@ L = tobit(mu, ls, y, c, lo, w)    <span class="c"># même perte censurée que le
       if (dPath) {
         el('path', {
           d: dPath, fill: 'none', stroke: p.color, 'stroke-width': 2.2,
-          'stroke-dasharray': s.key === 'mind' ? '5,3' : 'none'
+          'stroke-dasharray': p.dash || 'none'
         }, svg);
       }
 
@@ -931,73 +968,64 @@ L = tobit(mu, ls, y, c, lo, w)    <span class="c"># même perte censurée que le
     });
   }
 
-  /* 4. Barres groupées (couverture des intervalles à 90 %) */
-  function renderCalibrationChart() {
+  /* 4. Graphique en lignes : couverture des intervalles à 90 % par modèle, pour un budget N */
+  function renderCalibrationChart(budget) {
     const container = document.getElementById('chart-cal');
     if (!container) return;
     container.innerHTML = '';
 
-    const W = 640, H = 285, padL = 54, padR = 24, padT = 26, padB = 48;
+    const { budgets, series, nominal } = DATA.calibration;
+    const bi = budgets.indexOf(budget);
+    const W = 760, padL = 218, padR = 96, padT = 22, padB = 46, rowH = 34;
+    const H = padT + series.length * rowH + padB;
     const plotW = W - padL - padR;
-    const plotH = H - padT - padB;
-    const yOf = v => padT + (1 - v) * plotH;
+    const x0 = 0.6, x1 = 1.0;
+    const xOf = v => padL + (Math.max(x0, Math.min(x1, v)) - x0) / (x1 - x0) * plotW;
 
     const svg = el('svg', {
       viewBox: `0 0 ${W} ${H}`,
       role: 'img',
-      'aria-label': 'Couverture réelle des intervalles à 90 pour cent selon la tête statistique'
+      'aria-label': `Couverture réelle des intervalles à 90 pour cent, usage régional seul, N = ${budget}`
     }, container);
 
-    [0, 0.2, 0.4, 0.6, 0.8, 1.0].forEach(t => {
-      const y = yOf(t);
-      el('line', { x1: padL, y1: y, x2: W - padR, y2: y, stroke: '#e5e7eb', 'stroke-width': 1 }, svg);
-      const lb = el('text', { x: padL - 8, y: y + 4, 'text-anchor': 'end', class: 'svg-tick' }, svg);
+    [0.6, 0.7, 0.8, 0.9, 1.0].forEach(t => {
+      const x = xOf(t);
+      el('line', { x1: x, y1: padT, x2: x, y2: H - padB, stroke: '#e5e7eb', 'stroke-width': 1 }, svg);
+      const lb = el('text', { x, y: H - padB + 17, 'text-anchor': 'middle', class: 'svg-tick' }, svg);
       lb.textContent = `${Math.round(t * 100)} %`;
     });
+    const ax = el('text', { x: padL + plotW / 2, y: H - 8, 'text-anchor': 'middle', class: 'svg-axis' }, svg);
+    ax.textContent = 'Part des animaux dont la vraie valeur tombe dans l’intervalle annoncé à 90 %';
+    const lh = el('text', { x: W - padR / 2, y: padT - 7, 'text-anchor': 'middle', class: 'svg-tick' }, svg);
+    lh.textContent = 'lpd';
 
-    const axY = el('text', {
-      x: 15, y: padT + plotH / 2,
-      'text-anchor': 'middle',
-      transform: `rotate(-90 15 ${padT + plotH / 2})`,
-      class: 'svg-axis'
-    }, svg);
-    axY.textContent = 'Couverture de l’intervalle à 90 %';
-
-    const axX = el('text', { x: padL + plotW / 2, y: H - 8, 'text-anchor': 'middle', class: 'svg-axis' }, svg);
-    axX.textContent = "Nombre d'animaux mesurés (usage régional seul)";
-
-    const { budgets, series, nominal } = DATA.calibration;
-    const groupW = plotW / budgets.length;
-    const barW = 36;
-    const gap = 8;
-    const totalW = series.length * barW + (series.length - 1) * gap;
-
-    budgets.forEach((b, bi) => {
-      const gx = padL + bi * groupW + groupW / 2;
-      const glb = el('text', { x: gx, y: H - padB + 18, 'text-anchor': 'middle', class: 'svg-tick' }, svg);
-      glb.textContent = b;
-
-      series.forEach((s, si) => {
-        const val = s.cov[bi];
-        const lpd = s.lpd[bi];
-        const p = DATA.palette[s.key];
-        const bx = gx - totalW / 2 + si * (barW + gap);
-        const by = yOf(val);
-        const bh = H - padB - by;
-        const g = el('g', { class: 'svg-pt' }, svg);
-        el('rect', { x: bx, y: by, width: barW, height: bh, rx: 2, fill: p.color, opacity: 0.9 }, g);
-        const vl = el('text', { x: bx + barW / 2, y: by - 6, 'text-anchor': 'middle', class: 'svg-bar-val' }, g);
-        vl.textContent = `${Math.round(val * 100)} %`;
-        addTitle(g, `${p.label} (${b}) : couverture ${Math.round(val * 100)} %, densité prédictive (lpd) = ${fmt(lpd)}`);
-      });
-    });
-
-    // Ligne nominale à 90 %
-    const ny = yOf(nominal);
+    // Couverture attendue
+    const nx = xOf(nominal);
     const ng = el('g', {}, svg);
-    el('line', { x1: padL, y1: ny, x2: W - padR, y2: ny, stroke: DATA.palette.oracle.color, 'stroke-width': 1.8, 'stroke-dasharray': '6,4' }, ng);
-    // The 90 % line is named in the legend; no in-plot label (it overlapped the bar labels).
+    el('line', { x1: nx, y1: padT - 4, x2: nx, y2: H - padB, stroke: DATA.palette.oracle.color, 'stroke-width': 1.6, 'stroke-dasharray': '5,4' }, ng);
     addTitle(ng, 'Couverture attendue pour un intervalle à 90 % bien calibré');
+
+    series.forEach((s, i) => {
+      const p = DATA.palette[s.key];
+      const y0 = padT + i * rowH, cy = y0 + rowH / 2;
+      if (i % 2 === 0) el('rect', { x: 0, y: y0, width: W, height: rowH, fill: '#f8f9fa' }, svg, svg.firstChild);
+      const lb = el('text', { x: padL - 12, y: cy + 4, 'text-anchor': 'end', class: 'svg-row-label' }, svg);
+      lb.textContent = p.short || p.label;
+      const v = s.cov[bi], lpd = s.lpd[bi];
+      if (v == null) {
+        const na = el('text', { x: padL + 8, y: cy + 4, class: 'svg-tick' }, svg);
+        na.textContent = 'non évalué à ce budget';
+        return;
+      }
+      const g = el('g', { class: 'svg-pt' }, svg);
+      el('line', { x1: nx, y1: cy, x2: xOf(v), y2: cy, stroke: p.color, 'stroke-width': 2, opacity: 0.55 }, g);
+      drawMarker(g, p.shape, xOf(v), cy, 5, p.color);
+      const vl = el('text', { x: xOf(v) + (v >= nominal ? 10 : -10), y: cy + 4, 'text-anchor': v >= nominal ? 'start' : 'end', class: 'svg-bar-val' }, g);
+      vl.textContent = `${Math.round(v * 100)} %`;
+      const lt = el('text', { x: W - padR / 2, y: cy + 4, 'text-anchor': 'middle', class: 'svg-tick' }, g);
+      lt.textContent = fmt(lpd);
+      addTitle(g, `${p.label} (N = ${budget}) : couverture ${Math.round(v * 100)} %, densité prédictive (lpd) = ${fmt(lpd)}`);
+    });
   }
 
   /* =========================================================================
@@ -1014,8 +1042,10 @@ L = tobit(mu, ls, y, c, lo, w)    <span class="c"># même perte censurée que le
   renderScenarioChart('chart-farm', DATA.farmScenarios, 200, false);
 
   renderLegend('legend-budget', [
+    { key: 'jepa', label: 'JEPA cible honnête, pente commune (Stan)' },
     { key: 'jepaCrops' },
-    { key: 'jepa', label: 'JEPA cible honnête + pente commune (Stan)' },
+    { key: 'jepaSplit' },
+    { key: 'jepaFt' },
     { key: 'cnn', label: 'CNN supervisé (avec canaux cultures)' },
     { key: 'mindCrops' },
     { key: 'mind' },
@@ -1026,25 +1056,26 @@ L = tobit(mu, ls, y, c, lo, w)    <span class="c"># même perte censurée que le
     'Usage régional seul (culture inconnue)',
     DATA.budgetPairing.budgets,
     DATA.budgetPairing.regional,
-    DATA.budgetPairing.oracle
+    DATA.budgetPairing.oracle,
+    { jitter: [-9, -6, -3, 0, 3, 6, 9] }
   );
   renderLinePanel(
     'chart-budget-exact',
     'Calendrier exact (culture × substance connu)',
     DATA.budgetPairing.budgets,
     DATA.budgetPairing.exact,
-    DATA.budgetPairing.oracle
+    DATA.budgetPairing.oracle,
+    { jitter: [-9, -6, -3, 0, 3, 6, 9] }
   );
 
   renderLegend('legend-cal', [
-    { key: 'jepaCrops' }, { key: 'jepaMap' }, { key: 'cnn' },
-    { key: 'oracle', label: 'Cible théorique (90 %)' }
+    { key: 'oracle', label: 'Couverture attendue (90 %)' }
   ]);
-  renderCalibrationChart();
+  renderCalibrationChart(50);
 
   renderLegend('legend-twoenc', [
     { key: 'twoEnc' },
-    { key: 'cnn', label: 'CNN multi-sorties' },
+    { key: 'cnnMulti' },
     { key: 'mind' }
   ]);
   renderLinePanel(
@@ -1056,8 +1087,7 @@ L = tobit(mu, ls, y, c, lo, w)    <span class="c"># même perte censurée que le
     {
       separateLast: true,
       jitter: [-4, 0, 4],
-      xAxisLabel: "Individus avec panel mesuré (N) · puis substance inédite",
-      labelOverrides: { cnn: 'CNN multi-sorties' }
+      xAxisLabel: "Individus avec panel mesuré (N) · puis substance inédite"
     }
   );
   renderLinePanel(
@@ -1069,8 +1099,7 @@ L = tobit(mu, ls, y, c, lo, w)    <span class="c"># même perte censurée que le
     {
       separateLast: true,
       jitter: [-4, 0, 4],
-      xAxisLabel: "Individus avec panel mesuré (N) · puis substance inédite",
-      labelOverrides: { cnn: 'CNN multi-sorties' }
+      xAxisLabel: "Individus avec panel mesuré (N) · puis substance inédite"
     }
   );
 
@@ -1083,6 +1112,7 @@ L = tobit(mu, ls, y, c, lo, w)    <span class="c"># même perte censurée que le
       btn.classList.add('is-active');
       if (chart === 'crop') renderScenarioChart('chart-crop', DATA.cropScenarios, n, true);
       if (chart === 'farm') renderScenarioChart('chart-farm', DATA.farmScenarios, n, false);
+      if (chart === 'cal') renderCalibrationChart(n);
     });
   });
 })();

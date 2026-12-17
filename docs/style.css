@@ -455,6 +455,15 @@ th {
   margin-top: 0;
 }
 
+.variant-list {
+  margin: 0 0 14px;
+  padding-left: 22px;
+}
+
+.variant-list li {
+  margin-bottom: 6px;
+}
+
 .steps-list {
   margin: 14px 0 0;
   padding-left: 22px;

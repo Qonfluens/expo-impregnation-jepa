@@ -267,13 +267,13 @@ def overview():
     inp = d.data(320, 95, T("Field inputs\npatches, buffers,\nchemistry, sex", "Entrées de terrain\ncartes, cercles,\nchimie, sexe"))
     trk = d.data(320, 220, T("Simulated tracks\nJEPA target, training only", "Trajectoires simulées\ncible du JEPA, entraînement seul"), dashed=True)
     y = d.data(320, 345, T("Hair concentration\ncensored at the LOD", "Concentration dans le poil\ncensurée sous le seuil"))
-    M = [("#0072B2", "#e3f0f8", T("MIND GLM\nbuffers + censored GLM", "GLM MIND\ncercles + GLM censuré")),
-         ("#D55E00", "#fbe8dc", T("JEPA + head\npre-trained on the tracks", "JEPA + tête\npré-entraîné sur les trajectoires")),
+    M = [("#0072B2", "#e3f0f8", T("MIND GLM\nbuffers (+ per crop), censored GLM", "GLM MIND\ncercles (+ par culture), GLM censuré")),
+         ("#D55E00", "#fbe8dc", T("JEPA + Stan head\npre-trained on the tracks", "JEPA + tête Stan\npré-entraîné sur les trajectoires")),
          ("#CC8800", "#fbf1d9", T("Supervised CNN\nlabels only", "CNN supervisé\nmesures seules")),
-         ("#332288", "#e6e3f3", T("Two encoders\nlandscape + hair panel", "Deux encodeurs\npaysage + panel de poils"))]
+         ("#332288", "#e6e3f3", T("Two-encoder model\nlandscape + hair panel", "Modèle à deux encodeurs\npaysage + panel de poils"))]
     ms = []
     for i, (c, f, lab) in enumerate(M):
-        ms.append(d.node("proc", 600, 60 + i * 107, lab, w=240, style=(f, c)))
+        ms.append(d.node("proc", 600, 60 + i * 107, lab, w=262, style=(f, c)))
     ev = d.node("out", 880, 220, T("Block cross-validation\nheld-out landscape,\ntrue log concentration", "Validation croisée\npaysage mis de côté,\nvraie concentration"))
     for n in (inp, trk, y):
         d.arrow(sim.right(), n.left(), kind="h")
@@ -524,6 +524,130 @@ def cv():
     return d
 
 
+def architecture():
+    """Target architecture of the project (French only, site figure docs/figures/architecture_projet.svg).
+
+    Left to right: shared inputs, three lanes (MIND GLM reference, JEPA pre-training on
+    simulations, field prediction without track), field validation. Parts planned but not
+    yet in the prototype carry a "à venir" tag."""
+    W, H = 1320, 800
+    d = Diagram("architecture_projet", W, H)
+    STY.setdefault("panel_val", ("#f3f8f4", "#7fb08f"))
+
+    def soon(n):
+        bw, bh = 54, 16
+        x, y = n.x + n.w / 2 - bw - 6, n.y - n.h / 2 - bh / 2
+        d.extra.append(f'<rect x="{x:.1f}" y="{y:.1f}" width="{bw}" height="{bh}" rx="8" fill="#ffffff" '
+                       f'stroke="#8c8c8c" stroke-width="1" stroke-dasharray="3 2"/>'
+                       f'<text x="{x + bw / 2:.1f}" y="{y + 11.5:.1f}" font-size="10" font-style="italic" '
+                       f'fill="{MUTED}" text-anchor="middle">à venir</text>')
+
+    # ---- shared inputs
+    d.panel(16, 40, 206, 716, "Données d'entrée")
+    inputs = [
+        (130, "Paysage\noccupation du sol,\nhaies, parcelles,\nbio, habitats"),
+        (290, "Pratiques agricoles\nventes, calendriers,\ndérive → dépôts\ncartographiés (1–5 m)"),
+        (445, "Substances\nlogKow, logKoa, DT50"),
+        (612, "Espèces\nmulot sylvestre,\nmusaraigne musette"),
+    ]
+    for y, t in inputs:
+        d.data(111, y, t, w=170)
+
+    # ---- lane 1: MIND GLM reference
+    d.panel(226, 40, 1090, 180, "1. Référence : GLM MIND (modèle existant)")
+    bu = d.node("proc", 360, 115, "Cercles autour du nid\n20 à 1 000 m : habitat, haies,\nventes, part de bio")
+    gm = d.node("stat", 620, 115, "GLM MIND\nbayésien (MCMC), censuré\nsous le seuil de détection")
+    d.arrow((206, 115), bu.left(), kind="s")
+    d.arrow(bu.right(), gm.left(), kind="s")
+    d.arrow(gm.right(), (1110, 115), kind="s")
+    d.text(905, 88, "limite : trajectoire et", italic=True)
+    d.text(905, 103, "topologie du paysage perdues", italic=True)
+
+    # ---- lane 2: JEPA pre-training on simulations
+    d.panel(226, 198, 1090, 482, "2. Pré-entraînement JEPA sur simulations (aucune mesure de poil)")
+    sim = d.node("proc", 345, 346, "Simulateur\nMULOT : déplacements\nnocturnes\nPBK : sang → poil")
+    rows = (262, 346, 430)
+    xe = d.data(520, rows[0], "Trajectoire x_{E}\nexposition nocturne\nsimulation seule", dashed=True, w=176)
+    xb = d.data(520, rows[1], "État interne x_{B}\nconcentrations PBK\nsimulation seule", dashed=True, w=176)
+    xl = d.data(520, rows[2], "Paysage x_{L}\ncarte fine + substance\naussi sur le terrain", w=176)
+    fe = d.node("tgt", 700, rows[0], "Encodeur f_{E}\nconvolutions\ntemporelles", shape="trapR", w=176, h=64)
+    fb = d.node("tgt", 700, rows[1], "Encodeur f_{B}\nMLP", shape="trapR", w=176, h=56)
+    fl = d.node("enc", 700, rows[2], "Encodeur f_{L}\nCNN + MLP", shape="trapR", w=176, h=56)
+    ze = d.node("emb", 832, rows[0], "z_{E}")
+    zb = d.node("emb", 832, rows[1], "z_{B}")
+    zl = d.node("emb", 832, rows[2], "z_{L}")
+    c = d.node("cost", 985, rows[1], "Coût JEPA\nprédire z_{E} et z_{B}\ndepuis z_{L}\n+ VICReg\n(SIGReg à tester)", w=160)
+    for v in (xe, xb, xl):
+        d.arrow(sim.right(), v.left(), kind="h")
+    for v, f, z in ((xe, fe, ze), (xb, fb, zb), (xl, fl, zl)):
+        d.arrow(v.right(), f.left(), kind="s")
+        d.arrow(f.right(), z.left(), kind="s")
+    d.arrow(ze.right(), c.left(-26), kind="h", color=ACC)
+    d.arrow(zb.right(), c.left(0), kind="s", color=ACC)
+    d.arrow(zl.right(), c.left(26), kind="h", color=ACC)
+    d.arrow((206, 346), sim.left(), kind="s")
+    soon(xb)
+    soon(fb)
+
+    # ---- lane 3: field prediction without track
+    d.panel(226, 500, 1090, 716, "3. Prédiction terrain")
+    fz = d.node("frozen", 372, 612, "Encodeur f_{L} figé\npaysage réel\n+ substance,\nsans trajectoire", shape="trapR", w=176, h=96)
+    z3 = d.node("emb", 505, 612, "z_{L}")
+    br = d.node("proc", 640, 556, "Voie 1 : pont → TK\nz_{L} → k_{a}, k_{e} : linéaire\nou ODE neuronale")
+    tk = d.node("stat", 850, 556, "Tête TK bayésienne\nStan, censure,\ncalée sur les poils")
+    hd = d.node("stat", 742, 670, "Voie 2 : tête statistique (Stan)\nGLM ou GLMM censuré sur z_{L},\nensemble de graines")
+    out = d.node("out", 995, 640, "Imprégnation prédite\ndans le poil\n+ intervalles\nà 50 et 90 %", w=150)
+    d.arrow((206, 612), fz.left(), kind="s")
+    d.arrow(fz.right(), z3.left(), kind="s")
+    d.arrow(z3.right(), br.left(), kind="h", color="#2b6cb0")
+    d.arrow(br.right(), tk.left(), kind="s", color="#2b6cb0")
+    d.arrow(tk.right(), out.top(), kind="hv", color="#2b6cb0")
+    d.arrow(z3.right(), hd.left(), kind="h", color="#2f855a")
+    d.arrow(hd.right(), out.left(10), kind="h", color="#2f855a")
+    d.arrow(out.right(), (1110, 640), kind="s")
+    soon(br)
+    soon(tk)
+    # frozen weights: f_L (lane 2) -> f_L frozen (lane 3), routed through the gap between the lanes
+    x0, y0 = fl.x, fl.y + fl.h / 2
+    x1 = fz.x + 62                      # right of the lane title
+    y1 = fz.y - fz.h / 2 + fz.h * 0.22 * (x1 - (fz.x - fz.w / 2)) / fz.w - 2   # slanted top edge of the trapezoid
+    ym = 491
+    r = 10
+    path = (f"M{x0:.1f},{y0:.1f} L{x0:.1f},{ym - r:.1f} Q{x0:.1f},{ym:.1f} {x0 - r:.1f},{ym:.1f} "
+            f"L{x1 + r:.1f},{ym:.1f} Q{x1:.1f},{ym:.1f} {x1:.1f},{ym + r:.1f} L{x1:.1f},{y1:.1f}")
+    d.colors.add("#2b6cb0")
+    d.arrows.append(f'<path d="{path}" fill="none" stroke="#2b6cb0" stroke-width="1.6" stroke-dasharray="5 4" '
+                    f'marker-end="url(#ah2b6cb0)"/>')
+    d.extra.append(f'<text x="{(x0 + x1) / 2:.1f}" y="{ym + 4:.1f}" font-size="11" fill="#2b6cb0" text-anchor="middle" '
+                   f'font-style="italic" stroke="#ffffff" stroke-width="4" paint-order="stroke">poids appris puis figés</text>')
+
+    # ---- 4. field validation
+    d.panel(1110, 40, 1304, 716, "4. Validation terrain", kind="panel_val")
+    v1 = d.data(1207, 140, "Poils de terrain\nmicromammifères\npiégés en zone\natelier agricole", w=170)
+    v2 = d.node("proc", 1207, 290, "Protocole fixé\nà l'avance\nvalidation hors ligne\nde piégeage", w=170)
+    v3 = d.node("out", 1207, 450, "Scores\ncorrélation de rang,\nerreur à un facteur\n2, 5 ou 10,\ncouverture 50 / 90 %", w=170)
+    v4 = d.node("proc", 1207, 615, "Comparateurs\nGLM MIND,\nCNN supervisé,\nsimulateur seul", w=170)
+    d.arrow(v1.bottom(), v2.top(), kind="s")
+    d.arrow(v2.bottom(), v3.top(), kind="s")
+    d.arrow(v4.top(), v3.bottom(), kind="s")
+    d.text(1207, 84, "(à venir)", italic=True, color=MUTED)
+
+    # ---- legend
+    ly = 752
+    d.arrow((30, ly), (72, ly), kind="s", color=ACC)
+    d.text(80, ly + 4, "vers le coût d'entraînement", anchor="start")
+    d.arrow((265, ly), (307, ly), kind="s", dashed=True)
+    d.text(315, ly + 4, "pointillés : simulation seulement, ou transfert de poids", anchor="start")
+    bx = 655
+    d.extra.append(f'<rect x="{bx}" y="{ly - 8}" width="54" height="16" rx="8" fill="#ffffff" stroke="#8c8c8c" '
+                   f'stroke-width="1" stroke-dasharray="3 2"/><text x="{bx + 27}" y="{ly + 3.5}" font-size="10" '
+                   f'font-style="italic" fill="{MUTED}" text-anchor="middle">à venir</text>')
+    d.text(bx + 62, ly + 4, "prévu, pas encore dans le prototype ; le reste est testé sur données simulées", anchor="start")
+    d.text(W / 2, ly + 34, "Formes et couleurs : voir la légende des schémas de modèles (encodeur entraîné en bleu, encodeurs cibles en vert, modèles statistiques en jaune).",
+           italic=True)
+    return d
+
+
 ALL = [legend, overview, simulator, mind, jepa, jepa_head, cnn, oracles, downscaling, two_encoders, cv]
 
 if __name__ == "__main__":
@@ -534,3 +658,6 @@ if __name__ == "__main__":
             d = f()
             (OUT[lang] / f"{d.name}.svg").write_text(d.svg())
         print("wrote", len(ALL), "diagrams to", OUT[lang].relative_to(ROOT))
+    LANG = "fr"
+    (ROOT / "docs/figures/architecture_projet.svg").write_text(architecture().svg())
+    print("wrote docs/figures/architecture_projet.svg")
