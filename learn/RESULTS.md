@@ -632,3 +632,42 @@ Rscript learn/fit_stan_hier.R cv=learn/outputs_cv_jc-region-2026-12-08 meta=<mer
 3. A scenario with a fixed analytical LOD per substance (censoring from 10 to 80 %) and a narrower spread of exposures, closer to field data, to test whether the ranking of the models holds.
 4. A single pre-training with a double target (substance deposit + per-crop footprints, split projector).
 5. Substance token with authorised uses in the two-encoder model (left-out-substance test).
+
+## 20. Supply–demand capacity diagnostic (SADL): is the encoder starving the latent?
+
+Sun et al., [*SADL: On the Demand-Supply Geometry of Representation Collapse*](https://arxiv.org/abs/2611.21596) (arXiv:2611.21596v1, Nov. 2026), make a point that applies to any joint-embedding model regularised at its endpoint: **a well-behaved endpoint does not certify the representation that feeds it**. In their JEPA world models a batch-shared component of the encoder output falls in the null space of a BatchNorm projector's Jacobian, so neither the task loss nor the anti-collapse regulariser can reach it; the effective rank of the encoder output stagnates around 15 of 192 while the projector output looks healthy. Their fix (not implemented here) adds a one-sided penalty on the encoder output, active only when its "supply" falls below the "demand" read off the endpoint.
+
+Our training regularises `s_hat = P_phi(E_theta(x))` with VICReg variance and covariance (section 1), and we report the effective rank of `s_hat` only. Whether `E_theta` itself carries enough variation was never checked. The two normalised capacity measures of the paper answer that, and they are cheap, so they are now logged without changing the objective:
+
+- `excitation(U)` — normalised coding rate `log det(I + gamma Sigma_U / e_U) / (m log(1 + gamma d / m))`, in [0, 1]: 1 for an isotropic covariance on its full rank `m = min(d, N - 1)`, → 0 at collapse. Invariant to rotation and to global rescaling.
+- `transmission(H, Z)` — mean normalised canonical correlation between `H` and `Z` through the ridge-whitened cross-covariance, in [0, 1]: how much of the variation of `H` reaches `Z`.
+
+Both are in `learn/jepa/losses.py` (`gamma = 9`, `rho = 1e-3`, defaults of the paper), written in torch so they keep the autograd graph if the penalty is ever added. `ContextEncoder.features()` exposes the pre-head representation; `embed_stages()` reads the whole chain in the forward pass that was already being made, so the diagnostic costs nothing measurable. Stages: `f` (48 d, pooled CNN features ⊕ tabular branch) → `s_x = E_theta(x)` (8 d) → `s_hat = P_phi(s_x)` (8 d, the endpoint VICReg acts on). Logged per epoch under `val_capacity` and on the test block under `test_capacity`; `run_cv.py` keeps the last epoch's values per fold.
+
+Sanity checks on synthetic matrices (N = 300, d = 8): excitation 0.99 isotropic, 0.23 rank-1, unchanged by a ×100 rescaling; transmission 0.999 for a rotation and for a ×10 scaling, 0.09 for independent draws.
+
+**Result** — `jc-region-2026-12-08`, 3 seeds, 15 epochs, validation block, last epoch:
+
+| | seed 0 | seed 1 | seed 2 |
+|---|---|---|---|
+| excitation `f` (48 d) | 0.189 | 0.170 | 0.170 |
+| excitation `s_x` (8 d) | 0.486 | 0.485 | 0.417 |
+| excitation `s_hat` (8 d) | 0.516 | 0.528 | 0.498 |
+| excitation `s_y` (8 d) | 0.531 | 0.524 | 0.500 |
+| transmission `f` → `s_x` | 0.753 | 0.710 | 0.702 |
+| transmission `s_x` → `s_hat` | 0.594 | 0.600 | 0.593 |
+| effective rank `s_hat` (test) | 3.86 | 3.95 | 4.09 |
+
+- **No trace of the pathology.** Its signature is a representation that stagnates while the endpoint improves. Here every capacity rises monotonically together over the 15 epochs (seed 0: excitation of `s_hat` 0.31 → 0.52, of `f` 0.11 → 0.19, transmission `f` → `s_x` 0.56 → 0.75), on all three seeds. This is the paper's own "healthy baseline" case, where it reports gains within seed noise.
+- **The latent uses about half its dimensions, and the encoder is not the reason.** The effective rank of `s_hat` is 3.9 of 8, but the effective rank of `f` is 8.0 of 48 — the encoder supplies more directions than the latent spends. The bottleneck is in the head and the predictor, not upstream. The pre-head layer holds no reserve beyond the width of the bottleneck, which is what end-to-end training should produce.
+- **A penalty would be nearly silent here.** With the right pairing — `H = s_x`, same width as the endpoint — supply is `min(0.486, 0.594) = 0.486` against a demand of about 0.52, so the supply term would be `[log(0.52/0.486)]_+^2 ≈ 0.004`, i.e. `4e-5` once weighted (λ_S = 0.01), against loss terms of order 0.03 to 1.
+- **Do not pair `H = f`.** With `d_H = 48 >> d_Z = 8` the normalisation of the excitation is structurally low (0.17), the penalty would fire hard and push a 48-wide layer towards isotropy, which nothing here argues for. The paper works at comparable widths (192 → 192) and does not cover this case.
+
+Two limits of the measures themselves, both visible in the synthetic checks: transmission is **second order only** (0.13 on a deterministic quadratic map, 0.74 on `Z = H + noise`), so the 0.59 from `s_x` to the non-linear `P_phi` is a floor, not an established loss; and excitation divides by the **uncentered** energy, so a large batch-shared offset crushes it while the effective rank is untouched (0.002 vs 7.97 on a synthetic example). The two readings are complementary, not redundant.
+
+Conclusion: the supply penalty is not warranted on this model as it stands. The diagnostic is kept — it is free, and it turns "the latent is half idle" into a question with an address.
+
+```bash
+.venv/bin/python learn/train_jepa.py --data data/jc-region-2026-12-08 --seeds 0 1 2 \
+    --epochs 15 --skip-supervised --out <dir>    # capacities in the log and in jepa_metrics.json
+```

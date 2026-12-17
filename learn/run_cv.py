@@ -123,6 +123,7 @@ def run_fold(a, k, n_blocks, out, log):
         diag = collapse_diag(sh[len(pool):])
         info["jepa"][f"{v}_seed{seed}"] = {"test_eff_rank": diag["eff_rank"], "test_min_var": diag["min_var"],
                                           "last_val_eff_rank": hist[-1]["val_eff_rank_shat"],
+                                          "last_val_capacity": hist[-1]["val_capacity"],
                                           "seconds": round(time.perf_counter() - ts, 1)}
         for j, i in enumerate(rows_idx):
             emb.append({"fold": k, "variant": v, "seed": seed, "id": int(ids[i]),

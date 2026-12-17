@@ -33,13 +33,20 @@ class ContextEncoder(nn.Module):
         self.tab = nn.Sequential(nn.Linear(n_tab, 16), nn.ReLU(), nn.Linear(16, 16), nn.ReLU())
         self.head = nn.Sequential(nn.Linear(c[2] * (2 if coarse else 1) + 16, 32), nn.ReLU(), nn.Linear(32, d))
 
-    def forward(self, patch, tab):
+    def features(self, patch, tab):
+        """Pre-head representation [B, c[2] (x2) + 16]: the pooled CNN features
+        concatenated with the tabular branch. Exposed for the capacity
+        diagnostics (learn/jepa/losses.py), which read the encoder's own
+        representation and not only the latent it ends on."""
         if self.cnn_coarse is not None:
             fine, coarse = patch
             feats = [self.cnn(fine), self.cnn_coarse(coarse)]
         else:
             feats = [self.cnn(patch)]
-        return self.head(torch.cat(feats + [self.tab(tab)], 1))
+        return torch.cat(feats + [self.tab(tab)], 1)
+
+    def forward(self, patch, tab):
+        return self.head(self.features(patch, tab))
 
 
 class TargetEncoder(nn.Module):

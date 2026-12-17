@@ -60,8 +60,9 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
 from jepa.data import PRIVILEGED_CHANNELS, Prepared                 # noqa: E402
-from jepa.losses import (censored_metrics, collapse_diag, point_metrics,  # noqa: E402
-                         tobit_nll, vicreg_cov, vicreg_var)
+from jepa.losses import (censored_metrics, collapse_diag, excitation,  # noqa: E402
+                         point_metrics, supply_diag, tobit_nll, vicreg_cov,
+                         vicreg_var)
 from jepa.nets import ContextEncoder, Predictor, Supervised, TargetEncoder  # noqa: E402
 
 
@@ -107,14 +108,24 @@ def batches(idx, bs, rng, shuffle=True):
 
 
 @torch.no_grad()
-def embed(D, enc, pred, tgt, idx, bs=256):
+def embed_stages(D, enc, pred, tgt, idx, bs=256):
+    """Every stage of the context branch, for the capacity diagnostics:
+    f = pre-head encoder features, s_x = E_theta(x), s_hat = P_phi(s_x) (the
+    endpoint the VICReg terms act on), plus s_y from the target encoder."""
     enc.eval(), pred.eval(), tgt.eval()
-    sh, sy = [], []
+    f, sx, sh, sy = [], [], [], []
     for b in batches(idx, bs, None, shuffle=False):
         p, t, y = D.batch(b)
-        sh.append(pred(enc(p, t)).numpy())
-        sy.append(tgt(y).numpy())
-    return np.concatenate(sh), np.concatenate(sy)
+        ff = enc.features(p, t)
+        xx = enc.head(ff)
+        f.append(ff.numpy()), sx.append(xx.numpy())
+        sh.append(pred(xx).numpy()), sy.append(tgt(y).numpy())
+    return tuple(np.concatenate(v) for v in (f, sx, sh, sy))
+
+
+def embed(D, enc, pred, tgt, idx, bs=256):
+    _, _, sh, sy = embed_stages(D, enc, pred, tgt, idx, bs)
+    return sh, sy
 
 
 def train_jepa(D, a, seed, log):
@@ -149,16 +160,22 @@ def train_jepa(D, a, seed, log):
                 for qe, qo in zip(ema.parameters(), tgt.parameters()):
                     qe.mul_(a.ema).add_(qo.detach(), alpha=1 - a.ema)
             tot.append(l_pred.item())
-        sh, se = embed(D, enc, pred, ema, D.split.val)
+        fv, sxv, sh, se = embed_stages(D, enc, pred, ema, D.split.val)
         dh, de = collapse_diag(sh), collapse_diag(se)
+        cap = supply_diag([("f", fv), ("s_x", sxv), ("s_hat", sh)])
+        cap["exc_s_y"] = float(excitation(se))
         val_pred = float(((sh - se) ** 2).mean())
         hist.append({"epoch": ep + 1, "train_pred_mse": float(np.mean(tot)), "val_pred_mse": val_pred,
                      "val_min_var_shat": dh["min_var"], "val_eff_rank_shat": dh["eff_rank"],
-                     "val_min_var_sy": de["min_var"], "val_eff_rank_sy": de["eff_rank"]})
+                     "val_min_var_sy": de["min_var"], "val_eff_rank_sy": de["eff_rank"],
+                     "val_capacity": cap})
         if ep == 0 or (ep + 1) % 5 == 0 or ep + 1 == a.epochs:
             log(f"    seed {seed} epoch {ep + 1:3d}: pred MSE train {np.mean(tot):.3f} val {val_pred:.3f} | "
                 f"s_hat min var {dh['min_var']:.3f} eff.rank {dh['eff_rank']:.2f}/{a.d} | "
                 f"s_y min var {de['min_var']:.3f} eff.rank {de['eff_rank']:.2f}/{a.d}")
+            log(f"      capacity: exc f {cap['exc_f']:.3f} ({cap['dim_f']}d) -> s_x {cap['exc_s_x']:.3f} "
+                f"-> s_hat {cap['exc_s_hat']:.3f} | s_y {cap['exc_s_y']:.3f} | "
+                f"transmission f->s_x {cap['tr_f_s_x']:.3f}, s_x->s_hat {cap['tr_s_x_s_hat']:.3f}")
     # freeze
     for m in (enc, pred, ema):
         m.eval()
@@ -270,14 +287,17 @@ def main():
         ts = time.perf_counter()
         log(f"  JEPA seed {seed}")
         enc, pred, ema, hist = train_jepa(D, a, seed, log)
-        sh, se = embed(D, enc, pred, ema, np.arange(D.n))
+        fa, sxa, sh, se = embed_stages(D, enc, pred, ema, np.arange(D.n))
         # linear probes: what the frozen s_hat (+ chemistry) and the privileged s_y carry
         pr_hat = linear_probe(np.column_stack([sh[tr], D.tab[tr]]), D.y_true[tr],
                               np.column_stack([sh[te], D.tab[te]]))
         pr_sy = linear_probe(np.column_stack([se[tr], D.tab[tr]]), D.y_true[tr],
                              np.column_stack([se[te], D.tab[te]]))
+        cap_te = supply_diag([("f", fa[te]), ("s_x", sxa[te]), ("s_hat", sh[te])])
+        cap_te["exc_s_y"] = float(excitation(se[te]))
         res["jepa"][seed] = {"history": hist, "test_diag_shat": collapse_diag(sh[te]),
                              "test_diag_sy": collapse_diag(se[te]),
+                             "test_capacity": cap_te,
                              "probe_shat_tab": point_metrics(pr_hat, D.y_true[te]),
                              "probe_sy_tab_privileged": point_metrics(pr_sy, D.y_true[te]),
                              "seconds": round(time.perf_counter() - ts, 1)}
